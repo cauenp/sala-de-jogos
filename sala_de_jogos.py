@@ -25129,6 +25129,7 @@ $('maquinas').onclick=async e=>{const b=e.target.closest('.maquina');if(b){try{c
 LIGACAO = r'''<script>(()=>{
 const BASE='%BASE%',JOGO='%JOGO%',VEZ=%VEZ%,pega=window.fetch.bind(window),le=k=>{try{return localStorage.getItem(k)}catch{return null}},guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const LEILAO=!['quiz','carreira'].includes(JOGO);let fora=false,volta0=0;
+const abre=window.open.bind(window);window.open=(u,...r)=>abre(u==='/jogar'?BASE+u:u,...r);
 let indo=false;const troca=()=>{if(!indo){indo=true;location.reload()}return new Promise(()=>{})};
 // Todo pedido do jogo diz de que vez ele é. Se a turma já mudou de jogo, a tela muda junto
 window.fetch=async(u,o)=>{if(typeof u!=='string'||!u.startsWith('/api/'))return pega(u,o);const r=await pega(BASE+u+'?vez='+VEZ,o);if(r.status===410)return troca();if(LEILAO&&u==='/api/estado')r.clone().json().then(x=>fora=!x.eu).catch(()=>{});return r};
@@ -25136,7 +25137,7 @@ const central=(rota,d={})=>pega(BASE+'/central/'+rota,{method:'POST',headers:{'C
 let e=null;const olha=async()=>{try{e=await central('estado');if(e.vez!==VEZ)troca()}catch{}};
 // Na internet, o andamento de tudo também fica guardado no navegador de quem criou a sala
 if(BASE){let marca=null;setInterval(async()=>{if(!e||!e.daqui)return;try{const r=await central('guardar',{marca});if(r.save){marca=r.marca;guarda('salva-'+BASE.slice(1),r.save)}}catch{}},20000)}
-addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('a[href="/jogar"]').forEach(a=>a.href=BASE+'/jogar');
+addEventListener('DOMContentLoaded',()=>{if(BASE)document.querySelectorAll('#queda').forEach(q=>q.textContent='Sem conexão com o site. Tentando de novo…');
   // Quem já disse o nome na sala entra direto no jogo
   const form=document.querySelector('#entra,#fEntra'),nome=document.getElementById('nome'),erro=()=>(document.querySelector('#erroNome,#aviso,#erro')||{}).textContent||'';let mexeu=false,vezes=0;
   if(form&&nome){nome.addEventListener('input',()=>mexeu=true);form.addEventListener('submit',()=>{const n=nome.value.trim();if(n)guarda('sala-nome',n)},true);
