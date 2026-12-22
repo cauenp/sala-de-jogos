@@ -17,6 +17,7 @@ import tempfile
 import threading
 import time
 import types
+import urllib.request
 import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25462,11 +25463,11 @@ class Sala:
 
 
 def limpa_salas():
-    """Fecha as salas que ninguém usa há uma hora."""
+    """Fecha as salas que ninguém usa há um dia."""
     while True:
         time.sleep(60)
         with trava:
-            for c in [c for c, s in salas.items() if time.monotonic() - s.uso > 3600]:
+            for c in [c for c, s in salas.items() if time.monotonic() - s.uso > 86400]:
                 salas.pop(c).fecha()
 
 
@@ -25636,8 +25637,25 @@ class Servidor(ThreadingHTTPServer):
     request_queue_size = 64
 
 
+def fica_acordado(endereco, espera=600):
+    """Visita o próprio site a cada 10 minutos, porque a hospedagem grátis dorme depois de 15 sem visitas."""
+    # Das 4h às 9h, no horário de Brasília, ele pode dormir se ninguém estiver jogando.
+    # Assim sobra folga nas 750 horas grátis do mês, e o site não corre o risco de ser suspenso.
+    while True:
+        time.sleep(espera)
+        if 4 <= (time.gmtime().tm_hour - 3) % 24 < 9:
+            continue
+        try:
+            with urllib.request.urlopen(endereco + "/saude", timeout=30) as r:
+                r.read()
+        except OSError:
+            pass  # sem resposta agora: tenta de novo na próxima
+
+
 def no_ar():
     threading.Thread(target=limpa_salas, daemon=True).start()
+    if os.environ.get("RENDER_EXTERNAL_URL"):  # o Render conta ao programa qual é o endereço dele
+        threading.Thread(target=fica_acordado, args=(os.environ["RENDER_EXTERNAL_URL"].rstrip("/"),), daemon=True).start()
     print("Site no ar na porta", os.environ["PORT"], flush=True)
     Servidor(("0.0.0.0", int(os.environ["PORT"])), Atendente).serve_forever()
 
