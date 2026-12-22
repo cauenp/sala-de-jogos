@@ -1,0 +1,15 @@
+# Diz ao Render como colocar a sala de jogos no ar, no plano gratuito
+services:
+  - type: web
+    name: sala-de-jogos
+    runtime: python
+    plan: free
+    region: virginia
+    buildCommand: "true"
+    startCommand: python sala_de_jogos.py
+    healthCheckPath: /saude
+    envVars:
+      - key: SEGREDO
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.13.5
