@@ -29493,10 +29493,14 @@ class Relogio:
         return getattr(time, nome)
 
 
+FOLHA_DE_LETRAS = (r'<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+                   r'<link rel="stylesheet" href="\1" media="print" onload="this.media=&quot;all&quot;">')
+
+
 def sem_esperar_letras(pagina):
     """A tela aparece na hora, e as letras do jogo entram assim que chegam."""
-    return re.sub(r'<link rel="stylesheet" href="(https://fonts\.googleapis[^"]+)">',
-                  r'<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="\1" media="print" onload="this.media=\'all\'">', pagina)
+    return re.sub(r'<link rel="stylesheet" href="(https://fonts\.googleapis[^"]+)">', FOLHA_DE_LETRAS, pagina)
+
 
 
 def compilado(nome):
