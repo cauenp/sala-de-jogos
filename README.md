@@ -1,6 +1,20 @@
 # Sala de jogos
 
-Doze jogos para jogar com os amigos, cada um na sua casa: Quiz do MCU, Leilão Marvel, Leilão Multiverso, Leilão Pokémon, Leilão NBA, Carreira NBA, Carreira Futebol, Técnico Maluco, Torneio de Anime, Último Sobrevivente, Magnata e Quem da Turma?
+Treze jogos para jogar sozinho, contra robôs, ou com os amigos, cada um na sua casa:
+
+- Quiz do MCU
+- Última Carta, com oito modos
+- Leilão Marvel, Leilão Multiverso, Leilão Pokémon e Leilão NBA
+- Carreira NBA e Carreira Futebol
+- Técnico Maluco
+- Torneio de Anime
+- Último Sobrevivente
+- Magnata
+- Quem da Turma? (só com amigos)
+
+**Sozinho:** toque em uma máquina e comece, sem sala nem código. O jogo pausa quando você sai e continua de onde parou.
+
+**Com amigos:** crie a sala, mande o link e escolham a máquina juntos.
 
 Projeto de fã, sem ligação com as marcas citadas.
 
