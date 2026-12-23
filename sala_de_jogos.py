@@ -24860,6 +24860,3354 @@ if __name__ == "__main__":
     principal()
 '''
 
+JOGOS["base"] = r'''# Base dos jogos novos: entrada, sala, relógio, robôs, pausa e fim. Cada jogo traz as próprias regras depois dela.
+import json
+import math
+import random
+import secrets
+import threading
+import time
+import traceback
+from http.server import BaseHTTPRequestHandler
+
+trava = threading.RLock()
+jogadores = {}   # senha de cada aparelho -> jogador
+jogo = {}
+tunel = {"link": None, "situacao": "abrindo"}
+MINIMO, MAXIMO = 2, 8
+OPCOES = {}      # nome da opção -> (título, [(valor, texto)], padrão)
+NOMES_ROBO = ["Robô Zé", "Robô Bia", "Robô Tuca", "Robô Lia", "Robô Nando", "Robô Kika", "Robô Edu", "Robô Mel", "Robô Gil", "Robô Duda", "Robô Teo", "Robô Lu"]
+
+
+def agora():
+    return time.monotonic()
+
+
+def prazo(segundos):
+    jogo["ate"], jogo["dura"], jogo["n"] = agora() + segundos, segundos, jogo["n"] + 1
+
+
+def resta():
+    if jogo["pausado"]:
+        return jogo["pausado"]
+    return max(0, jogo["ate"] - agora()) if jogo["ate"] else 0
+
+
+def fase(nome, segundos):
+    jogo["fase"] = nome
+    prazo(segundos)
+    for j in jogadores.values():
+        j["feito"] = False
+        j["pensa"] = agora() + random.uniform(.12, .5) * segundos if j["robo"] else None
+
+
+def zera():
+    jogadores.clear()
+    volta_para_sala()
+
+
+def volta_para_sala():
+    opcoes = jogo.get("opcoes") or {k: v[2] for k, v in OPCOES.items()}
+    n = jogo.get("n", 0) + 1
+    jogo.clear()
+    jogo.update(fase="sala", ate=None, dura=0, pausado=0, n=n, opcoes=opcoes)
+    for j in jogadores.values():
+        limpa(j)
+
+
+def limpa(j):
+    for k in [k for k in j if k not in ("id", "nome", "robo", "cor")]:
+        del j[k]
+    j.update(feito=False, pensa=None, pontos=0)
+    novo(j)
+
+
+def novo(j):
+    """Cada jogo coloca aqui o que o jogador tem no começo."""
+
+
+def todos():
+    return list(jogadores.values())
+
+
+def quem(i):
+    return next((j for j in jogadores.values() if j["id"] == i), None)
+
+
+def na_partida(j):
+    """Quem ainda precisa responder nesta fase. O jogo pode mudar."""
+    return True
+
+
+def novo_jogador(nome, robo=False):
+    senha = secrets.token_hex(12)
+    usadas = {j["cor"] for j in jogadores.values()}
+    j = {"id": secrets.token_hex(3), "nome": nome, "robo": robo, "cor": next(c for c in range(99) if c not in usadas)}
+    jogadores[senha] = j
+    limpa(j)
+    return senha
+
+
+def entra_robo():
+    if len(jogadores) < MAXIMO:
+        nomes = {j["nome"] for j in jogadores.values()}
+        novo_jogador(next(n for n in random.sample(NOMES_ROBO, len(NOMES_ROBO)) if n not in nomes), True)
+
+
+RESPOSTAS = ()   # fases em que todo mundo responde: quando o último responde, o jogo anda
+
+
+def tique():
+    """Chamado dez vezes por segundo. Serve para jogos com lutas ou partidas que têm o próprio relógio."""
+
+
+def voltou(segundos):
+    """Chamado quando a pausa acaba, para o jogo adiantar os próprios prazos."""
+
+
+def anda():
+    if jogo["fase"] in ("sala", "fim") or jogo["pausado"]:
+        return
+    try:
+        for j in todos():
+            if j["robo"] and j["pensa"] and agora() >= j["pensa"]:
+                j["pensa"] = None
+                if na_partida(j) and not j["feito"]:
+                    robo_age(j)
+        tique()
+        faltam = [j for j in todos() if na_partida(j) and not j["feito"]]
+        if jogo["fase"] in RESPOSTAS and not faltam and resta() > .9:
+            jogo["ate"] = agora() + .9
+        if agora() >= jogo["ate"]:
+            avanca()
+    except Exception:  # um erro não pode parar o relógio do jogo
+        traceback.print_exc()
+        jogo["ate"] = agora() + 1
+
+
+def relogio():
+    while True:
+        time.sleep(.1)
+        with trava:
+            anda()
+
+
+def acao_host(d):
+    acao = d.get("acao")
+    if acao == "comecar" and jogo["fase"] == "sala":
+        for k, (_, valores, _) in OPCOES.items():
+            if d.get(k) in [v for v, _ in valores]:
+                jogo["opcoes"][k] = d[k]
+        if len(jogadores) < MINIMO:
+            return f"Precisa de pelo menos {MINIMO} pessoas. Você pode adicionar robôs."
+        comeca()
+    elif acao == "robo" and jogo["fase"] == "sala":
+        entra_robo()
+    elif acao == "tirar" and jogo["fase"] == "sala":
+        for s in [s for s, j in jogadores.items() if j["id"] == d.get("id")]:
+            del jogadores[s]
+    elif acao == "pausar" and jogo["fase"] not in ("sala", "fim"):
+        if jogo["pausado"]:
+            falta, jogo["pausado"] = jogo["pausado"], 0
+            jogo["ate"] = agora() + falta
+            voltou(agora() - jogo["parou"])
+        else:
+            jogo["pausado"], jogo["parou"] = max(.1, resta()), agora()
+    elif acao == "pular" and jogo["fase"] not in ("sala", "fim") and d.get("fase", jogo["fase"]) == jogo["fase"]:
+        jogo["pausado"], jogo["ate"] = 0, agora()
+    elif acao == "sala":
+        volta_para_sala()
+    return ""
+
+
+def podio(ordem):
+    """Fecha a partida. A ordem vem do primeiro ao último, com o texto de cada um."""
+    jogo.update(fase="fim", ate=None, podio=[{"id": j["id"], "nome": j["nome"], "cor": j["cor"], "txt": txt} for j, txt in ordem])
+    jogo["n"] += 1
+
+
+def publico(j):
+    return {"id": j["id"], "nome": j["nome"], "cor": j["cor"], "robo": j["robo"], "feito": j["feito"], "pontos": j["pontos"]}
+
+
+def estado(j, manda):
+    e = {"fase": jogo["fase"], "n": jogo["n"], "resta": round(resta(), 2), "dura": jogo["dura"], "pausado": bool(jogo["pausado"]), "dono": manda,
+         "eu": publico(j) if j else None, "gente": [publico(x) for x in todos()], "max": MAXIMO}
+    if jogo["fase"] == "sala":
+        e.update(link=tunel["link"], opcoes=jogo["opcoes"], lista=OPCOES if manda else None, minimo=MINIMO)
+    elif jogo["fase"] == "fim":
+        e["podio"] = jogo["podio"]
+    if jogo["fase"] != "sala":
+        e.update(ve(j))
+    return e
+
+
+def texto(x, tamanho=80):
+    return " ".join(str(x if isinstance(x, (str, int)) else "").split())[:tamanho]
+
+
+class Atendente(BaseHTTPRequestHandler):
+    timeout = 20
+
+    def log_message(self, *a):
+        pass
+
+    def dono(self):
+        return False
+
+    def do_GET(self):
+        if self.path == "/":
+            self.envia(PAGINA, tipo="text/html")
+        else:
+            self.envia({"erro": "Não encontrado"}, 404)
+
+    def do_POST(self):
+        try:
+            tamanho = int(self.headers.get("Content-Length", 0))
+            if not 0 < tamanho <= 4000 or self.headers.get("Content-Type") != "application/json":
+                raise ValueError
+            d = json.loads(self.rfile.read(tamanho))
+            if not isinstance(d, dict):
+                raise ValueError
+            with trava:
+                resposta, codigo = self.trata(d)
+        except (ValueError, KeyError, TypeError, IndexError):
+            resposta, codigo = {"erro": "Pedido inválido"}, 400
+        self.envia(resposta, codigo)
+
+    def trata(self, d):
+        senha = d.get("senha") if isinstance(d.get("senha"), str) else None
+        j, recado = jogadores.get(senha), ""
+        if self.path == "/api/entrar":
+            nome = texto(d.get("nome"), 14)
+            if not nome:
+                return {"erro": "Escreva seu nome."}, 400
+            if any(x["nome"].lower() == nome.lower() for x in todos()):
+                return {"erro": "Já tem alguém com esse nome. Escolha outro."}, 409
+            if jogo["fase"] != "sala" and not ENTRA_NO_MEIO:
+                return {"erro": "A partida já começou. Espere a próxima."}, 409
+            if len(jogadores) >= MAXIMO:
+                return {"erro": "Já está cheio."}, 409
+            return {"senha": novo_jogador(nome)}, 200
+        if self.path == "/api/host":
+            if not self.dono():
+                return {"erro": "Só quem criou a sala pode fazer isso."}, 403
+            recado = acao_host(d)
+        elif self.path == "/api/acao" and j and not jogo["pausado"]:
+            recado = acao(j, d) or ""
+        elif self.path != "/api/estado":
+            return {"erro": "Não encontrado"}, 404
+        e = estado(j, self.dono())
+        if recado:
+            e["recado"] = recado
+        return e, 200
+
+
+ENTRA_NO_MEIO = False
+MOLDE = r§§§<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%%TITULO%%</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?%%FONTES%%&display=swap"><style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html{background:var(--fundo)}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--tinta);font:500 17px/1.45 var(--corpo),system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3,.tit{font-family:var(--titulo),Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(30px,5vw,56px)}h2{font-size:clamp(22px,3vw,34px)}h3{font-size:20px}p{margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:var(--curva);padding:12px 18px;font-weight:700;background:var(--botao);color:var(--botaoT)}button:active{transform:translateY(2px)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px}input,select{width:100%;border:2px solid var(--linha);border-radius:var(--curva);background:var(--campo);color:var(--campoT);padding:11px 13px}
+.leve{background:var(--leve);color:var(--leveT)}#fundoJ{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}#festa{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none}
+main{max-width:1180px;margin:0 auto;padding:16px clamp(14px,3vw,34px) 40px;position:relative}.bloco{background:var(--painel);color:var(--painelT);border-radius:var(--curvaG);padding:18px}
+#topo{display:flex;align-items:center;gap:14px;padding-bottom:12px}#topo .tit{font-size:20px;white-space:nowrap}#tempo{flex:1;height:12px;border-radius:9px;background:var(--trilho);overflow:hidden}#tempo i{display:block;height:100%;width:100%;background:var(--forte);border-radius:9px;transform-origin:0 50%}#topo .ctl{display:flex;gap:6px}#topo .ctl button{padding:7px 11px;font-size:14px}
+#sala{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}#abre{grid-column:1/-1;padding:10px 0 4px}#abre p{max-width:54ch;font-size:19px;margin-top:8px}#sala form,#sala .bloco{display:grid;gap:11px}#sala ol{margin:0;padding-left:21px;display:grid;gap:7px}
+.gente{display:flex;flex-wrap:wrap;gap:8px}.pes{display:inline-flex;align-items:center;gap:8px;font-weight:700;background:var(--leve);color:var(--leveT);border-radius:99px;padding:5px 13px 5px 5px}.pes button{padding:2px 8px;font-size:13px;background:none;color:inherit;opacity:.7}
+.av{display:inline-grid;place-content:center;width:30px;height:30px;border-radius:50%;font:700 15px/1 var(--corpo),sans-serif;color:#141a33;background:var(--c);flex:none}.av.g{width:46px;height:46px;font-size:21px}.erro{font-weight:700;min-height:1.4em}
+#recado{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:45;background:var(--tinta);color:var(--fundo);font-weight:700;padding:11px 18px;border-radius:12px;max-width:min(92vw,460px);text-align:center}#pausa{position:fixed;inset:0;z-index:39;display:grid;place-content:center;background:var(--veu);text-align:center;gap:14px;font-size:20px}
+#fim{display:grid;gap:18px;justify-items:center;text-align:center}.podio{display:flex;align-items:flex-end;gap:10px;margin-top:20px}.podio div{width:clamp(92px,26vw,190px)}.podio b{display:block;overflow-wrap:anywhere;margin:6px 0}.podio i{display:grid;place-content:center;font:400 40px/1 var(--titulo),sans-serif;border-radius:var(--curva) var(--curva) 0 0;background:var(--forte);color:var(--forteT)}.podio div:nth-child(2) i{height:150px}.podio div:nth-child(1) i{height:104px}.podio div:nth-child(3) i{height:72px}
+#resto{list-style:none;margin:0;padding:0;width:min(560px,100%);display:grid;gap:6px;text-align:left}#resto li{display:flex;gap:10px;align-items:center;background:var(--painel);color:var(--painelT);border-radius:var(--curva);padding:8px 13px}#resto span:last-child{margin-left:auto}
+#queda{position:sticky;top:0;z-index:46;background:var(--forte);color:var(--forteT);font-weight:700;text-align:center;padding:9px}
+@media(max-width:760px){#sala{grid-template-columns:minmax(0,1fr)}main{padding-top:12px}#topo{gap:9px}#topo .tit{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+%%CSSJOGO%%
+</style></head><body><canvas id="fundoJ" aria-hidden="true"></canvas><canvas id="festa" aria-hidden="true"></canvas><div id="queda" hidden>Sem conexão. Tentando de novo…</div>
+<main><div id="topo" hidden><span class="tit">%%TITULO%%</span><div id="tempo"><i></i></div><div class="ctl" hidden><button class="leve" data-h="pausar">Pausar</button><button class="leve" data-h="pular">Pular</button></div></div>
+<section id="sala"><div id="abre"></div>
+<form id="entra" class="bloco"><h2>Entre no jogo</h2><label for="nome">Seu nome</label><input id="nome" maxlength="14" autocomplete="off"><button>Entrar</button><p class="erro" id="erro" role="alert"></p></form>
+<div class="bloco" id="lista"><h2 id="quantos"></h2><div class="gente" id="gente"></div><p id="aviso"></p><div id="convida" hidden><p>Mande este link para seus amigos:</p><b id="link" style="overflow-wrap:anywhere"></b> <button class="leve" id="copia">Copiar</button></div><div id="ops"></div><div id="hostB" hidden style="display:grid;gap:9px"><button data-h="comecar" id="comeca">Começar</button><button class="leve" data-h="robo">Adicionar robô</button></div></div>
+<div class="bloco" id="regras"><h2>Como joga</h2><ol>%%REGRAS%%</ol></div></section>
+<section id="palco" hidden></section>
+<section id="fim" hidden><h1 id="campeao"></h1><div class="podio" id="podio"></div><ul id="resto"></ul><div id="extra"></div><button id="denovo" data-h="sala" hidden>Jogar de novo</button><p id="espera" hidden>Quem criou a sala pode começar outra partida.</p></section></main>
+<p id="recado" role="status" hidden></p><div id="pausa" hidden><h2>Jogo pausado</h2><button data-h="pausar" class="so">Continuar</button></div>
+<script>
+const $=i=>document.getElementById(i),esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CORES=['#ffd45c','#6cc3ff','#7fe3b0','#c9a6ff','#ffa95c','#8fe3ea','#f2a6e0','#c5e86c','#e8c9a0','#a9b6ff','#ffe9a8','#9fd0c0'];
+const PLURAL=(n,a,b)=>n+' '+(n===1?a:b),av=(p,g)=>p?`<span class="av${g?' g':''}" style="--c:${CORES[p.cor%12]}">${esc([...p.nome.replace(/^Robô /,'')][0]||'?').toUpperCase()}</span>`:'',mostraQuem=(e,id)=>e.gente.find(x=>x.id===id);
+const poe=(el,h)=>{if(el.__h!==h){el.__h=h;el.innerHTML=h;return true}};
+const mexe=(el,q,d=450,o={})=>{if(el&&!parado&&el.animate)return el.animate(q,{duration:d,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards',...o})};
+const surge=(el,espera=0)=>mexe(el,[{transform:'scale(.6)',opacity:0},{transform:'none',opacity:1}],420,{delay:espera,easing:'cubic-bezier(.2,1.5,.4,1)'});
+const sobe=(els,passo=70)=>[...els].forEach((x,i)=>mexe(x,[{transform:'translateY(18px)',opacity:0},{transform:'none',opacity:1}],420,{delay:i*passo}));
+const treme=(el,f=9)=>mexe(el,[0,-f,f,-f*.6,f*.6,0].map(x=>({transform:`translateX(${x}px)`})),380,{easing:'linear'});
+function conta(el,de,ate,d=700){if(!el)return;if(parado||de===ate){el.textContent=ate;return}const t0=performance.now();(function a(){if(!el.isConnected)return;const k=Math.min(1,(performance.now()-t0)/d);el.textContent=Math.round(de+(ate-de)*(1-(1-k)**3));if(k<1)requestAnimationFrame(a)})()}
+// Confete
+const tela=$('festa'),cx=tela.getContext('2d');let papeis=[],voando=false,ante=0;
+function voa(t){const dt=Math.min(.04,(t-ante)/1000);ante=t;if(tela.width!==innerWidth||tela.height!==innerHeight){tela.width=innerWidth;tela.height=innerHeight}cx.clearRect(0,0,tela.width,tela.height);papeis=papeis.filter(p=>{p.i+=dt;p.vy+=760*dt;p.vx*=1-1.5*dt;p.vy*=1-1.1*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.g+=p.r*dt;if(p.i>p.d||p.y>innerHeight+20)return false;cx.save();cx.globalAlpha=Math.min(1,(p.d-p.i)*2);cx.translate(p.x,p.y);cx.rotate(p.g);cx.scale(1,Math.cos(p.i*p.r));cx.fillStyle=p.c;cx.fillRect(-p.t/2,-p.t*.8,p.t,p.t*1.6);cx.restore();return true});if(papeis.length)requestAnimationFrame(voa);else{voando=false;cx.clearRect(0,0,tela.width,tela.height)}}
+function confete(x,y,n=60,f=1){if(parado)return;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(160+Math.random()*560)*f;papeis.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-160,g:Math.random()*6,r:3+Math.random()*9,t:6+Math.random()*7,c:CORES[i%8],d:1.4+Math.random()*1.5,i:0})}if(!voando){voando=true;ante=performance.now();requestAnimationFrame(voa)}}
+const estoura=(el,n=46,f=.8)=>{const r=el&&el.getBoundingClientRect();if(r&&r.width)confete(r.left+r.width/2,r.top+r.height/2,n,f)};
+const canhoes=(v=4)=>{for(let i=0;i<v;i++)setTimeout(()=>{confete(innerWidth*.1,innerHeight*.6,34,1.2);confete(innerWidth*.9,innerHeight*.6,34,1.2)},i*600)};
+let audio;const toca=(...n)=>{try{if(!audio||audio.state!=='running')return;n.forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.09;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.23)})}catch{}};
+addEventListener('pointerdown',()=>{try{audio??=new AudioContext();audio.resume()}catch{}});
+// Fundo vivo: cada jogo desenha o seu em 30 quadros por segundo, e para quando a aba está escondida
+function fundo(desenha){const t=$('fundoJ'),c=t.getContext('2d');let u=0;const f=k=>{requestAnimationFrame(f);if(document.hidden||k-u<33)return;u=k;if(t.width!==innerWidth||t.height!==innerHeight){t.width=innerWidth;t.height=innerHeight}c.clearRect(0,0,t.width,t.height);c.save();desenha(c,t.width,t.height,k/1000);c.restore()};const uma=()=>{t.width=innerWidth;t.height=innerHeight;desenha(c,t.width,t.height,3)};if(parado){uma();addEventListener('resize',uma)}else requestAnimationFrame(f)}
+let e=null,antes=null,chega=0,senha=null,ocupado=false;const CHAVE='senha-'+document.title;try{senha=localStorage.getItem(CHAVE)}catch{}
+const JOGO=(()=>{
+%%JSJOGO%%
+})();
+async function pede(rota,d={}){const r=await fetch('/api/'+rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({senha,...d})}),x=await r.json();if(!r.ok)throw Object.assign(new Error(x.erro||'Tente de novo.'),{dela:1});return x}
+let some;function recado(t){if(!t)return;$('recado').textContent=t;$('recado').hidden=false;surge($('recado'));clearTimeout(some);some=setTimeout(()=>$('recado').hidden=true,2600)}
+async function age(d,rota='acao'){if(ocupado)return;ocupado=true;try{const x=await pede(rota,d);recebe(x);recado(x.recado);return x}catch(x){recado(x.dela?x.message:'Sem conexão. Tente de novo.')}finally{ocupado=false}}
+document.addEventListener('click',v=>{const b=v.target.closest('[data-a],[data-h]');if(!b||b.disabled)return;if(b.dataset.a){mexe(b,[{transform:'scale(.94)'},{transform:'none'}],200);toca(520);age(JSON.parse(b.dataset.a))}else{const d={acao:b.dataset.h,fase:e.fase};if(b.dataset.id)d.id=b.dataset.id;if(d.acao==='comecar')for(const s of document.querySelectorAll('#ops select')){const v=s.value;d[s.name]=isNaN(v)?v:+v}age(d,'host')}});
+const A=d=>`data-a='${JSON.stringify(d).replace(/&/g,'&amp;').replace(/'/g,'&#39;')}'`;
+$('entra').onsubmit=async v=>{v.preventDefault();$('erro').textContent='';try{const x=await pede('entrar',{nome:$('nome').value});senha=x.senha;try{localStorage.setItem(CHAVE,senha)}catch{}busca()}catch(x){$('erro').textContent=x.dela?x.message:'Não consegui entrar. Confira sua internet.'}};
+$('copia').onclick=async()=>{try{await navigator.clipboard.writeText($('link').textContent)}catch{getSelection().selectAllChildren($('link'));document.execCommand('copy')}$('copia').textContent='Copiado';setTimeout(()=>$('copia').textContent='Copiar',1500)};
+// O palco é feito de blocos com nome. Só o bloco que mudou é desenhado de novo
+function blocos(lista){const p=$('palco'),tem=new Map([...p.children].map(x=>[x.dataset.b,x])),novos=[];let u=null;for(const[n,h,classe]of lista){let el=tem.get(n);if(!el){el=document.createElement('div');el.dataset.b=n;novos.push(n)}tem.delete(n);const c=classe||'';if(el.className!==c)el.className=c;poe(el,h);const lugar=u?u.nextSibling:p.firstChild;if(lugar!==el)p.insertBefore(el,lugar);u=el}for(const x of tem.values())x.remove();return novos}
+const B=n=>document.querySelector(`#palco>[data-b="${n}"]`);
+function recebe(x){if(e&&x.n<e.n)return;antes=e;e=x;chega=performance.now();mostra()}
+function mostra(){const f=e.fase,sala=f==='sala',fim=f==='fim';document.body.dataset.fase=f;$('sala').hidden=!sala;$('palco').hidden=sala||fim;$('fim').hidden=!fim;$('topo').hidden=sala||fim;document.querySelector('#topo .ctl').hidden=!e.dono;$('pausa').hidden=!e.pausado;document.querySelector('#pausa .so').hidden=!e.dono;document.querySelector('#topo [data-h=pausar]').textContent=e.pausado?'Continuar':'Pausar';
+  if(sala){$('entra').hidden=!!e.eu;$('quantos').textContent=e.gente.length?PLURAL(e.gente.length,'pessoa na sala','pessoas na sala'):'Ninguém entrou ainda';poe($('gente'),e.gente.map(p=>`<span class="pes">${av(p)}${esc(p.nome)}${e.dono?`<button data-h="tirar" data-id="${p.id}" aria-label="Tirar ${esc(p.nome)}">Tirar</button>`:''}</span>`).join(''));
+    $('aviso').textContent=e.dono?(e.gente.length<e.minimo?`Precisa de pelo menos ${e.minimo}. Vale robô.`:''):e.eu?'Tudo certo! Espere começar.':'';$('convida').hidden=!(e.dono&&e.link);$('link').textContent=e.link||'';$('hostB').hidden=!e.dono;$('hostB').style.display=e.dono?'grid':'none';$('comeca').disabled=e.gente.length<e.minimo;
+    if(e.lista&&!$('ops').firstChild)$('ops').innerHTML=Object.entries(e.lista).map(([k,[t,v]])=>`<label style="display:block;margin-bottom:9px">${t}<select name="${k}">${v.map(([a,b])=>`<option value="${a}"${a===e.opcoes[k]?' selected':''}>${b}</option>`).join('')}</select></label>`).join('')}
+  else if(fim){if(!antes||antes.fase!=='fim'||!$('podio').firstChild){const p=e.podio;$('campeao').textContent=JOGO.vitoria?JOGO.vitoria(e):p[0].nome+' venceu!';$('podio').innerHTML=[1,0,2].filter(i=>p[i]).map(i=>`<div${p.length<3?' style="order:0"':''}>${av(p[i],1)}<b>${esc(p[i].nome)}</b><small>${esc(p[i].txt)}</small><i>${i+1}</i></div>`).join('');$('resto').innerHTML=p.slice(3).map((x,i)=>`<li><b>${i+4}</b>${av(x)}<span>${esc(x.nome)}</span><span>${esc(x.txt)}</span></li>`).join('');sobe($('podio').children,220);canhoes(5);toca(523,659,784,1047)}$('denovo').hidden=!e.dono;$('espera').hidden=e.dono;poe($('extra'),JOGO.extra?JOGO.extra(e):'')}
+  else{const novos=blocos(JOGO.desenha(e,antes)),mudou=!antes||antes.n!==e.n||antes.fase!==f;if(mudou&&antes&&antes.fase!=='sala'&&f!==antes.fase)scrollTo({top:0,behavior:parado?'auto':'smooth'});JOGO.efeito&&JOGO.efeito(e,antes,mudou,novos)}
+  if(!sala&&!fim)$('podio').innerHTML=''}
+const restam=()=>e?(e.pausado?e.resta:Math.max(0,e.resta-(performance.now()-chega)/1000)):0;
+setInterval(()=>{if(e&&e.dura){const k=Math.min(1,restam()/e.dura);document.querySelector('#tempo i').style.transform=`scaleX(${k})`;$('tempo').classList.toggle('pouco',restam()<5);JOGO.tique&&JOGO.tique(e,restam())}},100);
+let falhas=0;async function busca(){try{const x=await pede('estado');falhas=0;$('queda').hidden=true;if(!ocupado)recebe(x)}catch{if(++falhas>2)$('queda').hidden=false}}
+$('abre').innerHTML=JOGO.abre;(async function gira(){await busca();setTimeout(gira,document.hidden?1500:e&&e.fase==='sala'?900:JOGO.ritmo||600)})();
+</script></body></html>§§§
+
+
+def pagina(titulo, regras, fontes, css, js):
+    p = MOLDE
+    for chave, valor in (("TITULO", titulo), ("REGRAS", "".join(f"<li>{r}</li>" for r in regras)), ("FONTES", fontes), ("CSSJOGO", css), ("JSJOGO", js)):
+        p = p.replace("%%" + chave + "%%", valor)
+    return p
+
+'''
+
+JOGOS["turma"] = r'''# Quem da Turma?: perguntas sobre os amigos, votos em segredo e manchete de jornal no resultado.
+MINIMO, MAXIMO = 3, 12
+OPCOES = {"rodadas": ("Rodadas", [(8, "8, bem rápido"), (12, "12"), (18, "18, a noite toda")], 12),
+          "tempo": ("Tempo para responder", [(15, "15 segundos"), (25, "25 segundos"), (45, "45 segundos")], 25)}
+RESPOSTAS = ("responde", "vota")
+ENTRA_NO_MEIO = True
+QUEM = """chegaria atrasado no próprio casamento|sobreviveria mais tempo em um apocalipse zumbi|ficaria milionário e gastaria tudo em um mês|esqueceria o aniversário da própria mãe|viraria meme nacional sem querer
+dormiria no meio de um show|seria expulso de um reality na primeira semana|ganharia um reality inteiro|falaria sozinho no mercado|choraria vendo filme de cachorro
+se perderia usando o GPS|mandaria mensagem para a pessoa errada|viraria influenciador de comida|comeria algo que caiu no chão sem pensar duas vezes|demoraria uma hora para escolher um filme
+faria amizade com o motorista do aplicativo|fingiria que entendeu a piada|seria preso por engano em outro país|discutiria com a voz do elevador|inventaria uma desculpa genial para não sair
+daria o melhor discurso em um casamento|cairia da cadeira em uma reunião importante|treinaria uma semana e nunca mais voltaria à academia|gastaria o salário inteiro em jogo|responderia a mensagem só três dias depois
+viraria técnico de futebol de várzea|venderia gelo no Polo Norte|teria medo da própria sombra depois de um filme de terror|leria os termos de uso inteiros|colocaria apelido na planta de casa
+abriria um restaurante só com miojo|sairia correndo de uma barata|domaria um leão na conversa|ficaria famoso e fingiria que não conhece a gente|chegaria primeiro na festa e ajudaria a arrumar
+levaria marmita para o cinema|seria o último a entender a brincadeira|adotaria dez cachorros|ganharia na loteria e perderia o bilhete|cantaria no karaokê sem ninguém pedir
+ligaria para o suporte só para conversar|viajaria com uma mala só de comida|seria o vilão mais simpático de um filme|pediria desconto em loja de 1,99|dançaria até sem música
+faria plano infalível que dá errado em dois minutos|consertaria tudo com fita adesiva|trocaria o nome do professor o ano inteiro|convenceria a turma a acordar às cinco da manhã|perderia o chinelo na praia
+seria presidente por um dia e decretaria feriado|teria um canal de teoria da conspiração|apareceria em um documentário daqui a vinte anos|compraria algo inútil às três da manhã|ia rir na hora errada em um lugar sério
+acharia dinheiro na rua e devolveria|contaria o final do filme sem querer|tropeçaria no palco recebendo um prêmio|faria churrasco debaixo de chuva|viraria o tio do pavê""".replace("\n", "|").split("|")
+OU = """Praia|Montanha
+Voltar no tempo|Ver o futuro
+Pizza para sempre|Hambúrguer para sempre
+Ser invisível|Poder voar
+Nunca mais usar celular|Nunca mais comer doce
+Acordar cedo todo dia|Dormir tarde todo dia
+Jogar na Seleção|Ser astro da NBA
+Ficar sem música|Ficar sem séries
+Falar todas as línguas|Falar com animais
+Morar no espaço|Morar no fundo do mar
+Rico e desconhecido|Famoso e sem dinheiro
+Viver em um anime|Viver em um filme de herói
+Calor de quarenta graus|Frio de cinco graus
+Ganhar sempre no par ou ímpar|Nunca mais pegar trânsito
+Cozinhar para todo mundo|Lavar toda a louça
+Perder a carteira|Perder o celular
+Ir ao show da sua vida|Ir à final da Copa
+Só poder sussurrar|Só poder gritar
+Dormir na barraca|Dormir no aeroporto
+Ter um dragão|Ser um dragão
+Nunca mais sentir sono|Nunca mais sentir fome
+Trabalhar de casa|Trabalhar viajando
+Saber quando estão mentindo|Mentir sem ninguém perceber
+Comer apimentado sempre|Comer sem sal sempre
+Um milhão agora|Dez mil por mês para sempre
+Ler pensamentos|Parar o tempo
+Ser goleiro na final|Bater o último pênalti
+Maratona de filmes|Maratona de jogos
+Trocar de vida por um dia|Ver sua vida em filme
+Banho gelado para sempre|Café frio para sempre""".split("\n")
+NUNCA = """caí na rua e fingi que estava tudo bem|dormi em uma aula ou reunião|mandei áudio de mais de cinco minutos|cantei no chuveiro como se fosse um show|esqueci o nome de alguém logo depois de ouvir
+fingi que estava no telefone para não conversar|chorei com um desenho animado|quebrei alguma coisa e não contei|comi a comida de outra pessoa|assisti a uma série inteira em um dia
+ri em um momento muito sério|tirei zero em uma prova|perdi um ônibus por segundos|tive um apelido vergonhoso|falei com um animal como se ele respondesse
+saí de casa com a roupa do avesso|disse "já estou chegando" ainda em casa|coloquei a culpa no cachorro ou no irmão|treinei uma conversa na frente do espelho|joguei até amanhecer
+queimei uma comida simples|chamei a professora de mãe|dei tchau para quem não era para mim|passei o dia todo de pijama|inventei uma história e acreditei nela
+pulei uma partida de futebol por preguiça|bati a cabeça em porta de vidro|decorei a música inteira errada|fiquei preso no banheiro|escondi doce da família""".replace("\n", "|").split("|")
+FRASE = """O superpoder mais inútil do mundo seria ___|Se a nossa turma fosse um filme, o título seria ___|A pior coisa para dizer em um primeiro encontro é ___|O novo sabor de sorvete que ninguém pediu: ___|Descobri que meu chefe é, na verdade, ___
+O pior nome para um time de futebol é ___|A última mensagem antes do apocalipse foi ___|Meu plano para ficar rico: ___|O que o cachorro pensa quando a gente sai de casa: ___|A regra número um da nossa turma é ___
+Se eu fosse presidente, o primeiro decreto seria ___|O slogan sincero da academia seria ___|A desculpa perfeita para faltar hoje: ___|O pior presente de amigo secreto é ___|No meu velório, por favor, toquem ___
+O segredo da vovó para o arroz soltinho é ___|A manchete de amanhã: homem é preso por ___|O esporte olímpico em que eu ganharia ouro é ___|O alienígena desceu na Terra e pediu ___|A pior dica de sobrevivência na selva é ___
+O nome do meu primeiro livro seria ___|Se geladeira falasse, a minha diria ___|O cardápio do restaurante mais estranho do mundo tem ___|O que não se deve gritar em um avião: ___|Meu talento secreto é ___""".replace("\n", "|").split("|")
+MANCHETE = ["Extra! {n} {q}", "Exclusivo: {n} {q}", "Fontes confirmam: {n} {q}", "Urgente: {n} {q}", "Bomba! {n} {q}"]
+ROBO_FRASES = ["um pastel de vento", "dormir até tarde", "o grupo da família", "uma capivara de terno", "culpa do estagiário", "reiniciar e torcer", "três boletos e um sonho", "fingir que não viu", "uma piscina de feijoada", "segunda-feira", "chamar o síndico", "a meia perdida"]
+
+
+def novo(j):
+    j.update(pontos=0, voto=None, palpite=None, frase="", votado=0, acertos=0, melhor=0, ganhou=0, entrou=jogo.get("rodada", 0))
+
+
+def comeca():
+    n = jogo["opcoes"]["rodadas"]
+    tipos = []
+    while len(tipos) < n:
+        bloco = ["quem", "ou", "quem", "nunca", "frase", "quem"]
+        random.shuffle(bloco)
+        tipos += bloco
+    jogo.update(rodada=0, total=n, tipos=tipos[:n], manchetes=[], usados={"quem": random.sample(range(len(QUEM)), len(QUEM)), "ou": random.sample(range(len(OU)), len(OU)),
+                "nunca": random.sample(range(len(NUNCA)), len(NUNCA)), "frase": random.sample(range(len(FRASE)), len(FRASE))}, alvo=None, fila=[], res=None, frases=[])
+    proxima()
+
+
+def proxima():
+    if jogo["rodada"] >= jogo["total"]:
+        ordem = sorted(todos(), key=lambda j: -j["pontos"])
+        podio([(j, f"{j['pontos']} pontos") for j in ordem])
+        premios = []
+        for chave, titulo, un in (("votado", "O mais falado", "voto"), ("acertos", "Conhece todo mundo", "acerto"), ("melhor", "Melhores frases", "voto")):
+            x = max(todos(), key=lambda j: j[chave])
+            if x[chave]:
+                premios.append([titulo, x["id"], f"{x[chave]} {un}{'s' if x[chave] > 1 else ''}"])
+        jogo["premios"] = premios
+        return
+    tipo = jogo["tipos"][jogo["rodada"]]
+    jogo["rodada"] += 1
+    for j in todos():
+        j.update(voto=None, palpite=None, frase="", ganhou=0)
+    k = jogo["usados"][tipo].pop()
+    jogo.update(tipo=tipo, res=None, frases=[], alvo=None)
+    if tipo == "ou":
+        jogo["fila"] = [i for i in jogo["fila"] if quem(i)] or random.sample([j["id"] for j in todos()], len(jogadores))
+        jogo["alvo"] = jogo["fila"].pop()
+        jogo["ops"] = OU[k].split("|")
+    jogo["pergunta"] = {"quem": QUEM, "ou": OU, "nunca": NUNCA, "frase": FRASE}[tipo][k]
+    fase("responde", jogo["opcoes"]["tempo"] * (1.8 if tipo == "frase" else 1))
+
+
+def dá(j, pontos):
+    j["pontos"] += pontos
+    j["ganhou"] += pontos
+
+
+def avanca():
+    f, tipo = jogo["fase"], jogo["tipo"]
+    if f == "responde" and tipo == "frase":
+        autores = [j for j in todos() if j["frase"]]
+        random.shuffle(autores)
+        jogo["frases"] = [[j["id"], j["frase"]] for j in autores]
+        if len(autores) >= 2:
+            for j in todos():
+                j["voto"] = None
+            fase("vota", max(15, jogo["opcoes"]["tempo"]))
+        else:
+            jogo["res"] = {"linhas": [], "manchete": "Redação em greve: ninguém escreveu a tempo"}
+            fase("resultado", 5)
+    elif f in ("responde", "vota"):
+        apura()
+        fase("resultado", 9 if tipo != "frase" else 8 + 1.2 * len(jogo["frases"]))
+    else:
+        proxima()
+
+
+def apura():
+    tipo = jogo["tipo"]
+    if tipo == "quem":
+        conta = {}
+        for j in todos():
+            if j["voto"] and quem(j["voto"]):
+                conta.setdefault(j["voto"], []).append(j["id"])
+        linhas = sorted(conta.items(), key=lambda x: -len(x[1]))
+        topo = len(linhas[0][1]) if linhas else 0
+        campeoes = [i for i, v in linhas if len(v) == topo] if topo > 1 else []
+        for i, v in linhas:
+            quem(i)["votado"] += len(v)
+            if i in campeoes:
+                for x in v:
+                    dá(quem(x), 100)
+                    quem(x)["acertos"] += 1
+        for j in todos():  # sabia que falariam dele
+            if j["palpite"] is not None:
+                tem = len(conta.get(j["id"], []))
+                if j["palpite"] == (0 if tem == 0 else 1 if tem <= 2 else 2):
+                    dá(j, 50)
+        if campeoes:
+            nome = " e ".join(quem(i)["nome"] for i in campeoes[:2])
+            m = random.choice(MANCHETE).format(n=nome, q=jogo["pergunta"])
+        else:
+            m = "Turma dividida: ninguém concorda sobre quem " + jogo["pergunta"] if linhas else "Silêncio na redação: ninguém votou"
+        jogo["res"] = {"linhas": linhas, "manchete": m, "topo": campeoes}
+    elif tipo == "ou":
+        a = quem(jogo["alvo"])
+        certa = a["voto"] if a else None
+        acertou = [j["id"] for j in todos() if j is not a and j["voto"] is not None and j["voto"] == certa]
+        for i in acertou:
+            dá(quem(i), 100)
+            quem(i)["acertos"] += 1
+        if a and certa is not None:
+            dá(a, 25 * len(acertou))
+            m = f"{a['nome']} abre o jogo: “{jogo['ops'][certa]}!”"
+        else:
+            m = f"{a['nome'] if a else 'O entrevistado'} fugiu da entrevista"
+        jogo["res"] = {"linhas": [[k, [j["id"] for j in todos() if j is not a and j["voto"] == k]] for k in (0, 1)], "certa": certa, "manchete": m, "acertou": acertou}
+    elif tipo == "nunca":
+        sim = [j["id"] for j in todos() if j["voto"] == 1]
+        palpites = [(abs(j["palpite"] - len(sim)), j) for j in todos() if j["palpite"] is not None]
+        menor = min((x for x, _ in palpites), default=None)
+        for x, j in palpites:
+            if x == menor:
+                dá(j, 100 if x == 0 else 60)
+                j["acertos"] += x == 0
+        n = len(sim)
+        m = f'Pesquisa revela: ninguém assume a frase "{jogo["pergunta"]}". Será?' if not n else f"Confissão coletiva: a turma inteira {'já fez isso'}" if n == len(jogadores) else f"Escândalo: {n} {'pessoa da turma confessa' if n == 1 else 'da turma confessam'} tudo"
+        jogo["res"] = {"sim": n, "de": len(jogadores), "manchete": m, "palpites": sorted([[j["id"], j["palpite"]] for _, j in palpites], key=lambda x: abs(x[1] - n))}
+    else:
+        votos = {i: [] for i, _ in jogo["frases"]}
+        for j in todos():
+            if j["voto"] in votos:
+                votos[j["voto"]].append(j["id"])
+        for i, v in votos.items():
+            if quem(i):
+                dá(quem(i), 80 * len(v))
+                quem(i)["melhor"] += len(v)
+        linhas = sorted([[i, t, len(votos[i])] for i, t in jogo["frases"]], key=lambda x: -x[2])
+        topo = [x for x in linhas if x[2] == linhas[0][2] and x[2]]
+        for i, _, _ in topo:
+            if quem(i):
+                dá(quem(i), 50)
+        nomes = " e ".join(quem(i)["nome"] for i, _, _ in topo[:2] if quem(i))
+        jogo["res"] = {"linhas": linhas, "manchete": f"Prêmio de literatura vai para {nomes}" if nomes else "Júri não se decide sobre a melhor frase", "topo": [x[0] for x in topo]}
+    jogo["manchetes"] = ([jogo["res"]["manchete"]] + jogo["manchetes"])[:12]
+
+
+def acao(j, d):
+    f, tipo, qual = jogo["fase"], jogo["tipo"], d.get("tipo")
+    if f == "responde":
+        if tipo == "quem":
+            if qual == "voto" and quem(d.get("v")):
+                j["voto"] = d["v"]
+            elif qual == "palpite" and d.get("v") in (0, 1, 2):
+                j["palpite"] = d["v"]
+            j["feito"] = j["voto"] is not None and j["palpite"] is not None
+        elif tipo == "ou" and qual == "voto" and d.get("v") in (0, 1):
+            j["voto"], j["feito"] = d["v"], True
+        elif tipo == "nunca":
+            if qual == "voto" and d.get("v") in (0, 1):
+                j["voto"] = d["v"]
+            elif qual == "palpite" and type(d.get("v")) is int and 0 <= d["v"] <= len(jogadores):
+                j["palpite"] = d["v"]
+            j["feito"] = j["voto"] is not None and j["palpite"] is not None
+        elif tipo == "frase" and qual == "frase":
+            t = texto(d.get("v"), 70)
+            if not t:
+                return "Escreva alguma coisa."
+            j["frase"], j["feito"] = t, True
+    elif f == "vota" and qual == "voto" and d.get("v") in [i for i, _ in jogo["frases"]]:
+        if d["v"] == j["id"]:
+            return "Na sua não vale!"
+        j["voto"], j["feito"] = d["v"], True
+    return ""
+
+
+def robo_age(j):
+    f, tipo = jogo["fase"], jogo["tipo"]
+    if f == "vota":
+        x = [i for i, _ in jogo["frases"] if i != j["id"]]
+        acao(j, {"tipo": "voto", "v": random.choice(x)}) if x else None
+    elif tipo == "quem":
+        acao(j, {"tipo": "voto", "v": random.choice(todos())["id"]})
+        acao(j, {"tipo": "palpite", "v": random.choice((0, 1, 1, 2))})
+    elif tipo == "ou":
+        acao(j, {"tipo": "voto", "v": random.randint(0, 1)})
+    elif tipo == "nunca":
+        acao(j, {"tipo": "voto", "v": random.randint(0, 1)})
+        acao(j, {"tipo": "palpite", "v": random.randint(0, len(jogadores))})
+    else:
+        acao(j, {"tipo": "frase", "v": random.choice(ROBO_FRASES)})
+
+
+def ve(j):
+    e = {"rodada": jogo["rodada"], "total": jogo["total"], "manchetes": jogo["manchetes"][:6]}
+    if jogo["fase"] == "fim":
+        e["premios"] = jogo.get("premios", [])
+        return e
+    e.update(tipo=jogo["tipo"], pergunta=jogo["pergunta"], alvo=jogo["alvo"], ops=jogo.get("ops") if jogo["tipo"] == "ou" else None)
+    if j:
+        e["meu"] = {k: j[k] for k in ("voto", "palpite", "frase", "ganhou")}
+    if jogo["fase"] == "vota":
+        e["frases"] = [[i, t] for i, t in jogo["frases"]]
+    if jogo["fase"] == "resultado":
+        e["res"] = jogo["res"]
+        e["ganhou"] = {x["id"]: x["ganhou"] for x in todos()}
+    return e
+
+
+PAGINA = pagina("Quem da Turma?", ["Aparece uma pergunta sobre a turma, e todos respondem em segredo.", "Vote com a maioria, adivinhe o que o amigo prefere e acerte quantos já fizeram aquilo.",
+                                   "Em algumas rodadas, você completa uma frase e a turma vota na melhor.", "Cada resultado vira manchete no Jornal da Turma. Quem somar mais pontos vence."],
+                "family=Alfa+Slab+One&family=Libre+Franklin:wght@500;700;800", r§§§:root{--fundo:#ffdf3d;--tinta:#151515;--corpo:"Libre Franklin";--titulo:"Alfa Slab One";--painel:#fffdf3;--painelT:#151515;--botao:#151515;--botaoT:#fff;--leve:#ece7d2;--leveT:#151515;--linha:#151515;--campo:#fff;--campoT:#151515;--foco:#1f5bff;--curva:4px;--curvaG:4px;--forte:#1f5bff;--forteT:#fff;--trilho:#00000022;--veu:#ffdf3dee}
+.bloco{border:3px solid #151515;box-shadow:7px 7px 0 #15151526}.capa{display:flex;align-items:center;gap:20px;flex-wrap:wrap}.capa svg{width:min(330px,80vw);flex:none}.capa div{flex:1;min-width:240px}
+.jornal{background:#fffdf3;border:3px solid #151515;padding:18px clamp(14px,3vw,34px) 24px;box-shadow:9px 9px 0 #15151530}.cabeca{display:flex;justify-content:space-between;align-items:baseline;border-bottom:5px double #151515;padding-bottom:6px;gap:12px}.cabeca b{font:400 clamp(20px,3vw,32px)/1 var(--titulo)}.cabeca span{font-size:15px;white-space:nowrap}
+.perg{font:400 clamp(27px,5vw,54px)/1.08 var(--titulo),Impact,sans-serif;text-align:center;padding:24px 0 20px;text-wrap:balance}.perg small{display:block;font:700 18px/1.3 var(--corpo),sans-serif;margin-bottom:9px;color:#1f5bff}
+.caras{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.caras button,.duas button,.nums button,.fr button{background:#fffdf3;color:#151515;border:3px solid #151515;display:grid;justify-items:center;gap:7px;padding:13px 8px;overflow-wrap:anywhere;transition:transform .15s}.caras button.sim,.duas button.sim,.nums button.sim,.fr button.sim{background:#1f5bff;color:#fff;transform:translate(-3px,-3px);box-shadow:5px 5px 0 #151515}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:14px}.duas button{font:400 clamp(18px,3.4vw,32px)/1.12 var(--titulo),sans-serif;min-height:130px;place-content:center}.nums{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.nums button{min-width:54px}.sub{font-weight:800;margin:20px 0 9px;text-align:center}
+.fr{display:grid;gap:9px}.fr button{justify-items:start;text-align:left;font-size:19px;padding:14px 16px}#f1{display:flex;gap:9px;max-width:640px;margin:0 auto}#f1 input{flex:1;border-width:3px;font-size:18px}
+.manch{font:400 clamp(28px,5.4vw,62px)/1.03 var(--titulo),Impact,sans-serif;text-align:center;padding:22px 0;text-wrap:balance}.cols{display:grid;gap:9px;max-width:760px;margin:0 auto}.lin{display:grid;grid-template-columns:minmax(96px,150px) 1fr;gap:10px;align-items:center;font-weight:700}.lin>span:first-child{overflow-wrap:anywhere}.bar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#ece7d2;min-height:42px;padding:6px}.lin.top .bar{background:#ffdf3d;outline:3px solid #151515}.cita{border-left:6px solid #151515;padding:9px 14px;font-size:19px;background:#ece7d2;display:flex;justify-content:space-between;gap:12px;align-items:center}.cita.top{background:#ffdf3d}.cita small{display:block;font-size:15px}
+.gan{font-weight:800;text-align:center;margin-top:16px;font-size:20px}.quemfoi{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:18px}.quemfoi .pes{opacity:.45;transition:opacity .2s}.quemfoi .pes.ok{opacity:1}.placar{margin-top:18px;display:flex;flex-wrap:wrap;gap:7px;justify-content:center}.placar .pes{background:#fffdf3}.placar em{font-style:normal;color:#1f5bff}
+.carimbo{position:absolute;right:4%;top:120px;font:400 30px/1 var(--titulo);border:5px solid #1f5bff;color:#1f5bff;padding:8px 14px;transform:rotate(12deg);opacity:.9}.arq{margin-top:20px;text-align:left}.arq li{padding:5px 0;border-bottom:2px solid #15151522}
+@media(max-width:560px){.duas button{min-height:104px}.lin{grid-template-columns:88px 1fr}.cabeca b{font-size:18px}}§§§, r§§§// Pontos de impressão de jornal que respiram no fundo
+fundo((c,W,H,t)=>{c.fillStyle='#f2c800';const p=26;for(let y=0;y<H+p;y+=p)for(let x=(y/p%2)*p/2;x<W+p;x+=p){const r=2.2+3*Math.sin(x*.004+t*.5)+2.4*Math.sin(y*.007-t*.4);if(r>.4){c.beginPath();c.arc(x,y,r,0,7);c.fill()}}});
+const T=['Quase nada','Um ou dois votos','Três ou mais'];
+const pes=(e,p,x='',k='')=>`<span class="pes ${k}">${av(p)}${esc(p.nome)}${x}</span>`;
+const cab=e=>`<div class="cabeca"><b>Jornal da Turma</b><span>Edição ${e.rodada} de ${e.total}</span></div>`;
+function pergunta(e){const a=mostraQuem(e,e.alvo);if(e.tipo==='quem')return`<div class="perg"><small>Quem da turma…</small>${esc(e.pergunta)}?</div>`;if(e.tipo==='ou')return`<div class="perg"><small>${e.eu&&e.alvo===e.eu.id?'A entrevista é com você! Seja sincero.':'Entrevista com '+esc(a?a.nome:'')+'. Adivinhe a resposta!'}</small>${e.eu&&e.alvo===e.eu.id?'O que você prefere?':'O que '+esc(a?a.nome:'')+' prefere?'}</div>`;if(e.tipo==='nunca')return`<div class="perg"><small>Confesse, é segredo</small>Eu já ${esc(e.pergunta)}</div>`;return`<div class="perg"><small>Complete a frase</small>${esc(e.pergunta).replace('___','<span style="color:#1f5bff">______</span>')}</div>`}
+function corpo(e){const m=e.meu;if(!m)return'<p class="sub">Você está assistindo.</p>';
+  if(e.fase==='vota')return`<p class="sub">Qual ficou melhor?</p><div class="fr">${e.frases.map(([i,t])=>`<button ${A({tipo:'voto',v:i})} class="${m.voto===i?'sim':''}" ${i===e.eu.id?'disabled':''}>${esc(t)}${i===e.eu.id?' (a sua)':''}</button>`).join('')}</div>`;
+  if(e.tipo==='quem')return`<div class="caras">${e.gente.map(p=>`<button ${A({tipo:'voto',v:p.id})} class="${m.voto===p.id?'sim':''}">${av(p,1)}${esc(p.nome)}${p.id===e.eu.id?' (você)':''}</button>`).join('')}</div><p class="sub">E em você, quantos vão votar?</p><div class="nums">${T.map((t,i)=>`<button ${A({tipo:'palpite',v:i})} class="${m.palpite===i?'sim':''}">${t}</button>`).join('')}</div>`;
+  if(e.tipo==='ou')return`<div class="duas">${e.ops.map((o,i)=>`<button ${A({tipo:'voto',v:i})} class="${m.voto===i?'sim':''}">${esc(o)}</button>`).join('')}</div>`;
+  if(e.tipo==='nunca')return`<div class="duas">${['Nunca','Já fiz'].map((o,i)=>`<button ${A({tipo:'voto',v:i})} class="${m.voto===i?'sim':''}">${o}</button>`).join('')}</div><p class="sub">Quantos da turma já fizeram, contando você?</p><div class="nums">${Array.from({length:e.gente.length+1},(_,i)=>`<button ${A({tipo:'palpite',v:i})} class="${m.palpite===i?'sim':''}">${i}</button>`).join('')}</div>`;
+  return m.frase?`<p class="gan">Enviado: “${esc(m.frase)}”</p>`:`<form id="f1"><input id="frase" maxlength="70" placeholder="Capricha…" aria-label="Sua frase" autocomplete="off"><button>Enviar</button></form>`}
+function resultado(e){const r=e.res,g=i=>mostraQuem(e,i);let h='';
+  if(e.tipo==='quem')h=r.linhas.map(([i,v])=>g(i)?`<div class="lin ${r.topo.includes(i)?'top':''}"><span>${esc(g(i).nome)}</span><div class="bar">${v.map(x=>av(g(x))).join('')}</div></div>`:'').join('');
+  else if(e.tipo==='ou')h=r.linhas.map(([k,v])=>`<div class="lin ${r.certa===k?'top':''}"><span>${esc(e.ops[k])}</span><div class="bar">${v.map(x=>av(g(x))).join('')||'Ninguém'}</div></div>`).join('');
+  else if(e.tipo==='nunca')h=`<p class="gan">${r.sim} de ${r.de} já ${esc(e.pergunta)}</p>`+r.palpites.map(([i,n])=>g(i)?`<div class="lin ${n===r.sim?'top':''}"><span>${esc(g(i).nome)}</span><div class="bar">Chutou ${n}</div></div>`:'').join('');
+  else h=r.linhas.map(([i,t,n])=>`<div class="cita ${(r.topo||[]).includes(i)?'top':''}"><span>${esc(t)}<small>${esc(g(i)?g(i).nome:'')}</small></span><b>${PLURAL(n,'voto','votos')}</b></div>`).join('');
+  return`<div class="manch">${esc(r.manchete)}</div><div class="cols">${h}</div>${e.meu?`<p class="gan">${e.meu.ganhou?'Você ganhou '+e.meu.ganhou+' pontos':'Sem pontos desta vez'}</p>`:''}`}
+return{ritmo:600,abre:`<div class="capa"><svg viewBox="0 0 330 200" aria-hidden="true"><g transform="rotate(-5 165 100)"><rect x="30" y="16" width="270" height="172" fill="#fffdf3" stroke="#151515" stroke-width="5"/><text x="165" y="48" font-family="Alfa Slab One,Impact" font-size="25" text-anchor="middle">JORNAL DA TURMA</text><path d="M42 58h246M42 63h246" stroke="#151515" stroke-width="2"/><rect x="42" y="74" width="112" height="100" fill="#1f5bff"/><circle cx="98" cy="112" r="23" fill="#ffdf3d" stroke="#151515" stroke-width="4"/><path d="M58 174q4-36 40-36t40 36z" fill="#fffdf3" stroke="#151515" stroke-width="4"/><path d="M89 110h.1M107 110h.1" stroke="#151515" stroke-width="7" stroke-linecap="round"/><path d="M89 121q9 8 18 0" fill="none" stroke="#151515" stroke-width="4"/><text x="166" y="98" font-family="Alfa Slab One,Impact" font-size="23">FOI ELE!</text><path d="M166 114h118M166 128h118M166 142h96M166 156h112M166 170h70" stroke="#151515" stroke-width="5" opacity=".35"/></g></svg><div><h1>Quem da Turma?</h1><p>Perguntas sobre vocês, votos em segredo e manchete para quem ficar mal na foto. Fica melhor ainda com todo mundo na chamada.</p></div></div>`,
+desenha(e){const r=e.fase==='resultado';return[['folha',`${cab(e)}${r?'':pergunta(e)}<div id="corpo">${r?resultado(e):corpo(e)}</div>`,'jornal'],['quem',r?`<div class="placar">${[...e.gente].sort((a,b)=>b.pontos-a.pontos).map(p=>pes(e,p,` ${p.pontos}${e.ganhou[p.id]?` <em>+${e.ganhou[p.id]}</em>`:''}`)).join('')}</div>`:`<div class="quemfoi">${e.gente.map(p=>pes(e,p,'',p.feito?'ok':'')).join('')}</div>`]]},
+efeito(e,a,mudou){const f=$('f1');if(f&&!f.onsubmit)f.onsubmit=v=>{v.preventDefault();age({tipo:'frase',v:$('frase').value})};if(!mudou)return;if(e.fase==='resultado'){mexe(document.querySelector('.manch'),[{transform:'rotate(720deg) scale(.05)'},{transform:'none'}],900);sobe(document.querySelectorAll('.lin,.cita'),180);toca(330,440,660);if(e.meu&&e.meu.ganhou)setTimeout(()=>estoura(document.querySelector('.gan')),900)}else{mexe(document.querySelector('.perg'),[{transform:'translateY(-30px) rotate(-2deg)',opacity:0},{transform:'none',opacity:1}],500);sobe(document.querySelectorAll('.caras button,.duas button,.fr button'),45);toca(440,550)}},
+extra(e){return`<div class="placar">${e.premios.map(([t,i,x])=>{const p=mostraQuem(e,i);return p?pes(e,p,` · ${t}, ${x}`):''}).join('')}</div><div class="bloco arq"><h2>As manchetes da noite</h2><ul>${e.manchetes.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`}}§§§)
+
+'''
+
+JOGOS["ilha"] = r'''# Último Sobrevivente: todos na mesma ilha, escolhas em segredo, alianças e traição. Só um entra no barco.
+MINIMO, MAXIMO = 3, 12
+OPCOES = {"tempo": ("Tempo para decidir", [(20, "20 segundos"), (30, "30 segundos"), (50, "50 segundos")], 30),
+          "ritmo": ("Tempestade", [("calma", "Calma, a ilha fecha devagar"), ("normal", "Normal"), ("feroz", "Feroz, partida curta")], "normal")}
+RESPOSTAS = ("escolhe",)
+LUGARES = {"praia": "Praia", "floresta": "Floresta", "vulcao": "Vulcão", "caverna": "Caverna", "ruinas": "Ruínas", "pantano": "Pântano", "farol": "Farol"}
+NA = {"praia": "na Praia", "floresta": "na Floresta", "vulcao": "no Vulcão", "caverna": "na Caverna", "ruinas": "nas Ruínas", "pantano": "no Pântano", "farol": "no Farol"}
+O = {"praia": "a Praia", "floresta": "a Floresta", "vulcao": "o Vulcão", "caverna": "a Caverna", "ruinas": "as Ruínas", "pantano": "o Pântano", "farol": "o Farol"}
+ARMAS = ["mãos vazias", "faca", "lança", "arco"]
+# chance de cada achado: comida, arma, colete, kit, nada; e o perigo do lugar
+ACHADOS = {"praia": (.55, .10, .05, .10, .20, .08, "um caranguejo gigante"), "floresta": (.45, .20, .05, .15, .15, .18, "um enxame de abelhas"),
+           "vulcao": (.05, .40, .25, .10, .20, .30, "uma chuva de pedras quentes"), "caverna": (.15, .30, .15, .20, .20, .22, "um bando de morcegos"),
+           "ruinas": (.15, .30, .25, .20, .10, .24, "uma armadilha antiga"), "pantano": (.30, .10, .05, .40, .15, .26, "um jacaré mal-humorado"),
+           "farol": (.30, .20, .15, .25, .10, .12, "uma escada podre")}
+FIM = ["{n} não resistiu e virou lenda da ilha.", "{n} está fora. A ilha guarda o seu chinelo.", "{n} caiu. O mar levou o resto.", "Fim da linha para {n}."]
+
+
+def novo(j):
+    j.update(vida=100, comida=2, arma=0, colete=False, kits=0, lugar=None, postura=None, trai=False, aliados=[], pedidos=[], abates=0, saiu=None, antes=None, dias=0, traicoes=0)
+
+
+def vivos():
+    return [j for j in todos() if j["saiu"] is None]
+
+
+def na_partida(j):
+    return j["saiu"] is None
+
+
+def comeca():
+    jogo.update(dia=0, abertos=list(LUGARES), fecha=None, eventos=[], ordem=[], onde={}, assombrado=None, diario=[])
+    for j in todos():
+        j["lugar"] = random.choice(list(LUGARES))
+    novo_dia()
+
+
+def novo_dia():
+    jogo["dia"] += 1
+    if jogo["fecha"] in jogo["abertos"]:
+        jogo["abertos"].remove(jogo["fecha"])
+    inicio = {"calma": 5, "normal": 3, "feroz": 2}[jogo["opcoes"]["ritmo"]]
+    jogo["fecha"] = random.choice(jogo["abertos"]) if jogo["dia"] >= inicio and len(jogo["abertos"]) > 1 else None
+    if len(vivos()) <= 2:
+        for j in todos():
+            j["aliados"], j["pedidos"] = [], []
+    for j in todos():
+        j.update(antes=j["lugar"], lugar=None, postura=None, trai=False)
+    fase("escolhe", jogo["opcoes"]["tempo"])
+
+
+def e_aliado(a, b):
+    return b["id"] in a["aliados"]
+
+
+def solta(a, b):
+    for x, y in ((a, b), (b, a)):
+        x["aliados"] = [i for i in x["aliados"] if i != y["id"]]
+        x["pedidos"] = [i for i in x["pedidos"] if i != y["id"]]
+
+
+def fere(j, n):
+    n = round(n)
+    if j["colete"]:
+        n = max(4, n - 13)
+    j["vida"] -= n
+    return n
+
+
+def noite():
+    ev, onde = [], {}
+    conta = lambda texto, tipo, *gente: ev.append([texto, tipo, [g["id"] for g in gente]])
+    votos = [j["lugar"] for j in todos() if j["saiu"] is not None and j["lugar"] in jogo["abertos"]]
+    assombrado = max(set(votos), key=votos.count) if votos else None
+    jogo["assombrado"] = assombrado
+    for j in vivos():
+        if j["lugar"] not in jogo["abertos"]:
+            j["lugar"] = j["antes"] if j["antes"] in jogo["abertos"] else random.choice(jogo["abertos"])
+        j["postura"] = j["postura"] or "esconder"
+        j["dias"] += 1
+        onde[j["id"]] = [j["lugar"], j["postura"]]
+    jogo["onde"] = onde
+    morreu, ultimo = [], {}
+    if assombrado:
+        g = [j for j in vivos() if j["lugar"] == assombrado]
+        conta(f"Os fantasmas assombraram {O[assombrado]}: ninguém consegue se esconder lá.", "fantasma", *g)
+    lugares = list(jogo["abertos"])
+    random.shuffle(lugares)
+    for l in lugares:
+        aqui = [j for j in vivos() if j["lugar"] == l]
+        cacam = [j for j in aqui if j["postura"] == "emboscar"]
+        random.shuffle(cacam)
+        lutou = set()
+        for c in cacam:
+            if c["vida"] <= 0:
+                continue
+            alvos = [x for x in aqui if x is not c and x["vida"] > 0 and (c["trai"] or not e_aliado(c, x)) and (x["id"], c["id"]) not in lutou]
+            achou = []
+            for x in alvos:
+                if x["postura"] == "esconder" and random.random() > (.85 if l == assombrado else .2 + .05 * jogo["dia"]):
+                    continue
+                achou += [x] * (3 if c["trai"] and e_aliado(c, x) else 2 if x["postura"] == "explorar" else 1)
+            if not achou:
+                conta(f"{c['nome']} armou uma emboscada {NA[l]}, mas ninguém passou por lá." if not alvos else f"{c['nome']} vasculhou {O[l]} e não achou ninguém.", "nada", c)
+                continue
+            x = random.choice(achou)
+            lutou.add((c["id"], x["id"]))
+            traiu = e_aliado(c, x)
+            forca = (22 + c["arma"] * 8 + random.uniform(0, 14)) * (1 + jogo["dia"] * .05)
+            if traiu:
+                forca *= 1.6
+                c["traicoes"] += 1
+                solta(c, x)
+            como = {0: "no braço", 1: "com a faca", 2: "com a lança", 3: "com o arco"}[c["arma"]]
+            if x["postura"] == "emboscar" and not traiu:
+                d1, d2 = fere(x, forca), fere(c, 18 + x["arma"] * 8 + random.uniform(0, 12))
+                conta(f"Duelo {NA[l]}! {c['nome']} e {x['nome']} se pegaram: {x['nome']} perdeu {d1} e {c['nome']} perdeu {d2}.", "luta", c, x)
+                ultimo[c["id"]] = x
+            else:
+                d1 = fere(x, forca)
+                conta(f"TRAIÇÃO! {c['nome']} atacou o próprio aliado {x['nome']} {NA[l]}: menos {d1} de vida." if traiu else f"{c['nome']} pegou {x['nome']} de surpresa {NA[l]}, {como}: menos {d1} de vida.", "traicao" if traiu else "luta", c, x)
+                if x["vida"] > 0 and random.random() < .45:
+                    d2 = fere(c, 8 + x["arma"] * 7 + random.uniform(0, 8))
+                    conta(f"{x['nome']} revidou e tirou {d2} de {c['nome']}.", "luta", x, c)
+                    ultimo[c["id"]] = x
+            ultimo[x["id"]] = c
+        for j in aqui:
+            if j["vida"] <= 0:
+                continue
+            if j["postura"] == "explorar":
+                parceiro = next((x for x in aqui if e_aliado(j, x) and x["postura"] == "explorar"), None)
+                acha(j, l, conta, parceiro)
+                *_, perigo, bicho = ACHADOS[l]
+                if random.random() < perigo * (.6 if parceiro else 1):
+                    conta(f"{j['nome']} deu de cara com {bicho} {NA[l]}: menos {fere(j, random.uniform(10, 24))}.", "perigo", j)
+            elif j["postura"] == "esconder":
+                j["vida"] = min(100, j["vida"] + (8 if jogo["dia"] < 6 else 3))
+        if l == jogo["fecha"]:
+            for j in aqui:
+                if j["vida"] > 0:
+                    conta(f"A tempestade engoliu {O[l]} com {j['nome']} lá dentro: menos {fere(j, 34)}.", "raio", j)
+    for j in vivos():
+        if j["vida"] <= 0:
+            continue
+        if j["comida"] > 0:
+            j["comida"] -= 1
+        else:
+            j["vida"] -= 16
+            conta(f"{j['nome']} passou a noite com fome: menos 16.", "fome", j)
+    if len(jogo["abertos"]) == 1 and len(vivos()) > 1:
+        conta("A ilha está no fim: a tempestade chicoteou todo mundo.", "raio", *vivos())
+        for j in vivos():
+            fere(j, 24)
+    caidos = sorted([j for j in vivos() if j["vida"] <= 0], key=lambda j: j["vida"])
+    if len(caidos) == len(vivos()):
+        caidos[-1]["vida"] = 1
+        caidos.pop()
+    for j in caidos:
+        m = ultimo.get(j["id"])
+        j["saiu"] = jogo["dia"]
+        jogo["ordem"].insert(0, j["id"])
+        for x in todos():
+            solta(j, x)
+        t = random.choice(FIM).format(n=j["nome"])
+        if m and m["vida"] > 0 and m["saiu"] is None:
+            m["abates"] += 1
+            ganhos = []
+            if j["arma"] > m["arma"]:
+                m["arma"] = j["arma"]
+                ganhos.append(ARMAS[j["arma"]])
+            if j["comida"]:
+                m["comida"] += j["comida"]
+                ganhos.append("a comida")
+            if j["kits"]:
+                m["kits"] += j["kits"]
+                ganhos.append("os curativos")
+            t += f" {m['nome']} ficou com {' e '.join(ganhos)}." if ganhos else ""
+        conta(t, "caiu", j)
+    if not ev:
+        conta("Noite calma. Ninguém se encontrou, e isso é ainda mais assustador.", "nada")
+    jogo["eventos"] = ev
+    jogo["diario"] = [[jogo["dia"], x[0]] for x in ev if x[1] in ("caiu", "traicao")] + jogo["diario"]
+    jogo["passo"] = 2.3 if len(ev) < 9 else 1.7
+    fase("noite", 2.5 + len(ev) * jogo["passo"] + 2.5)
+
+
+def acha(j, l, conta, parceiro):
+    comida, arma, colete, kit, nada, *_ = ACHADOS[l]
+    comida, kit = comida * max(.15, 1 - jogo["dia"] * .1), kit * max(.2, 1 - jogo["dia"] * .09)  # a ilha vai esvaziando
+    x = random.choices(["comida", "arma", "colete", "kit", "nada"], [comida, arma, colete, kit, nada * (.4 if parceiro else 1)])[0]
+    if x == "arma" and j["arma"] < 3:
+        j["arma"] = min(3, j["arma"] + (2 if random.random() < .25 else 1))
+        t = f"achou {'uma ' if j['arma'] < 3 else 'um '}{ARMAS[j['arma']]}"
+    elif x == "colete" and not j["colete"]:
+        j["colete"] = True
+        t = "achou um colete salva-vidas reforçado"
+    elif x == "kit":
+        j["kits"] += 1
+        t = "achou curativos"
+    elif x == "nada":
+        t = "rodou o dia inteiro e não achou nada"
+    else:
+        n = random.randint(1, 2) + (1 if parceiro else 0)
+        j["comida"] += n
+        t = f"achou comida para {n} dia{'s' if n > 1 else ''}"
+    conta(f"{j['nome']} explorou {O[l]} e {t}{' com ' + parceiro['nome'] if parceiro else ''}.", "acha", j)
+
+
+def avanca():
+    if jogo["fase"] == "escolhe":
+        noite()
+    elif len(vivos()) <= 1 or jogo["dia"] >= 14:
+        restam = sorted(vivos(), key=lambda j: -j["vida"])
+        ordem = restam + [quem(i) for i in jogo["ordem"] if quem(i)]
+        podio([(j, ("Entrou no barco" if k == 0 else f"Caiu no dia {j['saiu']}" if j["saiu"] else "Ficou na praia") + (f", {j['abates']} abate{'s' if j['abates'] > 1 else ''}" if j["abates"] else "")) for k, j in enumerate(ordem)])
+    else:
+        novo_dia()
+
+
+def acao(j, d):
+    if jogo["fase"] != "escolhe":
+        return ""
+    t, v = d.get("tipo"), d.get("v")
+    if t == "lugar" and v in jogo["abertos"]:
+        j["lugar"] = v
+    elif j["saiu"] is not None:
+        return ""
+    elif t == "postura" and v in ("explorar", "emboscar", "esconder"):
+        j["postura"] = v
+    elif t == "trair" and j["aliados"]:
+        j["trai"] = not j["trai"]
+    elif t == "kit" and j["kits"] and j["vida"] < 100:
+        j["kits"] -= 1
+        j["vida"] = min(100, j["vida"] + 40)
+    elif t == "alianca" and quem(v) and quem(v) is not j and quem(v)["saiu"] is None:
+        x = quem(v)
+        if e_aliado(j, x):
+            solta(j, x)
+            return f"Você rompeu com {x['nome']}."
+        if len(vivos()) <= 2:
+            return "Só cabe um no barco. Acabaram as alianças."
+        if v in j["pedidos"]:
+            j["pedidos"].remove(v)
+        elif len(j["aliados"]) >= 2:
+            return "Você já tem dois aliados."
+        elif j["id"] in x["pedidos"]:
+            if len(x["aliados"]) >= 2:
+                return f"{x['nome']} já tem dois aliados."
+            x["pedidos"].remove(j["id"])
+            j["aliados"].append(v)
+            x["aliados"].append(j["id"])
+            return f"Aliança com {x['nome']} fechada!"
+        else:
+            j["pedidos"].append(v)
+            return f"Convite enviado para {x['nome']}."
+    j["feito"] = bool(j["lugar"] and j["postura"])
+    return ""
+
+
+def robo_age(j):
+    if j["vida"] < 60 and j["kits"]:
+        acao(j, {"tipo": "kit"})
+    for x in todos():
+        if j["id"] in x["pedidos"] and random.random() < .6:
+            acao(j, {"tipo": "alianca", "v": x["id"]})
+    if not j["aliados"] and random.random() < .3:
+        o = [x for x in vivos() if x is not j]
+        acao(j, {"tipo": "alianca", "v": random.choice(o)["id"]}) if o else None
+    if j["aliados"] and random.random() < .12:
+        acao(j, {"tipo": "trair"})
+    seguros = [l for l in jogo["abertos"] if l != jogo["fecha"]] or jogo["abertos"]
+    acao(j, {"tipo": "lugar", "v": random.choice(seguros)})
+    p = [5, 1 + j["arma"] * 1.6, 1.5 if j["vida"] > 45 else 6]
+    if j["comida"] == 0:
+        p[0] += 6
+    acao(j, {"tipo": "postura", "v": random.choices(["explorar", "emboscar", "esconder"], p)[0]})
+
+
+def ve(j):
+    e = {"dia": jogo["dia"], "abertos": jogo["abertos"], "fecha": jogo["fecha"], "diario": jogo["diario"][:8],
+         "povo": {x["id"]: {"vivo": x["saiu"] is None, "vida": max(0, x["vida"]), "abates": x["abates"], "arma": x["arma"]} for x in todos()}}
+    if j:
+        e["meu"] = {k: j[k] for k in ("vida", "comida", "arma", "colete", "kits", "lugar", "postura", "trai", "aliados", "pedidos", "saiu", "antes")}
+        e["convites"] = [x["id"] for x in vivos() if j["id"] in x["pedidos"]]
+    if jogo["fase"] == "noite":
+        e.update(eventos=jogo["eventos"], onde=jogo["onde"], passo=jogo["passo"], assombrado=jogo["assombrado"])
+    return e
+
+
+PAGINA = pagina("Último Sobrevivente", ["A cada dia, escolha em segredo para onde ir e o que fazer: explorar, emboscar ou se esconder.", "Explorar dá comida, armas e curativos. Emboscar ataca quem estiver no mesmo lugar.",
+                                        "Faça alianças para não se atacarem, e traia quando valer a pena.", "A tempestade fecha a ilha aos poucos. Quem cai vira fantasma e assombra os vivos. Só um entra no barco."],
+                "family=Rammetto+One&family=Nunito+Sans:wght@500;700;800", r§§§:root{--fundo:#0c8f97;--tinta:#fff8e4;--corpo:"Nunito Sans";--titulo:"Rammetto One";--painel:#fff3d0;--painelT:#14343a;--botao:#ff9d42;--botaoT:#14343a;--leve:#14343a;--leveT:#fff3d0;--linha:#cdb684;--campo:#fffaf0;--campoT:#14343a;--foco:#fff;--curva:14px;--curvaG:22px;--forte:#ffd45c;--forteT:#14343a;--trilho:#0a5f68;--veu:#0c5a66ee}
+html{transition:background .8s}html:has(body[data-fase=noite]){--fundo:#1b2a5c;--trilho:#0f1a3d}.capa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:20px}.capa svg{width:100%}
+#palco{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}[data-b=mapa]{position:relative}[data-b=dia]{grid-column:1/-1;display:flex;justify-content:space-between;gap:14px;align-items:baseline;flex-wrap:wrap}[data-b=dia] p{font-weight:700}
+.mapa{width:100%;display:block;filter:drop-shadow(0 10px 0 #0003)}.zona{cursor:pointer;outline:none}.zona .disco{fill:#fff8e4;opacity:0;transition:opacity .2s}.zona:hover .disco,.zona:focus-visible .disco{opacity:.35}.zona.sim .disco{opacity:.95;stroke:#ff9d42;stroke-width:6}.zona text{font:400 15px "Rammetto One",sans-serif;fill:#14343a;text-anchor:middle;paint-order:stroke;stroke:#fff3d0;stroke-width:5px;stroke-linejoin:round}.zona.fora{pointer-events:none}.zona.fora .des{opacity:.25}.nuv{animation:nuv 6s infinite alternate ease-in-out}@keyframes nuv{to{transform:translate(9px,-6px)}}.vaif{animation:pisca 1s infinite alternate}@keyframes pisca{to{opacity:.35}}
+.peao{transition:transform 1s cubic-bezier(.3,1.3,.5,1)}.peao text{font:700 13px "Nunito Sans",sans-serif;text-anchor:middle;fill:#14343a;stroke:none}.peao.caiu{opacity:.25}
+.lado{display:grid;gap:12px}.vid{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:800}.vid i{height:16px;border-radius:9px;background:#d9c899;overflow:hidden;display:block}.vid i b{display:block;height:100%;background:#2fa56b;border-radius:9px;transition:width .6s}.vid i b.mal{background:#ff9d42}
+.bolsa{display:flex;flex-wrap:wrap;gap:7px}.bolsa span,.bolsa button{background:#f1dfae;color:#14343a;border-radius:10px;padding:6px 11px;font-weight:700;font-size:15px}.bolsa button{background:#2fa56b;color:#fff}.bolsa .no{opacity:.45}
+.post{display:grid;gap:8px}.post button{display:grid;grid-template-columns:46px 1fr;gap:11px;text-align:left;align-items:center;background:#fffaf0;color:#14343a;padding:9px 12px;border:3px solid transparent}.post button small{display:block;font-weight:500;line-height:1.25}.post button.sim{border-color:#ff9d42;background:#ffe2b0}.post svg{width:46px}
+.ali{display:grid;gap:6px}.ali div{display:flex;align-items:center;gap:9px;font-weight:700}.ali button{margin-left:auto;padding:6px 11px;font-size:14px;background:#14343a;color:#fff3d0}.ali button.pede{background:#2fa56b;color:#fff}.ali button.ja{background:#ffd45c;color:#14343a}.trai{width:100%;background:#14343a;color:#fff3d0}.trai.sim{background:#7b4bd8;color:#fff}
+.fatos{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:min(62vh,560px);overflow:auto}.fatos li{background:#fff3d0;color:#14343a;border-radius:14px;padding:10px 13px;font-weight:700;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center}.fatos li.luta{background:#ffcf8f}.fatos li.traicao{background:#c9a6ff}.fatos li.caiu{background:#14343a;color:#fff3d0}.fatos li.eu{outline:4px solid #ffd45c}.fatos svg{width:30px}
+.vivos{display:flex;flex-wrap:wrap;gap:7px;grid-column:1/-1}.vivos .pes{background:#0a5f68;color:#fff8e4}.vivos .pes.fora{opacity:.5;text-decoration:line-through}.vivos .pes.ok{background:#fff3d0;color:#14343a}
+@media(max-width:820px){#palco,.capa{grid-template-columns:minmax(0,1fr)}.capa svg{max-width:420px;margin:0 auto}.fatos{max-height:none}}§§§, r§§§const estr=Array.from({length:60},(_,i)=>[Math.random(),Math.random()*.5,Math.random()*6]);
+fundo((c,W,H,t)=>{const n=e&&e.fase==='noite';if(n){c.fillStyle='#fff';for(const[x,y,k]of estr){c.globalAlpha=.4+.5*Math.sin(t*2+k);c.fillRect(x*W,y*H,2,2)}c.globalAlpha=1}for(let k=0;k<7;k++){const y=H*(.32+k*.115);c.fillStyle=n?`rgba(90,120,220,${.1+k*.02})`:`rgba(255,255,255,${.05+k*.012})`;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W+30;x+=30)c.lineTo(x,y+Math.sin(x*.012+t*(.7+k*.09)+k*1.7)*12);c.lineTo(W,H);c.fill()}});
+const Z={praia:[112,318],floresta:[158,176],vulcao:[306,112],caverna:[452,164],ruinas:[318,248],pantano:[232,342],farol:[492,300]},N={praia:'Praia',floresta:'Floresta',vulcao:'Vulcão',caverna:'Caverna',ruinas:'Ruínas',pantano:'Pântano',farol:'Farol'},ARM=['Mãos vazias','Faca','Lança','Arco'];
+const palma=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0q-4-20 3-38" stroke="#8a5a30" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M3-38q-22-12-30 4 14-5 30-4zM3-38q20-13 32 2-16-4-32-2zM3-38q-8-20-22-18 14 6 22 18zM3-38q6-18 21-20-12 8-21 20z" fill="#2c9a5c"/></g>`;
+const pinho=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-3 0h6v-9h-6z" fill="#8a5a30"/><path d="M0-52 17-24H8L20-8h-40L-8-24h-9z" fill="#1f7a4d"/></g>`;
+const DES={praia:palma(-22,12,.95)+`<path d="M10 12V-14" stroke="#14343a" stroke-width="3"/><path d="M-10-12q20-22 40 0z" fill="#ff9d42"/><path d="M4-20q6-5 12 0v8H4z" fill="#fff3d0"/>`,floresta:pinho(-24,10,.85)+pinho(22,12,.8)+pinho(0,18,1.05),vulcao:`<path d="M-46 20-14-34h28L46 20z" fill="#8a6a5c"/><path d="M-14-34h28l7 12-9-3-6 10-8-9-9 6z" fill="#ffb03b"/><g class="nuv"><circle cx="0" cy="-48" r="10" fill="#fff8e4" opacity=".8"/><circle cx="13" cy="-58" r="7" fill="#fff8e4" opacity=".6"/></g>`,caverna:`<path d="M-42 20q2-52 42-52t42 52z" fill="#77848f"/><path d="M-18 20q0-32 18-32t18 32z" fill="#14343a"/><circle cx="-6" cy="4" r="2.5" fill="#ffd45c"/><circle cx="5" cy="4" r="2.5" fill="#ffd45c"/>`,ruinas:`<path d="M-40 20h80v-8h-80z" fill="#c9bfa5"/><path d="M-32 12v-36h12v36zM-6 12v-26h12v26zM20 12v-42h12v42z" fill="#e8dfc6"/><path d="M-36-30h22v7h-22zM16-37h22v7H16z" fill="#c9bfa5"/>`,pantano:`<ellipse cx="0" cy="10" rx="46" ry="15" fill="#5a7a3a"/><ellipse cx="-14" cy="8" rx="13" ry="5" fill="#8fb35a"/><ellipse cx="20" cy="13" rx="11" ry="4" fill="#8fb35a"/><path d="M-36 6v-26M-30 8v-34M34 6v-28" stroke="#3b5a2a" stroke-width="4" stroke-linecap="round"/><path d="M0 4q8-9 20-4l10-1-8 5q-12 5-22 0z" fill="#2f5a34"/><circle cx="13" cy="-1" r="2" fill="#ffd45c"/>`,farol:`<path d="M-26 20q26-15 52 0z" fill="#77848f"/><path d="M-11 14-7-32H7l4 46z" fill="#fff8e4"/><path d="M-10 0h20l-1-11H-9zM-8-20H8l-1-9H-7z" fill="#ff9d42"/><path d="M-8-32h16v-9H-8z" fill="#ffd45c"/><path d="M-10-41h20L0-51z" fill="#14343a"/><path d="M8-37 40-50v24z" fill="#ffd45c" opacity=".45"/>`};
+const nuvem=`<g class="nuv" transform="translate(0 -4)"><path d="M-44 14q-10-24 14-28 6-22 30-16 26-6 28 16 24 4 14 28z" fill="#5b4a9a" opacity=".93"/><path d="M-6 12-14 32h9l-4 17 18-24H0l6-13z" fill="#ffd45c"/></g>`;
+const ICO={explorar:'<svg viewBox="0 0 46 46"><circle cx="20" cy="20" r="12" fill="#bfe8ee" stroke="#14343a" stroke-width="4"/><path d="M29 29 41 41" stroke="#14343a" stroke-width="6" stroke-linecap="round"/></svg>',emboscar:'<svg viewBox="0 0 46 46"><path d="M9 37 33 9l5 0 0 5L12 40z" fill="#c8d3da" stroke="#14343a" stroke-width="3"/><path d="M8 28l11 11M6 42l8-8" stroke="#8a5a30" stroke-width="5" stroke-linecap="round"/></svg>',esconder:'<svg viewBox="0 0 46 46"><path d="M4 38q0-20 12-18 2-13 12-9 12-2 11 11 7 3 3 16z" fill="#2c9a5c"/><circle cx="18" cy="29" r="3" fill="#fff"/><circle cx="28" cy="29" r="3" fill="#fff"/></svg>'};
+const EV={luta:ICO.emboscar,traicao:'<svg viewBox="0 0 30 30"><path d="M15 26 4 15a6 6 0 0 1 9-8l2 5-3 4 5 3z" fill="#7b4bd8"/><path d="M17 25 27 14a6 6 0 0 0-9-7l-2 4 4 4-4 4z" fill="#14343a"/></svg>',caiu:'<svg viewBox="0 0 30 30"><path d="M5 28V13a10 10 0 0 1 20 0v15l-5-4-5 4-5-4z" fill="#fff3d0"/><circle cx="12" cy="13" r="2" fill="#14343a"/><circle cx="19" cy="13" r="2" fill="#14343a"/></svg>',acha:ICO.explorar,fantasma:'<svg viewBox="0 0 30 30"><path d="M5 28V13a10 10 0 0 1 20 0v15l-5-4-5 4-5-4z" fill="#7b4bd8"/></svg>',raio:'<svg viewBox="0 0 30 30"><path d="M17 2 6 17h7l-3 11 14-17h-8z" fill="#5b4a9a"/></svg>',perigo:'<svg viewBox="0 0 30 30"><path d="M15 3 29 27H1z" fill="#ff9d42"/><path d="M15 11v8M15 23v.1" stroke="#14343a" stroke-width="3" stroke-linecap="round"/></svg>',fome:'<svg viewBox="0 0 30 30"><circle cx="15" cy="16" r="11" fill="#cdb684"/><path d="M9 21q6-6 12 0" stroke="#14343a" stroke-width="3" fill="none"/></svg>',nada:'<svg viewBox="0 0 30 30"><path d="M20 4a11 11 0 1 0 6 16A10 10 0 0 1 20 4z" fill="#cdb684"/></svg>'};
+const ilha=`<path d="M60 300q-34-78 44-150 60-70 170-78 120-20 196 40 98 50 82 148 8 92-108 122-120 34-228 22-120-6-156-104z" fill="#ffe2a0" stroke="#fff8e4" stroke-width="9"/><path d="M104 262q-10-58 48-112 66-52 142-50 108-10 168 46 58 42 40 98-20 62-108 76-96 22-176 14-98-10-114-72z" fill="#7cc46a"/><path d="M150 300q80-60 170-34t150-66" fill="none" stroke="#ffe2a0" stroke-width="9" stroke-dasharray="3 17" stroke-linecap="round"/>`;
+function mapa(e,interativo){const m=e.meu||{},noite=e.fase==='noite',cont={};let h=`<svg class="mapa" viewBox="20 28 580 400" role="group" aria-label="Mapa da ilha">${ilha}`;
+  for(const k in Z){const[x,y]=Z[k],ab=e.abertos.includes(k),sim=interativo&&m.lugar===k;h+=`<g class="zona ${ab?'':'fora'} ${sim?'sim':''}" transform="translate(${x} ${y})" ${interativo&&ab?`tabindex="0" role="button" aria-label="Ir para ${N[k]}" ${A({tipo:'lugar',v:k})}`:''}><ellipse class="disco" cx="0" cy="-2" rx="62" ry="52"/><g class="des">${DES[k]}</g><text y="40">${N[k]}</text>${ab?'':nuvem}${ab&&e.fecha===k?`<g class="vaif" transform="translate(40 -34)"><circle r="16" fill="#5b4a9a"/><path d="M2-11-7 2h6l-3 9L8-3H2z" fill="#ffd45c"/></g>`:''}${e.assombrado===k?`<g class="nuv" transform="translate(-42 -30) scale(.9)"><path d="M-10 13V0a10 10 0 0 1 20 0v13l-5-4-5 4-5-4z" fill="#fff" opacity=".9"/><circle cx="-3" cy="0" r="2"/><circle cx="4" cy="0" r="2"/></g>`:''}</g>`}
+  if(noite)for(const p of e.gente){const o=e.onde[p.id];if(!o)continue;const n=cont[o[0]]=(cont[o[0]]||0)+1,[x,y]=Z[o[0]],px=x-44+((n-1)%4)*28,py=y+58+Math.floor((n-1)/4)*30;h+=`<g class="peao" data-p="${p.id}" transform="translate(${px} ${py})"><circle r="13" fill="${CORES[p.cor%12]}" stroke="#14343a" stroke-width="${e.eu&&p.id===e.eu.id?4:2}"/><text y="5">${esc([...p.nome.replace(/^Robô /,'')][0]).toUpperCase()}</text></g>`}
+  return h+'</svg>'}
+const PO=[['explorar','Explorar','Acha comida, armas e curativos. Corre risco.'],['emboscar','Emboscar','Ataca quem estiver no mesmo lugar.'],['esconder','Se esconder','Quase ninguém te acha, e você recupera 8 de vida.']];
+function ficha(e){const m=e.meu;if(!m)return'<p>Você está assistindo.</p>';if(m.saiu)return`<h2>Você virou fantasma</h2><p>Toque no mapa e escolha um lugar para assombrar. Lá, ninguém consegue se esconder.</p>`;
+  const v=Math.max(0,m.vida);return`<div class="vid"><span>Vida</span><i><b class="${v<40?'mal':''}" style="width:${v}%"></b></i><span>${v}</span></div><div class="bolsa"><span class="${m.comida?'':'no'}">Comida: ${PLURAL(m.comida,'dia','dias')}</span><span class="${m.arma?'':'no'}">${ARM[m.arma]}</span>${m.colete?'<span>Colete</span>':''}${m.kits&&e.fase==='escolhe'&&m.vida<100?`<button ${A({tipo:'kit'})}>Usar curativo, +40 (${m.kits})</button>`:`<span class="${m.kits?'':'no'}">Curativos: ${m.kits}</span>`}</div>`}
+function escolhas(e){const m=e.meu;if(!m||m.saiu)return'';const vivos=e.gente.filter(p=>e.povo[p.id].vivo&&p.id!==e.eu.id);
+  return`<div class="post">${PO.map(([k,t,d])=>`<button ${A({tipo:'postura',v:k})} class="${m.postura===k?'sim':''}">${ICO[k]}<span>${t}<small>${d}</small></span></button>`).join('')}</div>${m.aliados.length?`<button class="trai ${m.trai?'sim':''}" ${A({tipo:'trair'})}>${m.trai?'Traição armada: vai atacar aliado se emboscar':'Trair aliado hoje'}</button>`:''}${vivos.length>1?`<h3>Alianças</h3><div class="ali">${vivos.map(p=>{const al=m.aliados.includes(p.id),pd=m.pedidos.includes(p.id),cv=e.convites.includes(p.id);return`<div>${av(p)}${esc(p.nome)}<button ${A({tipo:'alianca',v:p.id})} class="${al?'ja':cv?'pede':''}">${al?'Aliado, romper':cv?'Aceitar convite':pd?'Cancelar convite':'Convidar'}</button></div>`}).join('')}</div>`:''}`}
+let visto=0;
+return{ritmo:600,abre:`<div class="capa"><div><h1>Último Sobrevivente</h1><p>Uma ilha, um barco e um lugar só. Combine com os amigos na chamada e minta à vontade.</p></div><svg viewBox="20 28 580 400" aria-hidden="true">${ilha}${Object.keys(Z).map(k=>`<g transform="translate(${Z[k]})">${DES[k]}</g>`).join('')}</svg></div>`,
+desenha(e){const n=e.fase==='noite';return[['dia',`<h2>${n?'Noite':'Dia'} ${e.dia}</h2><p>${n?'O que aconteceu na ilha':e.fecha?`A tempestade fecha ${N[e.fecha]} hoje à noite`:'Toque no mapa para escolher aonde ir'}</p>`],['mapa',mapa(e,!n&&!!e.meu)],['lado',n?`<ul class="fatos" id="fatos"></ul>`:`<div class="bloco lado">${ficha(e)}${escolhas(e)}</div>`,'lado'],['vivos',e.gente.map(p=>`<span class="pes ${e.povo[p.id].vivo?(p.feito&&!n?'ok':''):'fora'}">${av(p)}${esc(p.nome)}${e.povo[p.id].abates?' · '+PLURAL(e.povo[p.id].abates,'abate','abates'):''}</span>`).join(''),'vivos']]},
+efeito(e,a,mudou){if(!mudou)return;if(e.fase==='noite'){visto=0;sobe(document.querySelectorAll('.peao'),60);toca(220,196)}else{surge(document.querySelector('[data-b=dia] h2'));toca(392,523)}},
+tique(e,r){if(e.fase!=='noite')return;const l=$('fatos');if(!l)return;const k=Math.min(e.eventos.length,Math.floor((e.dura-r-1.2)/e.passo)+1);if(k<visto)visto=0;if(!visto)l.innerHTML='';while(visto<k){const[t,tipo,gente]=e.eventos[visto++],li=document.createElement('li');li.className=tipo+(e.eu&&gente.includes(e.eu.id)?' eu':'');li.innerHTML=(EV[tipo]||EV.nada)+`<span>${esc(t)}</span>`;l.prepend(li);mexe(li,[{transform:'translateX(-30px)',opacity:0},{transform:'none',opacity:1}],380);for(const g of gente){const p=document.querySelector(`[data-p="${g}"] circle`);p&&mexe(p,[{r:'13px'},{r:'20px'},{r:'13px'}],600)}if(tipo==='luta'||tipo==='traicao'){treme($('palco'),tipo==='luta'?5:11);toca(150,110)}else if(tipo==='caiu'){const p=document.querySelector(`[data-p="${gente[0]}"]`);p&&p.classList.add('caiu');toca(330,247,165)}else toca(494)}},
+extra(e){return`<div class="bloco" style="text-align:left;max-width:640px"><h2>Diário da ilha</h2>${e.diario.map(([d,t])=>`<p style="margin-top:8px"><b>Dia ${d}.</b> ${esc(t)}</p>`).join('')}</div>`}}§§§)
+
+'''
+
+JOGOS["magnata"] = r'''# Magnata: notícias mexem no mercado, empresas vão a leilão fechado, e cada um negocia, sabota e cresce até o fim do ano.
+MINIMO, MAXIMO = 2, 8
+OPCOES = {"meses": ("Duração", [(6, "6 meses, partida curta"), (9, "9 meses"), (12, "12 meses, o ano todo")], 9),
+          "tempo": ("Tempo para decidir", [(25, "25 segundos"), (40, "40 segundos"), (60, "1 minuto")], 40)}
+RESPOSTAS = ("leilao", "gestao")
+SETORES = {"comida": "Comida", "tec": "Tecnologia", "energia": "Energia", "transporte": "Transporte", "diversao": "Diversão", "imoveis": "Imóveis"}
+MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+# setor | nome | preço | renda por mês
+LISTA = """comida|Pastelaria do Vento|90|22
+comida|Coxinha S.A.|130|30
+comida|Açaí das Galáxias|170|38
+comida|Churrascaria Boi Zen|230|50
+comida|Império do Pão de Queijo|300|66
+comida|Miojo Gourmet|70|18
+tec|Wi-Fi da Vizinha|100|21
+tec|Robôs Preguiçosos|180|37
+tec|App Já Tô Chegando|140|31
+tec|Celulares Tijolão|210|44
+tec|Nuvem Particular|280|60
+tec|Inteligência Quase Artificial|340|75
+energia|Pilhas Eternas|80|19
+energia|Usina do Tio Tonho|190|42
+energia|Vento em Popa Eólica|240|52
+energia|Sol de Meio-Dia Solar|270|58
+energia|Gerador de Fofoca|120|27
+energia|Petróleo Só Que Não|320|71
+transporte|Patinetes Sem Freio|85|20
+transporte|Ônibus Agora Vai|150|33
+transporte|Aérea Chinelo Voador|260|56
+transporte|Trem das Onze|200|43
+transporte|Barcos Quase Furados|110|25
+transporte|Foguetes de Bolso|330|73
+diversao|Parque do Susto|160|36
+diversao|Karaokê Desafinado|75|18
+diversao|Estúdio Filme Longo|220|47
+diversao|Circo dos Boletos|125|28
+diversao|Fliperama Retrô|105|24
+diversao|Estádio Gol de Placa|350|77
+imoveis|Quitinetes Aperta Aí|95|21
+imoveis|Condomínio Vista pro Muro|165|35
+imoveis|Shopping Fim de Semana|290|63
+imoveis|Hotel Cinco Barracas|215|46
+imoveis|Castelo Inflável|135|30
+imoveis|Arranha-Céu Torto|360|80"""
+# texto | setor (ou nada) | multiplica a renda do mês | muda o preço de vez
+NOTICIAS = [("Festival de comida lota a cidade", "comida", 1.8, 1.1), ("Vírus de computador derruba meio mundo", "tec", .3, .9), ("Onda de calor: todo mundo liga o ventilador", "energia", 1.9, 1.1),
+            ("Greve geral: ninguém sai da garagem", "transporte", .2, .9), ("Feriadão de cinco dias!", "diversao", 2, 1.15), ("Aluguel dispara e vira assunto nacional", "imoveis", 1.8, 1.2),
+            ("Dieta da moda proíbe tudo o que é gostoso", "comida", .5, .9), ("Aplicativo brasileiro vira febre mundial", "tec", 2, 1.2), ("Choveu o mês inteiro no painel solar", "energia", .5, .95),
+            ("Turistas invadem a cidade", "transporte", 1.8, 1.1), ("Maratona de séries esvazia as ruas", "diversao", .5, .95), ("Descoberto que o prédio torto é torto mesmo", "imoveis", .5, .85),
+            ("Copa do Mundo! A cidade para", "diversao", 2.2, 1.1), ("Chef famoso elogia comida de rua", "comida", 2, 1.15), ("Carros elétricos de graça por um mês", "transporte", .5, .95),
+            ("Nova lei baixa a conta de luz", "energia", .6, .9), ("Todo mundo quer trabalhar de casa", "tec", 1.7, 1.1), ("Boom de casamentos: faltam apartamentos", "imoveis", 1.7, 1.1)]
+GERAIS = [("Imposto surpresa: cada empresa paga 12", "imposto"), ("Tio rico deixa herança para quem está em último", "heranca"), ("Mês das liquidações: melhorias pela metade do preço", "barato"),
+          ("Fiscalização dobrada: sabotagem quase sempre é descoberta", "fiscal"), ("Investidores animados: tudo rende um pouco mais", "festa")]
+LETRAS_NIVEL = [1, 1.75, 2.7]
+
+
+def novo(j):
+    j.update(caixa=500, divida=0, lances={}, sabotou=False, seguro=False, extrato=[], faliu=0, antes=500, compras=0, golpes=0)
+
+
+def comeca():
+    emp = {}
+    for i, l in enumerate(LISTA.splitlines()):
+        s, nome, p, r = l.split("|")
+        emp[str(i)] = {"id": str(i), "nome": nome, "setor": s, "preco": int(p), "renda": int(r), "nivel": 1, "dono": None, "parada": 0}
+    jogo.update(emp=emp, mes=0, total=jogo["opcoes"]["meses"], oferta=[], fator={}, geral=None, noticia=None, propostas=[], prox=1, vendas=[], jornal=[],
+                pilha=random.sample(range(len(NOTICIAS)), len(NOTICIAS)))
+    novo_mes()
+
+
+def do(j):
+    return [x for x in jogo["emp"].values() if x["dono"] == j["id"]]
+
+
+def valor(x):
+    return round(x["preco"] * [1, 1.6, 2.35][x["nivel"] - 1])
+
+
+def patrimonio(j):
+    return j["caixa"] - j["divida"] + sum(valor(x) for x in do(j))
+
+
+def rende(x, j):
+    if x["parada"]:
+        return 0
+    n = sum(y["setor"] == x["setor"] for y in do(j))
+    return round(x["renda"] * LETRAS_NIVEL[x["nivel"] - 1] * jogo["fator"].get(x["setor"], 1) * (1.6 if n >= 3 else 1.25 if n == 2 else 1) * (1.2 if jogo["geral"] == "festa" else 1))
+
+
+def custo_nivel(x):
+    return round(x["preco"] * (.55 if x["nivel"] == 1 else .8) * (.5 if jogo["geral"] == "barato" else 1))
+
+
+def novo_mes():
+    jogo["mes"] += 1
+    jogo.update(fator={}, geral=None, propostas=[], vendas=[])
+    linhas = []
+    for _ in range(2 if jogo["mes"] > 1 else 1):
+        if not jogo["pilha"]:
+            jogo["pilha"] = random.sample(range(len(NOTICIAS)), len(NOTICIAS))
+        t, s, f, p = NOTICIAS[jogo["pilha"].pop()]
+        if s in jogo["fator"]:
+            continue
+        jogo["fator"][s] = f
+        for x in jogo["emp"].values():
+            if x["setor"] == s:
+                x["preco"] = max(40, round(x["preco"] * p / 5) * 5)
+        linhas.append([t, s, f])
+    if jogo["mes"] > 2 and random.random() < .5:
+        t, g = random.choice(GERAIS)
+        jogo["geral"] = g
+        if g == "heranca":
+            u = min(todos(), key=patrimonio)
+            u["caixa"] += 150
+            t = f"Tio rico deixa 150 de herança para {u['nome']}, que está em último"
+        linhas.append([t, None, 0])
+    jogo["noticia"] = linhas
+    for j in todos():
+        j.update(lances={}, sabotou=False, seguro=False, antes=j["caixa"])
+    livres = [x["id"] for x in jogo["emp"].values() if x["dono"] is None]
+    teto = 190 if jogo["mes"] == 1 else 260 if jogo["mes"] == 2 else 999
+    baratas = [i for i in livres if jogo["emp"][i]["preco"] <= teto]
+    n = min(5, max(2, (len(jogadores) + 2) // 2))
+    jogo["oferta"] = random.sample(baratas if len(baratas) >= n else livres, min(n, len(livres)))
+    fase("noticia", 5 + 2 * len(linhas))
+
+
+def avanca():
+    f = jogo["fase"]
+    if f == "noticia":
+        if jogo["oferta"]:
+            fase("leilao", jogo["opcoes"]["tempo"])
+        else:
+            fase("gestao", jogo["opcoes"]["tempo"] + 10)
+    elif f == "leilao":
+        fecha_leilao()
+        fase("vendido", 3 + 2.1 * len(jogo["vendas"]))
+    elif f == "vendido":
+        fase("gestao", jogo["opcoes"]["tempo"] + 10)
+    elif f == "gestao":
+        balanco()
+        fase("balanco", 9)
+    elif jogo["mes"] >= jogo["total"]:
+        ordem = sorted(todos(), key=lambda j: -patrimonio(j))
+        podio([(j, f"{patrimonio(j)} de patrimônio") for j in ordem])
+    else:
+        novo_mes()
+
+
+def fecha_leilao():
+    lances = sorted([(v, random.random(), j["id"], i) for j in todos() for i, v in j["lances"].items() if v], reverse=True)
+    dono, segundo = {}, {}
+    for v, _, quemid, i in lances:
+        j = quem(quemid)
+        if i in dono:
+            segundo.setdefault(i, [quemid, v])
+        elif j["caixa"] >= v:
+            j["caixa"] -= v
+            j["compras"] += 1
+            dono[i] = [quemid, v]
+            jogo["emp"][i]["dono"] = quemid
+    jogo["vendas"] = [[i, *(dono.get(i) or [None, 0]), segundo.get(i)] for i in jogo["oferta"]]
+
+
+def balanco():
+    linhas = {}
+    for j in todos():
+        e, total = [], 0
+        for x in do(j):
+            r = rende(x, j)
+            total += r
+            e.append([x["nome"] + (" (parada)" if x["parada"] else ""), r])
+            x["parada"] = max(0, x["parada"] - 1)
+        if jogo["geral"] == "imposto" and do(j):
+            e.append(["Imposto surpresa", -12 * len(do(j))])
+        if j["divida"]:
+            e.append(["Juros do empréstimo", -round(j["divida"] * .12)])
+        if j["seguro"]:
+            e.append(["Seguro contra sabotagem", 0])
+        j["caixa"] += sum(v for _, v in e)
+        while j["caixa"] < 0 and do(j):
+            x = min(do(j), key=valor)
+            v = round(valor(x) * .6)
+            j["caixa"] += v
+            x.update(dono=None, nivel=1, parada=0)
+            e.append([f"Vendeu {x['nome']} às pressas", v])
+        if j["caixa"] < 0:
+            j["faliu"] += 1
+            e.append(["Faliu! O banco perdoou e deu 80", 80 - j["caixa"]])
+            j.update(caixa=80, divida=0)
+            jogo["jornal"].insert(0, f"{MES[jogo['mes'] - 1]}: {j['nome']} faliu e recomeçou com 80.")
+        j["extrato"] = e
+    jogo["placar_antes"] = linhas
+
+
+def acao(j, d):
+    f, t = jogo["fase"], d.get("tipo")
+    x = jogo["emp"].get(d.get("id")) if isinstance(d.get("id"), str) else None
+    v = d.get("v")
+    if t == "pronto" and f in RESPOSTAS:
+        j["feito"] = not j["feito"]
+    elif f == "leilao" and t == "lance" and x and x["id"] in jogo["oferta"] and type(v) is int:
+        if v and v < x["preco"] // 2:
+            return f"O lance mínimo é {x['preco'] // 2}."
+        if not 0 <= v <= j["caixa"]:
+            return "Você não tem tudo isso em caixa."
+        j["lances"][x["id"]] = v
+    elif f != "gestao":
+        return ""
+    elif t == "evoluir" and x and x["dono"] == j["id"] and x["nivel"] < 3:
+        if j["caixa"] < custo_nivel(x):
+            return "Falta dinheiro para essa melhoria."
+        j["caixa"] -= custo_nivel(x)
+        x["nivel"] += 1
+    elif t == "vender" and x and x["dono"] == j["id"]:
+        j["caixa"] += round(valor(x) * .7)
+        x.update(dono=None, nivel=1, parada=0)
+        jogo["propostas"] = [p for p in jogo["propostas"] if p["emp"] != x["id"]]
+    elif t == "emprestimo":
+        if j["divida"] >= 600:
+            return "O banco não empresta mais que 600."
+        j["divida"] += 200
+        j["caixa"] += 200
+    elif t == "pagar" and j["divida"]:
+        n = min(200, j["divida"])
+        if j["caixa"] < n:
+            return f"Você precisa de {n} para pagar essa parte."
+        j["divida"] -= n
+        j["caixa"] -= n
+    elif t == "seguro" and not j["seguro"]:
+        if j["caixa"] < 40:
+            return "O seguro custa 40."
+        j["caixa"] -= 40
+        j["seguro"] = True
+    elif t == "sabotar" and x and x["dono"] and x["dono"] != j["id"]:
+        return sabota(j, x)
+    elif t == "propor" and x and type(v) is int and 10 <= v <= 5000:
+        outro = quem(x["dono"]) if x["dono"] != j["id"] else quem(d.get("para"))
+        if not outro or outro is j:
+            return "Escolha com quem negociar."
+        if x["dono"] != j["id"] and j["caixa"] < v:
+            return "Você não tem esse dinheiro em caixa."
+        if sum(p["de"] == j["id"] for p in jogo["propostas"]) >= 3:
+            return "Só três propostas por mês."
+        jogo["propostas"].append({"n": jogo["prox"], "de": j["id"], "para": outro["id"], "emp": x["id"], "v": v, "compra": x["dono"] != j["id"]})
+        jogo["prox"] += 1
+        return f"Proposta enviada para {outro['nome']}."
+    elif t in ("aceitar", "recusar"):
+        p = next((p for p in jogo["propostas"] if p["n"] == v and p["para"] == j["id"]), None)
+        if not p:
+            return "Essa proposta já saiu."
+        jogo["propostas"].remove(p)
+        if t == "aceitar":
+            x, a = jogo["emp"][p["emp"]], quem(p["de"])
+            compra, vende = (a, j) if p["compra"] else (j, a)
+            if x["dono"] != vende["id"] or compra["caixa"] < p["v"]:
+                return "O negócio não dá mais: falta dinheiro ou a empresa mudou de dono."
+            compra["caixa"] -= p["v"]
+            vende["caixa"] += p["v"]
+            x["dono"] = compra["id"]
+            jogo["propostas"] = [q for q in jogo["propostas"] if q["emp"] != x["id"]]
+            jogo["jornal"].insert(0, f"{MES[jogo['mes'] - 1]}: {compra['nome']} comprou {x['nome']} de {vende['nome']} por {p['v']}.")
+            return "Negócio fechado!"
+    return ""
+
+
+def sabota(j, x):
+    v = quem(x["dono"])
+    if j["sabotou"]:
+        return "Uma sabotagem por mês já é muito."
+    if j["caixa"] < 60:
+        return "Sabotar custa 60."
+    if x["parada"]:
+        return "Essa empresa já está parada."
+    j["caixa"] -= 60
+    j["sabotou"] = True
+    j["golpes"] += 1
+    if v["seguro"] or random.random() < (.85 if jogo["geral"] == "fiscal" else .4):
+        multa = min(j["caixa"], 90)
+        j["caixa"] -= multa
+        v["caixa"] += multa
+        jogo["jornal"].insert(0, f"{MES[jogo['mes'] - 1]}: {j['nome']} foi pego sabotando {x['nome']} e pagou {multa} para {v['nome']}.")
+        return f"Te pegaram! Você pagou {multa} para {v['nome']}."
+    x["parada"] = 1
+    jogo["jornal"].insert(0, f"{MES[jogo['mes'] - 1]}: {x['nome']}, de {v['nome']}, amanheceu parada. Ninguém sabe quem foi.")
+    return f"Deu certo: {x['nome']} não rende nada este mês, e ninguém sabe que foi você."
+
+
+def robo_age(j):
+    f = jogo["fase"]
+    if f == "leilao":
+        for i in random.sample(jogo["oferta"], len(jogo["oferta"])):
+            x = jogo["emp"][i]
+            n = sum(y["setor"] == x["setor"] for y in do(j))
+            livre = j["caixa"] - sum(j["lances"].values())
+            v = int(x["preco"] * random.uniform(.7, 1.2 + .2 * n) // 5 * 5)
+            if random.random() < .75 and v <= livre - 20:
+                acao(j, {"tipo": "lance", "id": i, "v": v})
+    elif f == "gestao":
+        for p in list(jogo["propostas"]):
+            if p["para"] == j["id"]:
+                x = jogo["emp"][p["emp"]]
+                bom = p["v"] >= valor(x) * random.uniform(1.1, 1.6) if p["compra"] else p["v"] <= valor(x) * random.uniform(.7, 1.05) and j["caixa"] > p["v"] + 50
+                acao(j, {"tipo": "aceitar" if bom else "recusar", "v": p["n"]})
+        for x in sorted(do(j), key=lambda x: -x["renda"]):
+            if x["nivel"] < 3 and j["caixa"] > custo_nivel(x) + 110 and jogo["total"] - jogo["mes"] > 1:
+                acao(j, {"tipo": "evoluir", "id": x["id"]})
+        alvos = [x for x in jogo["emp"].values() if x["dono"] and x["dono"] != j["id"] and x["nivel"] > 1]
+        if alvos and random.random() < .18:
+            acao(j, {"tipo": "sabotar", "id": random.choice(alvos)["id"]})
+        if alvos and random.random() < .15 and j["caixa"] > 250:
+            x = random.choice(alvos)
+            acao(j, {"tipo": "propor", "id": x["id"], "v": int(min(j["caixa"], valor(x) * random.uniform(.9, 1.3)) // 5 * 5)})
+        if j["caixa"] < 60 and j["divida"] < 200:
+            acao(j, {"tipo": "emprestimo"})
+    j["feito"] = True
+
+
+def empresa(x):
+    e = {k: x[k] for k in ("id", "nome", "setor", "preco", "nivel", "dono", "parada", "renda")}
+    d = quem(x["dono"])
+    e.update(valor=valor(x), rende=rende(x, d) if d else round(x["renda"] * jogo["fator"].get(x["setor"], 1)), custo=custo_nivel(x) if x["nivel"] < 3 else None)
+    return e
+
+
+def ve(j):
+    e = {"mes": MES[jogo["mes"] - 1], "k": jogo["mes"], "total": jogo["total"], "noticia": jogo["noticia"], "fator": jogo["fator"], "geral": jogo["geral"], "jornal": jogo["jornal"][:7],
+         "emp": {i: empresa(x) for i, x in jogo["emp"].items() if x["dono"] or i in jogo["oferta"]}, "ricos": {x["id"]: patrimonio(x) for x in todos()}}
+    if jogo["fase"] in ("leilao", "vendido", "noticia"):
+        e["oferta"] = jogo["oferta"]
+    if jogo["fase"] == "vendido":
+        e["vendas"] = jogo["vendas"]
+    if j:
+        e["meu"] = {k: j[k] for k in ("caixa", "divida", "sabotou", "seguro", "antes")}
+        if jogo["fase"] == "leilao":
+            e["meu"]["lances"] = j["lances"]
+        if jogo["fase"] == "gestao":
+            e["props"] = [p for p in jogo["propostas"] if j["id"] in (p["de"], p["para"])]
+        if jogo["fase"] == "balanco":
+            e["meu"]["extrato"] = j["extrato"]
+    return e
+
+
+PAGINA = pagina("Magnata", ["Todo mês, as notícias dizem quais setores vão render mais ou menos.", "Dê lances fechados nas empresas à venda: leva quem oferecer mais, e paga o que ofereceu.",
+                            "Melhore suas empresas, junte três do mesmo setor para render 60% a mais e negocie com os amigos.", "Pode pegar empréstimo e até sabotar, mas se te pegarem você paga. Vence quem tiver o maior patrimônio."],
+                "family=Paytone+One&family=Outfit:wght@500;700;800", r§§§:root{--fundo:#bfe3f2;--tinta:#123b32;--corpo:"Outfit";--titulo:"Paytone One";--painel:#123b32;--painelT:#f4f0da;--botao:#f2c14b;--botaoT:#123b32;--leve:#e8f3ea;--leveT:#123b32;--linha:#3d6b5e;--campo:#0c2b24;--campoT:#f4f0da;--foco:#ff9d42;--curva:12px;--curvaG:20px;--forte:#f2c14b;--forteT:#123b32;--trilho:#ffffffa0;--veu:#bfe3f2ee}
+#topo .ctl button{background:#123b32;color:#f4f0da}.capa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:end;gap:20px}.capa svg{width:100%}
+#palco{display:grid;gap:14px}[data-b=mes]{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}[data-b=mes] h2 small{font:700 17px var(--corpo),sans-serif}.caixa{background:#f2c14b;border-radius:99px;padding:8px 18px;font:400 22px/1 var(--titulo)}.caixa small{font:700 14px var(--corpo),sans-serif;margin-left:8px}
+.news{display:grid;gap:10px}.news div{display:flex;align-items:center;gap:16px;background:#fffdf0;color:#123b32;border-radius:18px;padding:16px 20px;font:400 clamp(19px,3vw,28px)/1.15 var(--titulo)}.news small{font:700 16px/1.3 var(--corpo),sans-serif;display:block;margin-top:4px}.sobe{color:#1c7d4b}.desce{color:#8a5a00}
+.ofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}.emp{background:#123b32;color:#f4f0da;border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start;position:relative}.emp .pre{height:104px;border-radius:12px;background:var(--s);display:grid;place-items:end center;overflow:hidden}.emp .pre svg{height:100px}.emp h3{font-size:19px}.emp .inf{display:flex;justify-content:space-between;font-weight:700;font-size:15px;gap:8px;flex-wrap:wrap}.emp input[type=range]{padding:0;border:0;accent-color:#f2c14b;height:34px;background:none}.emp .lan{display:flex;justify-content:space-between;font-weight:800;align-items:baseline}.emp .lan b{font:400 25px/1 var(--titulo);color:#f2c14b}
+.emp .ganhou{background:#f2c14b;color:#123b32;border-radius:12px;padding:9px 12px;font-weight:800;display:flex;gap:9px;align-items:center}.emp .nada{opacity:.75;font-weight:700}
+.duo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.minhas{display:grid;gap:9px}.lin{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;background:#1a4a3f;border-radius:14px;padding:8px 12px 8px 8px}.lin .pre{width:58px;height:58px;border-radius:10px;background:var(--s);display:grid;place-items:end center;overflow:hidden}.lin .pre svg{height:56px}.lin b{display:block;line-height:1.15}.lin small{opacity:.9;font-size:14.5px}.lin .bts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.lin button,.banco button,.prop button,.neg button{padding:8px 11px;font-size:14.5px}.sec{background:#2c6354!important;color:#f4f0da!important}
+.banco{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.prop{background:#f2c14b;color:#123b32;border-radius:14px;padding:11px 14px;display:grid;gap:8px;font-weight:700}.prop .ln{display:flex;gap:7px;flex-wrap:wrap}.prop button{background:#123b32;color:#f4f0da}.neg{background:#0c2b24;border-radius:14px;padding:12px;display:grid;gap:9px}
+.bairros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px}.bairro{background:#ffffffb8;border-radius:18px;padding:12px 14px 0;overflow:hidden}.bairro.eu{outline:4px solid #f2c14b}.bairro header{display:flex;gap:9px;align-items:center;font-weight:800}.bairro header span:last-child{margin-left:auto;font:400 18px var(--titulo)}.rua{display:flex;align-items:flex-end;gap:3px;min-height:86px;overflow-x:auto;border-bottom:8px solid #55776d;margin:8px -14px 0;padding:0 10px}.rua svg{height:82px;flex:none}.rua .parada{filter:grayscale(1) brightness(.75)}.rua em{font-style:normal;font-weight:700;opacity:.7;padding:0 0 12px}.ok header::after{content:"Pronto";background:#1c7d4b;color:#fff;border-radius:99px;font-size:13px;padding:2px 9px;order:1}
+.ext{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-weight:600}.ext li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #2c6354;padding:5px 0}.ext b{color:#a9e6b9}.ext b.neg1{color:#ffcf6b}.tot{font:400 34px/1 var(--titulo);color:#f2c14b;margin-top:12px}.jor{font-size:15.5px;font-weight:600;display:grid;gap:7px}
+@media(max-width:820px){.duo,.capa{grid-template-columns:minmax(0,1fr)}.lin{grid-template-columns:50px 1fr}.lin .bts{grid-column:1/-1;justify-content:flex-start}.lin .pre{width:50px;height:50px}.emp .pre{height:84px}.emp .pre svg{height:82px}}§§§, r§§§const S={comida:['Comida','#ffb566'],tec:['Tecnologia','#7cc8ff'],energia:['Energia','#ffe06b'],transporte:['Transporte','#b3bcff'],diversao:['Diversão','#f5b3e4'],imoveis:['Imóveis','#9fdeb0']};
+const predios=Array.from({length:34},(_,i)=>[i*61+Math.random()*20,38+Math.random()*54,70+Math.random()*210,Math.random()]);
+fundo((c,W,H,t)=>{c.fillStyle='#fff';for(let k=0;k<6;k++){const x=(k*330+t*(9+k*2))%(W+300)-150,y=H*(.07+k*.055);c.globalAlpha=.7;c.beginPath();c.ellipse(x,y,70,19,0,0,7);c.ellipse(x+34,y-15,38,20,0,0,7);c.ellipse(x-28,y-9,30,15,0,0,7);c.fill()}c.globalAlpha=1;for(const[cam,v,cor]of[[0,4,'#a5d2e4'],[1,8,'#8fc2d3']])for(const[x,w,h,r]of predios){const X=((x*1.3+cam*70-t*v)%(2100)+2100)%2100-90,a=h*(cam?.72:1.12);if(X>W+100)continue;c.fillStyle=cor;c.fillRect(X,H-a,w,a);if(cam){c.fillStyle='#ffe9a8';for(let y=H-a+12;y<H-10;y+=19)for(let z=X+8;z<X+w-9;z+=14)if((Math.sin(z*3+y*7+r*50)+1)/2>.62)c.fillRect(z,y,6,9)}}});
+// Prédio desenhado conforme o setor e o nível
+function predio(s,n){const c=S[s][1],h=[34,58,84][n-1],w=44,y=100-h,jan=(a,b)=>{let r='';for(let i=y+9;i<92;i+=13)for(let k=0;k<3;k++)r+=`<rect x="${14+k*11}" y="${i}" width="6" height="7" fill="${a}"/>`;return r};const topo={comida:`<path d="M6 ${y+6}h52l-5-13H11z" fill="#ff9d42"/><path d="M18 ${y+6}l2-13M32 ${y+6}v-13M46 ${y+6}l-2-13" stroke="#fff" stroke-width="4"/><circle cx="32" cy="${y-15}" r="8" fill="#ffd45c" stroke="#123b32" stroke-width="2"/>`,tec:`<path d="M32 ${y}v-17M22 ${y-10}q10-13 20 0M26 ${y-5}q6-8 12 0" stroke="#123b32" stroke-width="3" fill="none"/>`,energia:`<path d="M34 ${y-21} 23 ${y-7}h8l-4 12 14-17h-8z" fill="#ff9d42" stroke="#123b32" stroke-width="2"/>`,transporte:`<ellipse cx="32" cy="${y-9}" rx="17" ry="7" fill="#fff" stroke="#123b32" stroke-width="2"/><path d="M19 ${y-10}l-7-7M32 ${y-10}l9-9" stroke="#123b32" stroke-width="4"/>`,diversao:`<circle cx="32" cy="${y-10}" r="12" fill="none" stroke="#123b32" stroke-width="3"/><path d="M20 ${y-10}h24M32 ${y-22}v24" stroke="#123b32" stroke-width="2"/><circle cx="32" cy="${y-10}" r="4" fill="#ff9d42"/>`,imoveis:`<path d="M6 ${y+3} 32 ${y-19} 58 ${y+3}z" fill="#ff9d42" stroke="#123b32" stroke-width="2"/>`}[s];
+  return`<svg viewBox="0 -6 72 106" aria-hidden="true"><path d="M${10+w} ${y}l11-7v107H${10+w}z" fill="#123b32" opacity=".45"/><path d="M10 ${y}l11-7h${w}l-11 7z" fill="#fff" opacity=".8"/><rect x="10" y="${y}" width="${w}" height="${h}" fill="#fff"/><rect x="10" y="${y}" width="${w}" height="${h}" fill="${c}" opacity=".85"/>${jan('#fff6cf')}<rect x="27" y="86" width="10" height="14" fill="#123b32"/>${topo}</svg>`}
+const din=n=>n<0?'-'+(-n):n;let aberto=null;const val={};
+const pre=(x,k='pre')=>`<div class="${k}" style="--s:${S[x.setor][1]}">${predio(x.setor,x.nivel)}</div>`;
+const maos=(e,s,id)=>Object.values(e.emp).filter(x=>x.dono===id&&x.setor===s).length;
+function oferta(e){const m=e.meu;return`<div class="ofs">${e.oferta.map(i=>{const x=e.emp[i],n=e.eu?maos(e,x.setor,e.eu.id):0,l=m&&m.lances?m.lances[i]||0:0;return`<div class="emp">${pre(x)}<h3>${esc(x.nome)}</h3><div class="inf"><span>${S[x.setor][0]}</span><span>Vale ${x.preco}</span><span>Rende ${x.renda} por mês</span></div>${n?`<div class="inf" style="color:#f2c14b">${n>=2?'Você já tem '+n+': fecha monopólio!':'Você já tem uma desse setor'}</div>`:''}${m?`<div class="lan"><span>Seu lance</span><b data-l="${i}">${l||'Nenhum'}</b></div><input type="range" min="0" max="${Math.max(m.caixa,5)}" step="5" value="${l}" data-r="${i}" aria-label="Lance em ${esc(x.nome)}">`:''}</div>`}).join('')}</div>`}
+function vendas(e){return`<div class="ofs">${e.vendas.map(([i,d,v,seg])=>{const x=e.emp[i]||{},p=mostraQuem(e,d),q=seg&&mostraQuem(e,seg[0]);return x.id?`<div class="emp">${pre(x)}<h3>${esc(x.nome)}</h3>${p?`<div class="ganhou">${av(p)}<span>${esc(p.nome)} levou por ${v}</span></div>${q?`<small>${esc(q.nome)} ofereceu ${seg[1]}</small>`:'<small>Foi o único lance</small>'}`:'<p class="nada">Ninguém quis. Volta outro mês.</p>'}</div>`:''}).join('')}</div>`}
+function negocio(e,x){const meu=x.dono===e.eu.id,v=val[x.id]??Math.round((meu?x.valor*1.2:Math.min(x.valor*1.2,Math.max(10,e.meu.caixa)))/5)*5;val[x.id]=v;return`<div class="neg"><b>${meu?'Oferecer '+esc(x.nome)+' por':'Quanto você paga por '+esc(x.nome)+'?'}</b><div class="lan" style="display:flex;justify-content:space-between"><span>Vale ${x.valor}</span><b data-n="${x.id}" style="font:400 24px var(--titulo);color:#f2c14b">${v}</b></div><input type="range" min="10" max="${meu?x.valor*4:Math.max(10,e.meu.caixa)}" step="5" value="${v}" data-neg="${x.id}" aria-label="Valor da proposta" style="padding:0;border:0;accent-color:#f2c14b;background:none"><div class="bts" style="display:flex;flex-wrap:wrap;gap:6px">${meu?e.gente.filter(p=>p.id!==e.eu.id).map(p=>`<button data-env="${x.id}" data-para="${p.id}">Para ${esc(p.nome)}</button>`).join(''):`<button data-env="${x.id}">Enviar proposta</button>`}<button class="sec" data-ab="">Fechar</button></div></div>`}
+function gestao(e){const m=e.meu;if(!m)return'';const minhas=Object.values(e.emp).filter(x=>x.dono===e.eu.id),outras=Object.values(e.emp).filter(x=>x.dono&&x.dono!==e.eu.id).sort((a,b)=>b.valor-a.valor);
+  const props=e.props.map(p=>{const x=e.emp[p.emp],o=mostraQuem(e,p.de===e.eu.id?p.para:p.de);if(!x||!o)return'';return p.para===e.eu.id?`<div class="prop"><span>${esc(o.nome)} ${p.compra?`quer comprar ${esc(x.nome)} por ${p.v}`:`oferece ${esc(x.nome)} por ${p.v}`} (vale ${x.valor})</span><div class="ln"><button ${A({tipo:'aceitar',v:p.n})}>Aceitar</button><button ${A({tipo:'recusar',v:p.n})}>Recusar</button></div></div>`:`<div class="prop" style="background:#2c6354;color:#f4f0da">Esperando ${esc(o.nome)} responder sobre ${esc(x.nome)}, ${p.v}</div>`}).join('');
+  return`<div class="duo"><div class="bloco minhas"><h2>Suas empresas</h2>${props}${minhas.map(x=>`<div class="lin">${pre(x)}<div><b>${esc(x.nome)}</b><small>${S[x.setor][0]}, nível ${x.nivel}. ${x.parada?'Parada este mês!':'Rende '+x.rende+' este mês'}</small></div><div class="bts">${x.custo?`<button ${A({tipo:'evoluir',id:x.id})} ${m.caixa<x.custo?'disabled':''}>Melhorar, ${x.custo}</button>`:''}<button class="sec" data-ab="${x.id}">Negociar</button><button class="sec" ${A({tipo:'vender',id:x.id})}>Banco paga ${Math.round(x.valor*.7)}</button></div></div>${aberto===x.id?negocio(e,x):''}`).join('')||'<p>Você ainda não tem nenhuma. Guarde dinheiro para o próximo leilão ou compre de um amigo.</p>'}<div class="banco"><button class="sec" ${A({tipo:'emprestimo'})} ${m.divida>=600?'disabled':''}>Pegar 200 emprestado</button>${m.divida?`<button class="sec" ${A({tipo:'pagar'})}>Pagar ${Math.min(200,m.divida)} da dívida de ${m.divida}</button>`:''}<button class="sec" ${A({tipo:'seguro'})} ${m.seguro?'disabled':''}>${m.seguro?'Seguro ativo':'Seguro contra sabotagem, 40'}</button></div></div>
+  <div class="bloco minhas"><h2>Dos amigos</h2>${outras.slice(0,14).map(x=>{const p=mostraQuem(e,x.dono);return`<div class="lin">${pre(x)}<div><b>${esc(x.nome)}</b><small>De ${esc(p?p.nome:'')}. Vale ${x.valor}, rende ${x.rende}</small></div><div class="bts"><button data-ab="${x.id}">Propor</button><button class="sec" ${A({tipo:'sabotar',id:x.id})} ${m.sabotou||x.parada?'disabled':''}>${x.parada?'Parada':'Sabotar, 60'}</button></div></div>${aberto===x.id?negocio(e,x):''}`}).join('')||'<p>Ninguém comprou nada ainda.</p>'}</div></div>`}
+function balanco(e){const m=e.meu;return`<div class="duo">${m?`<div class="bloco"><h2>Seu balanço</h2><ul class="ext">${m.extrato.map(([t,v])=>`<li><span>${esc(t)}</span><b class="${v<0?'neg1':''}">${v>0?'+':''}${v}</b></li>`).join('')||'<li>Nenhuma empresa rendendo ainda.</li>'}</ul><div class="tot" id="tot">${m.caixa}</div><small>em caixa</small></div>`:'<div></div>'}<div class="bloco"><h2>Aconteceu na cidade</h2><div class="jor">${e.jornal.map(t=>`<p>${esc(t)}</p>`).join('')||'<p>Um mês tranquilo. Suspeito.</p>'}</div></div></div>`}
+function bairros(e){return`<div class="bairros">${[...e.gente].sort((a,b)=>e.ricos[b.id]-e.ricos[a.id]).map(p=>{const l=Object.values(e.emp).filter(x=>x.dono===p.id);return`<div class="bairro ${e.eu&&p.id===e.eu.id?'eu':''} ${p.feito&&(e.fase==='leilao'||e.fase==='gestao')?'ok':''}"><header>${av(p)}<span>${esc(p.nome)}</span><span>${e.ricos[p.id]}</span></header><div class="rua">${l.map(x=>predio(x.setor,x.nivel).replace('<svg',`<svg class="${x.parada?'parada':''}"`)).join('')||'<em>Terreno vazio</em>'}</div></div>`}).join('')}</div>`}
+document.addEventListener('input',v=>{const r=v.target;if(r.dataset.r){const b=document.querySelector(`[data-l="${r.dataset.r}"]`),min=Math.floor(e.emp[r.dataset.r].preco/2);b.textContent=+r.value?(+r.value<min?'Mínimo '+min:r.value):'Nenhum'}else if(r.dataset.neg){val[r.dataset.neg]=+r.value;document.querySelector(`[data-n="${r.dataset.neg}"]`).textContent=r.value}});
+document.addEventListener('change',v=>{const r=v.target;if(r.dataset.r){const min=Math.floor(e.emp[r.dataset.r].preco/2);let x=+r.value;if(x&&x<min)x=x>min/2?Math.ceil(min/5)*5:0;age({tipo:'lance',id:r.dataset.r,v:x>e.meu.caixa?0:x}).then(()=>{const b=document.querySelector(`[data-l="${r.dataset.r}"]`);if(b)b.textContent=x||'Nenhum';r.value=x})}});
+document.addEventListener('click',v=>{const b=v.target.closest('[data-ab],[data-env]');if(!b)return;if(b.dataset.env){age({tipo:'propor',id:b.dataset.env,v:val[b.dataset.env],para:b.dataset.para});aberto=null}else{aberto=b.dataset.ab===aberto?null:b.dataset.ab||null;mostra()}});
+return{ritmo:700,abre:`<div class="capa"><div><h1>Magnata</h1><p>Compre barato, negocie caro e torça para a notícia do mês ajudar. No fim do ano, só um é o dono da cidade.</p></div><svg viewBox="0 0 520 190" aria-hidden="true">${Object.keys(S).map((s,i)=>`<svg x="${i*84}" y="${i%2?10:0}" width="110" height="180">${predio(s,1+(i*2+1)%3)}</svg>`).join('')}<path d="M0 181h520" stroke="#55776d" stroke-width="12"/></svg></div>`,
+desenha(e){const f=e.fase,m=e.meu,L=[['mes',`<h2>${e.mes} <small>mês ${e.k} de ${e.total}</small></h2>${m?`<span class="caixa"><span id="cx">${m.caixa}</span><small>em caixa${m.divida?', deve '+m.divida:''}</small></span>`:''}`]];
+  if(f!=='balanco'&&f!=='vendido')L.push(['news',f==='noticia'?`<div class="news">${e.noticia.map(([t,s,k])=>`<div>${s?`<svg width="64" height="74" viewBox="0 0 72 106">${predio(s,2)}</svg>`:''}<span>${esc(t)}<small class="${k>=1?'sobe':'desce'}">${s?S[s][0]+(k>1?' rende '+Math.round(k*100-100)+'% a mais este mês':' rende '+Math.round(100-k*100)+'% a menos este mês'):''}</small></span></div>`).join('')}</div>`:`<div class="gente">${Object.entries(e.fator).map(([s,k])=>`<span class="pes" style="padding:6px 14px;background:${S[s][1]}">${S[s][0]} ${k>1?'+':''}${Math.round(k*100-100)}%</span>`).join('')}</div>`]);
+  if(f==='leilao')L.push(['of',oferta(e)]);if(f==='vendido')L.push(['of',vendas(e)]);if(f==='gestao')L.push(['ge',gestao(e)]);if(f==='balanco')L.push(['ba',balanco(e)]);
+  if(m&&(f==='leilao'||f==='gestao'))L.push(['pr',`<button ${A({tipo:'pronto'})} style="width:100%">${e.eu.feito?'Pronto! Esperando os outros. Toque para mudar algo':f==='leilao'?'Confirmar lances':'Terminei este mês'}</button>`]);L.push(['ci',bairros(e)]);return L},
+efeito(e,a,mudou){const m=e.meu,am=a&&a.meu;if(m&&am&&m.caixa!==am.caixa){conta($('cx'),am.caixa,m.caixa,600);toca(m.caixa>am.caixa?660:330)}if(!mudou)return;aberto=null;if(e.fase==='noticia'){sobe(document.querySelectorAll('.news>div'),420);toca(392,494,587)}else if(e.fase==='vendido'){[...document.querySelectorAll('.ganhou')].forEach((x,i)=>{surge(x,500+i*1700);setTimeout(()=>{toca(523,784);if(x.isConnected)estoura(x,18,.5)},500+i*1700)})}else if(e.fase==='balanco'&&m){sobe(document.querySelectorAll('.ext li'),130);const s=m.extrato.reduce((q,x)=>q+x[1],0);conta($('tot'),m.caixa-s,m.caixa,1500);if(s>0)setTimeout(()=>estoura($('tot'),26,.6),1400)}else sobe(document.querySelectorAll('.emp,.minhas'),80)},
+extra(e){return`<div class="bloco" style="text-align:left;max-width:640px"><h2>O ano na cidade</h2><div class="jor" style="margin-top:9px">${e.jornal.map(t=>`<p>${esc(t)}</p>`).join('')||'<p>Um ano de poucas brigas.</p>'}</div></div>`}}§§§)
+
+'''
+
+JOGOS["torneio"] = r'''# Torneio de Anime: cada um cria um lutador, aprende poderes entre as lutas e disputa o título. As lutas acontecem ao mesmo tempo.
+MINIMO, MAXIMO = 2, 8
+OPCOES = {"rodadas": ("Lutas antes da decisão", [(2, "2, torneio relâmpago"), (3, "3"), (5, "5, torneio completo")], 3),
+          "tempo": ("Tempo para cada golpe", [(8, "8 segundos"), (12, "12 segundos"), (20, "20 segundos")], 12)}
+RESPOSTAS = ("criar", "treino")
+# elemento: nome, golpe, especial, supremo, e quem ele vence
+ELEM = {"fogo": ("Fogo", "Soco Brasa", "Espiral Solar", "Fênix do Meio-Dia", "vento"), "vento": ("Vento", "Corte Brisa", "Dança do Tufão", "Mil Ventos do Norte", "terra"),
+        "terra": ("Terra", "Punho de Pedra", "Muralha Viva", "Montanha que Anda", "raio"), "raio": ("Raio", "Faísca Dupla", "Lança Trovão", "Céu em Pedaços", "agua"),
+        "agua": ("Água", "Onda Curta", "Dragão de Maré", "Oceano Sem Fundo", "fogo"), "sombra": ("Sombra", "Toque Frio", "Eclipse Breve", "Noite Eterna", None)}
+ESTILOS = {"bruto": ("Bruto", [14, 11, 7, 8]), "rapido": ("Veloz", [9, 8, 15, 8]), "muralha": ("Muralha", [8, 15, 7, 9]), "mistico": ("Místico", [8, 9, 9, 14])}
+PODERES = {
+    "punho": ("Punho de aço", "O golpe comum fica 30% mais forte"), "furia": ("Fúria", "Com pouca vida, tudo bate 35% mais forte"), "casca": ("Casca grossa", "Recebe 14% menos de dano"),
+    "folego": ("Fôlego infinito", "Carregar rende muito mais energia"), "regen": ("Regeneração", "Recupera 3 de vida por turno"), "critico": ("Olho clínico", "Uma em cada quatro vezes, o golpe dobra"),
+    "vampiro": ("Sede de vitória", "Recupera parte do dano que causa"), "escudo": ("Aura protetora", "Começa a luta com um escudo de 22"), "chi": ("Mente calma", "Começa a luta com 45 de energia"),
+    "barato": ("Concentração", "O especial custa menos energia"), "nova": ("Além do limite", "O supremo fica 30% mais forte"), "perfura": ("Perfurante", "Metade do seu dano atravessa a defesa"),
+    "esquiva": ("Passo fantasma", "Às vezes desvia de tudo"), "chance": ("Vontade de ferro", "Uma vez por luta, não cai"), "contra": ("Espelho", "Defender devolve muito mais dano"), "treino": ("Treino pesado", "Mais 3 em todos os atributos")}
+ARENAS = ["Telhado do Templo", "Praia ao Pôr do Sol", "Estação Abandonada", "Floresta de Bambu", "Topo do Vulcão", "Rua dos Letreiros", "Dojo Vazio", "Ponte de Corda"]
+GOLPES = ("golpe", "especial", "defesa", "carregar", "supremo")
+
+
+def novo(j):
+    j.update(f=None, pontos=0, v=0, d=0, saldo=0, ofertas=[], caiu=False)
+
+
+def lutador(d):
+    c = [d.get(k) for k in ("cabelo", "cor", "pele", "roupa")]
+    if d.get("elem") not in ELEM or d.get("estilo") not in ESTILOS or any(type(x) is not int or not 0 <= x <= 7 for x in c):
+        raise ValueError
+    return {"elem": d["elem"], "estilo": d["estilo"], "visual": c, "at": list(ESTILOS[d["estilo"]][1]), "poderes": []}
+
+
+def ao_acaso():
+    return lutador({"elem": random.choice(list(ELEM)), "estilo": random.choice(list(ESTILOS)), **{k: random.randint(0, n) for k, n in (("cabelo", 5), ("cor", 7), ("pele", 4), ("roupa", 7))}})
+
+
+def comeca():
+    if len(jogadores) % 2:
+        s = novo_jogador("Mestre Bambu", True)
+        jogadores[s]["robo"] = True
+    jogo.update(rodada=0, lutas=[], etapa="liga", titulo="", chave=[], semis=[], prox=1)
+    fase("criar", 50)
+
+
+def ordem():
+    return sorted(todos(), key=lambda j: (-j["v"], -j["saldo"], j["cor"]))
+
+
+def nova_luta(a, b, tipo):
+    l = {"id": jogo["prox"], "a": a["id"], "b": b["id"], "tipo": tipo, "arena": random.choice(ARENAS), "turno": 1, "estado": "intro", "ate": agora() + 4, "dura": 4, "esc": {}, "ult": None, "venceu": None,
+         "vida": {}, "max": {}, "chi": {}, "escudo": {}, "chance": {}, "pensa": {}}
+    for j in (a, b):
+        i, f = j["id"], j["f"]
+        l["max"][i] = l["vida"][i] = 104 + f["at"][1] * 3
+        l["chi"][i] = 45 if "chi" in f["poderes"] else 20
+        l["escudo"][i] = 22 if "escudo" in f["poderes"] else 0
+        l["chance"][i] = "chance" in f["poderes"]
+    jogo["prox"] += 1
+    return l
+
+
+def monta_lutas():
+    js = todos()
+    n = len(js)
+    if jogo["etapa"] == "liga":
+        r = jogo["rodada"]
+        v = sorted(js, key=lambda j: j["cor"])
+        gira = r % (n - 1)
+        giro = [v[0]] + v[1 + gira:] + v[1:1 + gira]  # cada rodada gira a roda: ninguém repete rival antes da hora
+        jogo["titulo"] = f"Rodada {r + 1} de {jogo['opcoes']['rodadas']}"
+        pares = [(giro[k], giro[n - 1 - k]) for k in range(n // 2)]
+    elif jogo["etapa"] == "semi":
+        o = ordem()
+        jogo["titulo"] = "Semifinais"
+        pares = [(o[0], o[3]), (o[1], o[2])]
+    else:
+        jogo["titulo"] = "A grande final"
+        pares = [tuple(quem(i) for i in jogo["finalistas"])]
+    jogo["lutas"] = [nova_luta(a, b, jogo["etapa"]) for a, b in pares]
+    fase("luta", 600)
+
+
+def tique():
+    if jogo["fase"] != "luta":
+        return
+    for l in jogo["lutas"]:
+        if l["estado"] == "escolhe":
+            for i in (l["a"], l["b"]):
+                j = quem(i)
+                if (j["robo"]) and i not in l["esc"] and agora() >= l["pensa"].get(i, 0):
+                    l["esc"][i] = robo_golpe(l, j)
+                    jogo["n"] += 1
+            if len(l["esc"]) == 2 and l["ate"] - agora() > .4:
+                l["ate"] = agora() + .4
+        if agora() >= l["ate"] and l["estado"] != "fim":
+            passa(l)
+    if all(l["estado"] == "fim" for l in jogo["lutas"]) and all(agora() >= l["ate"] for l in jogo["lutas"]):
+        jogo["ate"] = agora()
+
+
+def voltou(seg):
+    for l in jogo.get("lutas", []):
+        l["ate"] += seg
+        l["pensa"] = {k: v + seg for k, v in l["pensa"].items()}
+
+
+def passa(l):
+    jogo["n"] += 1
+    if l["estado"] in ("intro", "mostra"):
+        if l["venceu"]:
+            l.update(estado="fim", ate=agora() + 4.5, dura=4.5)
+            encerra(l)
+            return
+        t = jogo["opcoes"]["tempo"]
+        l.update(estado="escolhe", esc={}, ate=agora() + t, dura=t)
+        l["pensa"] = {i: agora() + random.uniform(1, min(5, t * .6)) for i in (l["a"], l["b"])}
+    elif l["estado"] == "escolhe":
+        resolve(l)
+        sup = any(x["m"] == "supremo" for x in l["ult"]["quem"].values())
+        d = 5.2 if sup else 3.6
+        l.update(estado="mostra", ate=agora() + d, dura=d)
+        l["turno"] += 1
+
+
+def resolve(l):
+    A, B = quem(l["a"]), quem(l["b"])
+    m = {i: l["esc"].get(i, "defesa") for i in (l["a"], l["b"])}
+    quemf, frases = {}, []
+    ganho = {"golpe": 12, "especial": 0, "defesa": 14, "carregar": 42, "supremo": 0}
+    dano = {}
+    for eu, ele in ((A, B), (B, A)):
+        i, k, f, g = eu["id"], ele["id"], eu["f"], ele["f"]
+        meu, dele, p = m[i], m[k], f["poderes"]
+        custo = {"especial": 28 if "barato" in p else 38, "supremo": 100}.get(meu, 0)
+        l["chi"][i] -= custo
+        base = {"golpe": 12 + f["at"][0] * .55 + f["at"][2] * .2, "especial": 21 + f["at"][0] * .4 + f["at"][3] * .85, "supremo": 46 + f["at"][0] * .7 + f["at"][3] * 1.25, "defesa": 0, "carregar": 0}[meu]
+        marca = []
+        if base:
+            base *= random.uniform(.9, 1.1)
+            if ELEM[f["elem"]][4] == g["elem"]:
+                base *= 1.22
+                marca.append("vantagem")
+            if meu == "golpe" and "punho" in p:
+                base *= 1.3
+            if meu == "supremo" and "nova" in p:
+                base *= 1.3
+            if "furia" in p and l["vida"][i] < l["max"][i] * .4:
+                base *= 1.35
+            if random.random() < (.25 if "critico" in p else .06) + (.06 if f["elem"] == "sombra" else 0):
+                base *= 1.75
+                marca.append("critico")
+            if meu == "golpe" and dele == "carregar":
+                base *= 1.55
+                marca.append("quebrou")
+            if dele == "defesa":
+                corta = {"golpe": .85, "especial": .15, "supremo": .4}[meu]
+                base *= 1 - corta * (.5 if "perfura" in p else 1)
+                marca.append("bloqueado" if meu == "golpe" else "furou")
+            if dele == "especial" and meu == "golpe":
+                base *= .6
+            chance_desvio = max(0, g["at"][2] - f["at"][2]) * .019 + (.13 if "esquiva" in g["poderes"] else 0) + .03
+            if meu != "supremo" and dele != "carregar" and random.random() < chance_desvio:
+                base, marca = 0, ["desviou"]
+            if "casca" in g["poderes"]:
+                base *= .86
+            base *= 1 - min(.34, g["at"][1] * .0095)
+        elif meu == "defesa" and dele == "golpe":
+            base = (9 + f["at"][1] * .5) * (2.3 if "contra" in p else 1)
+            marca.append("contra")
+        dano[k] = dano.get(k, 0) + round(base)
+        quemf[i] = {"m": meu, "nome": {"golpe": ELEM[f["elem"]][1], "especial": ELEM[f["elem"]][2], "supremo": ELEM[f["elem"]][3], "defesa": "Defesa", "carregar": "Carregar energia"}[meu], "marca": marca, "dano": round(base)}
+    for j in (A, B):
+        i = j["id"]
+        o = l["b"] if i == l["a"] else l["a"]
+        d = dano[i]
+        x = min(l["escudo"][i], d)
+        l["escudo"][i] -= x
+        l["vida"][i] -= d - x
+        quemf[i]["tomou"] = d
+        if m[i] == "carregar" and m[o] == "golpe" and "desviou" not in quemf[o]["marca"]:
+            ganho_i = 12
+        else:
+            ganho_i = ganho[m[i]] + (18 if m[i] == "carregar" and "folego" in j["f"]["poderes"] else 0) + j["f"]["at"][3] * .3
+        l["chi"][i] = max(0, min(100, round(l["chi"][i] + ganho_i + d * .12)))
+        if "vampiro" in j["f"]["poderes"]:
+            l["vida"][i] += dano[o] * .15
+        if "regen" in j["f"]["poderes"] and l["vida"][i] > 0:
+            l["vida"][i] += 3
+        l["vida"][i] = min(l["max"][i], round(l["vida"][i]))
+        if l["vida"][i] <= 0 and l["chance"][i]:
+            l["vida"][i], l["chance"][i] = 5, False
+            quemf[i]["marca"].append("chance")
+    for j, r in ((A, B), (B, A)):
+        q, n = quemf[j["id"]], j["nome"]
+        if q["m"] == "carregar":
+            frases.append(f"{n} concentra energia." if "quebrou" not in quemf[r["id"]]["marca"] else f"{n} tentou carregar, mas foi interrompido!")
+        elif q["m"] == "defesa":
+            frases.append(f"{n} bloqueou e devolveu {q['dano']}!" if "contra" in q["marca"] else f"{n} ficou na defesa.")
+        elif "desviou" in q["marca"]:
+            frases.append(f"{r['nome']} desviou de {q['nome']}!")
+        else:
+            extra = " Acerto perfeito!" if "critico" in q["marca"] else " O elemento ajudou!" if "vantagem" in q["marca"] else ""
+            frases.append(f"{n} usou {q['nome']}: {q['dano']} de dano.{extra}")
+        if "chance" in q["marca"]:
+            frases.append(f"{n} se recusa a cair!")
+    va, vb = l["vida"][l["a"]], l["vida"][l["b"]]
+    if va <= 0 or vb <= 0 or l["turno"] >= 15:
+        pa, pb = va / l["max"][l["a"]], vb / l["max"][l["b"]]
+        l["venceu"] = l["a"] if pa > pb or (pa == pb and random.random() < .5) else l["b"]
+        if va > 0 and vb > 0:
+            frases.append("O juiz encerrou: vence quem tem mais vida!")
+    l["vida"] = {i: max(0, v) for i, v in l["vida"].items()}
+    if l["venceu"] and l["vida"][l["venceu"]] == 0:
+        l["vida"][l["venceu"]] = 1
+    l["ult"] = {"quem": quemf, "txt": frases, "t": l["turno"]}
+
+
+def encerra(l):
+    g, p = quem(l["venceu"]), quem(l["b"] if l["venceu"] == l["a"] else l["a"])
+    sobra = round(100 * l["vida"][g["id"]] / l["max"][g["id"]])
+    if l["tipo"] == "liga":
+        g["v"] += 1
+        p["d"] += 1
+        g["saldo"] += sobra
+        p["saldo"] -= sobra
+        g["pontos"], p["pontos"] = g["v"] * 3, p["v"] * 3
+    else:
+        jogo["chave"].append([l["tipo"], g["id"], p["id"]])
+        p["caiu"] = True
+
+
+def avanca():
+    f = jogo["fase"]
+    if f == "criar":
+        for j in todos():
+            j["f"] = j["f"] or ao_acaso()
+        monta_lutas()
+    elif f == "luta":
+        for l in jogo["lutas"]:  # se alguém pulou, decide quem estava melhor
+            if l["estado"] != "fim":
+                l["venceu"] = l["venceu"] or max((l["a"], l["b"]), key=lambda i: l["vida"][i] / l["max"][i])
+                encerra(l)
+                l["estado"] = "fim"
+        if jogo["etapa"] == "final":
+            _, g, p = jogo["chave"][-1]
+            resto = [j for j in ordem() if j["id"] not in (g, p)]
+            semi = [i for t, _, i in jogo["chave"] if t == "semi"]
+            resto.sort(key=lambda j: j["id"] not in semi)
+            podio([(quem(g), "Campeão do torneio"), (quem(p), "Vice-campeão")] + [(j, f"{j['v']} vitória{'s' if j['v'] != 1 else ''} na liga") for j in resto])
+            return
+        if jogo["etapa"] == "liga":
+            jogo["rodada"] += 1
+            if jogo["rodada"] >= jogo["opcoes"]["rodadas"]:
+                jogo["etapa"] = "semi" if len(jogadores) >= 4 else "final"
+                if jogo["etapa"] == "final":
+                    jogo["finalistas"] = [j["id"] for j in ordem()[:2]]
+        else:
+            jogo.update(etapa="final", finalistas=[g for t, g, _ in jogo["chave"] if t == "semi"])
+        perdeu = {l["b"] if l["venceu"] == l["a"] else l["a"] for l in jogo["lutas"]}
+        for j in todos():
+            tem = [k for k in PODERES if k not in j["f"]["poderes"] or k == "treino"]
+            j["ofertas"] = random.sample(tem, min(4 if j["id"] in perdeu else 3, len(tem)))
+        fase("treino", 22)
+    else:
+        for j in todos():
+            if j["ofertas"]:
+                aprende(j, j["ofertas"][0])
+        monta_lutas()
+
+
+def na_partida(j):
+    return jogo["fase"] != "luta"
+
+
+def aprende(j, k):
+    f = j["f"]
+    if k == "treino":
+        f["at"] = [x + 3 for x in f["at"]]
+    if k != "treino" or "treino" not in f["poderes"]:
+        f["poderes"].append(k)
+    f["at"] = [x + 1 for x in f["at"]]
+    j["ofertas"] = []
+
+
+def da_luta(j):
+    return next((l for l in jogo["lutas"] if j["id"] in (l["a"], l["b"])), None)
+
+
+def pode(l, j, g):
+    custo = {"especial": 28 if "barato" in j["f"]["poderes"] else 38, "supremo": 100}.get(g, 0)
+    return l["chi"][j["id"]] >= custo
+
+
+def acao(j, d):
+    f, t = jogo["fase"], d.get("tipo")
+    if f == "criar" and t == "criar":
+        j["f"], j["feito"] = lutador(d), True
+    elif f == "luta" and t == "golpe" and d.get("v") in GOLPES:
+        l = da_luta(j)
+        if not l or l["estado"] != "escolhe" or j["id"] in l["esc"]:
+            return ""
+        if not pode(l, j, d["v"]):
+            return "Falta energia. Carregue antes!"
+        l["esc"][j["id"]] = d["v"]
+        jogo["n"] += 1
+    elif f == "treino" and t == "poder" and d.get("v") in j["ofertas"]:
+        aprende(j, d["v"])
+        j["feito"] = True
+    return ""
+
+
+def robo_golpe(l, j):
+    i, o = j["id"], l["b"] if j["id"] == l["a"] else l["a"]
+    chi, dele = l["chi"][i], l["chi"][o]
+    if chi >= 100 and random.random() < .8:
+        return "supremo"
+    p = {"golpe": 4, "defesa": 2.2 if dele < 100 else 4, "carregar": 3 if chi < 40 else 1.2, "especial": 4 if pode(l, j, "especial") else 0}
+    return random.choices(list(p), list(p.values()))[0]
+
+
+def robo_age(j):
+    if jogo["fase"] == "criar":
+        j["f"], j["feito"] = ao_acaso(), True
+    elif jogo["fase"] == "treino" and j["ofertas"]:
+        aprende(j, random.choice(j["ofertas"]))
+        j["feito"] = True
+
+
+def ve_luta(l, j):
+    x = {k: l[k] for k in ("id", "a", "b", "tipo", "arena", "turno", "estado", "dura", "vida", "max", "chi", "escudo", "venceu")}
+    x["resta"] = round(max(0, l["ate"] - (jogo["parou"] if jogo["pausado"] else agora())), 2)
+    x["ja"] = list(l["esc"]) if l["estado"] == "escolhe" else []
+    if l["estado"] in ("mostra", "fim"):
+        x["ult"] = l["ult"]
+    if j and l["estado"] == "escolhe":
+        x["meu"] = l["esc"].get(j["id"])
+    return x
+
+
+def ve(j):
+    e = {"titulo": jogo["titulo"], "etapa": jogo["etapa"], "chave": jogo["chave"],
+         "lut": {x["id"]: {**x["f"], "v": x["v"], "d": x["d"], "caiu": x["caiu"]} for x in todos() if x["f"] and (jogo["fase"] != "criar" or x is j)}}
+    if jogo["fase"] in ("treino", "fim"):
+        e["tabela"] = [[x["id"], x["v"], x["d"], x["saldo"]] for x in ordem()]
+        if jogo["fase"] == "treino":
+            e["prox"] = {"liga": f"Rodada {jogo['rodada'] + 1}", "semi": "Semifinais", "final": "A grande final"}[jogo["etapa"]]
+            e["ofertas"] = [[k, *PODERES[k]] for k in j["ofertas"]] if j else []
+    if jogo["fase"] == "luta":
+        e["lutas"] = [ve_luta(l, j) for l in jogo["lutas"]]
+        if j and da_luta(j):
+            e["custo"] = 28 if "barato" in j["f"]["poderes"] else 38
+    return e
+
+
+PAGINA = pagina("Torneio de Anime", ["Crie seu lutador: elemento, estilo e visual.", "Os dois escolhem o movimento ao mesmo tempo. Golpe quebra quem está carregando, defesa segura golpe, especial fura defesa.",
+                                     "Carregue energia para soltar o especial e, com a barra cheia, o supremo.", "Depois de cada luta, aprenda um poder novo. Os quatro melhores vão às semifinais."],
+                "family=Bangers&family=Barlow:wght@500;700;800", r§§§:root{--fundo:#2f49ff;--tinta:#fff;--corpo:"Barlow";--titulo:"Bangers";--painel:#fff;--painelT:#0d1030;--botao:#ffe14d;--botaoT:#0d1030;--leve:#0d1030;--leveT:#fff;--linha:#0d1030;--campo:#fff;--campoT:#0d1030;--foco:#ffe14d;--curva:6px;--curvaG:8px;--forte:#ffe14d;--forteT:#0d1030;--trilho:#0d103066;--veu:#2f49ffee}
+h1,h2,h3,.tit{letter-spacing:.02em}.bloco{border:4px solid #0d1030}.capa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:16px}.capa h1{font-size:clamp(46px,9vw,104px);text-shadow:4px 4px 0 #0d1030}.capa .duo{display:flex;justify-content:center}.capa .duo svg{width:46%}.capa .duo svg+svg{transform:scaleX(-1)}
+body[data-fase=luta] #tempo{visibility:hidden}#palco{display:grid;gap:14px}
+.cria{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:18px;align-items:start}.cria .ret{background:#e8ecff;border:4px solid #0d1030;border-radius:8px;overflow:hidden}.cria .ret svg{width:100%;display:block;max-height:56vh}.gru{display:grid;gap:6px;margin-bottom:13px}.gru b{font-size:16px}.gru div{display:flex;flex-wrap:wrap;gap:7px}.gru button{background:#fff;color:#0d1030;border:3px solid #0d1030;padding:8px 13px}.gru button.sim{background:#0d1030;color:#ffe14d}.gru .cor{width:40px;height:40px;padding:0;border-radius:50%;background:var(--c)}.gru .cor.sim{background:var(--c);outline:4px solid #ffe14d;outline-offset:2px;box-shadow:0 0 0 2px #0d1030}
+.ringues{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.ringues.tres{grid-template-columns:repeat(2,minmax(0,1fr))}.ringues.tres .meu{grid-column:1/-1}
+.ringue{position:relative;background:#fff;border:5px solid #0d1030;border-radius:8px;overflow:hidden;color:#0d1030}.cena{position:relative;height:clamp(230px,40vh,380px);overflow:hidden;background:linear-gradient(#cfe0ff,#fff 62%,#b9c4e8 62%)}.ringue:not(.meu) .cena{height:clamp(170px,26vh,250px)}.lug{position:absolute;inset:0;width:100%;height:100%}.cena .alv{position:absolute;inset:0;background:radial-gradient(circle,#0d103026 1.6px,transparent 2px) 0 0/9px 9px;mask:linear-gradient(200deg,#000,transparent 60%)}
+.lutad{position:absolute;bottom:-2px;height:94%;aspect-ratio:200/240}.lutad svg{height:100%;display:block;overflow:visible}.lutad.e{left:3%}.lutad.d{right:3%}.lutad.d .fig{transform:scaleX(-1)}.lutad .fig{height:100%;animation:resp 1.7s infinite alternate ease-in-out;transform-origin:50% 100%}@keyframes resp{to{scale:1 .975}}.lutad.caiu .fig{animation:none;transform:rotate(-82deg) translate(-26%,10%);opacity:.75;transition:transform .5s}.lutad.d.caiu .fig{transform:scaleX(-1) rotate(-82deg) translate(-26%,10%)}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;padding:9px 12px;background:#0d1030;color:#fff;align-items:center}.hud .q{display:grid;gap:3px}.hud .q:last-child{text-align:right}.hud b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hud .vs{font:400 25px/1 var(--titulo),sans-serif;color:#ffe14d}.vd,.ch{height:15px;background:#3b4070;overflow:hidden;transform:skewX(-16deg)}.vd i,.ch i{display:block;height:100%;background:#53e08f;transition:width .8s cubic-bezier(.2,1,.3,1)}.vd i.m{background:#ffe14d}.vd i.p{background:#ff9d2e}.ch{height:8px}.ch i{background:#5be3ff}.ch i.cheio{background:#fff;animation:pul .5s infinite alternate}@keyframes pul{to{background:#ffe14d}}.hud .q:last-child .vd i,.hud .q:last-child .ch i{margin-left:auto}
+.fala{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;border:3px solid #0d1030;border-radius:30px;padding:6px 16px;font-weight:700;text-align:center;width:max-content;max-width:92%;z-index:4}.golpes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px;background:#e8ecff;border-top:4px solid #0d1030}.golpes button{border:3px solid #0d1030;background:#fff;color:#0d1030;padding:9px 6px;display:grid;gap:3px;align-content:start;justify-items:center;line-height:1.15}.golpes button b{font:400 21px/1 var(--titulo),sans-serif}.golpes small{font-weight:500;font-size:13.5px}.golpes button.sim{background:#0d1030;color:#ffe14d}.golpes .sup:not(:disabled){background:#ffe14d;animation:brilha .7s infinite alternate}@keyframes brilha{to{box-shadow:0 0 0 5px #ffe14d99}}.espera{grid-column:1/-1;text-align:center;font-weight:700}
+.rel{position:absolute;left:0;bottom:0;height:7px;width:100%;background:#0d1030;transform-origin:0 0;z-index:5}.num{position:absolute;font:400 clamp(34px,6vw,64px)/1 var(--titulo),sans-serif;color:#ffe14d;-webkit-text-stroke:3px #0d1030;paint-order:stroke;z-index:6;pointer-events:none}.som{position:absolute;font:400 clamp(30px,6vw,70px)/1 var(--titulo),sans-serif;color:#fff;-webkit-text-stroke:8px #0d1030;paint-order:stroke;z-index:5;pointer-events:none;left:50%;top:38%}
+.corte{position:absolute;inset:0;z-index:7;background:var(--k);display:grid;align-items:center;overflow:hidden}.corte svg{position:absolute;width:62%;left:0;top:-14%;height:190%}.corte b{position:absolute;right:4%;bottom:12%;font:400 clamp(26px,5.6vw,66px)/1 var(--titulo),sans-serif;color:#fff;-webkit-text-stroke:7px #0d1030;paint-order:stroke;text-align:right;max-width:62%}.corte::before{content:"";position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,#ffffff38 0 5deg,transparent 5deg 13deg);animation:roda 9s linear infinite}@keyframes roda{to{rotate:1turn}}
+.cartas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}.cartas button{background:#fff;color:#0d1030;border:4px solid #0d1030;display:grid;gap:7px;padding:18px 14px;text-align:left;align-content:start;transition:transform .15s}.cartas button:hover{transform:translateY(-5px) rotate(-1deg)}.cartas b{font:400 27px/1.05 var(--titulo),sans-serif;color:#2f49ff}
+.tab{width:100%;border-collapse:collapse;font-weight:700}.tab td,.tab th{padding:7px 6px;text-align:left;border-bottom:2px solid #0d103022}.tab td:first-child span{vertical-align:middle;margin-right:8px}.tab tr.eu{background:#ffe14d}.tab .n{text-align:right}.chv{display:flex;flex-wrap:wrap;gap:8px;font-weight:700}
+@media(max-width:760px){.cria,.capa,.ringues.tres{grid-template-columns:minmax(0,1fr)}.cria .ret svg{max-height:230px}.golpes{grid-template-columns:repeat(6,minmax(0,1fr))}.golpes button{grid-column:span 2}.golpes button:nth-child(n+4){grid-column:span 3}.golpes .espera{grid-column:1/-1}.lutad{height:78%}.hud{padding:7px 9px;gap:7px}.ringue:not(.meu) .cena{height:180px}}§§§, r§§§// Linhas de velocidade giram devagar atrás de tudo
+fundo((c,W,H,t)=>{c.translate(W/2,H*.42);const R=Math.hypot(W,H);for(let i=0;i<64;i++){const a=i*.0982+t*.03+Math.sin(i*7)*.03,q=.012+.018*Math.abs(Math.sin(i*3.7+t*.6)),d=R*(.3+.08*Math.sin(i*5+t*2));c.fillStyle=i%3?'#4a62ff':'#6d82ff';c.beginPath();c.moveTo(Math.cos(a)*d,Math.sin(a)*d);c.lineTo(Math.cos(a-q)*R,Math.sin(a-q)*R);c.lineTo(Math.cos(a+q)*R,Math.sin(a+q)*R);c.fill()}});
+const EL={fogo:['Fogo','#ff9d2e'],vento:['Vento','#53e0a5'],terra:['Terra','#c9995a'],raio:['Raio','#ffe14d'],agua:['Água','#4db8ff'],sombra:['Sombra','#a06bff']},ES={bruto:'Bruto',rapido:'Veloz',muralha:'Muralha',mistico:'Místico'},ESD={bruto:'bate forte',rapido:'desvia mais',muralha:'aguenta tudo',mistico:'especiais poderosos'};
+const VEN={fogo:'vento',vento:'terra',terra:'raio',raio:'água',agua:'fogo'},CAB=['Espetado','De lado','Longo','Moicano','Dois coques','Faixa'],COR=['#23233a','#ffd12e','#2f6bff','#f1f2ff','#8a5a2e','#27c28a','#b06bff','#ff9d2e'],PEL=['#ffe0c2','#f2c094','#d99a66','#a8693f','#6f4327'],ROU=['#ff9d2e','#2f49ff','#1fa874','#7a3fe0','#2a2f45','#e4e8ff','#12b5c9','#ffd12e'];
+function fig(f,pose='',extra=''){const[ca,co,pe,ro]=f.visual,h=COR[co],p=PEL[pe%5],r=ROU[ro],k=EL[f.elem][1],L='stroke="#0d1030" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+ const tras={2:`<path d="M58 70q-22 50-8 104l22-14 8 18 20-16 18 16 8-20 22 12q14-52-8-100z" fill="${h}" ${L}/>`,4:''}[ca]||'';
+ const cab=[`<path d="M56 86 36 60l22 2L44 26l28 16 4-34 22 28 20-30 4 32 30-12-14 32 24 0-20 28q-12-22-42-22t-44 20z" fill="${h}" ${L}/>`,`<path d="M54 90q-10-54 48-60 54-4 50 56l-12-16-4 14-16-24q-22 20-54 18z" fill="${h}" ${L}/>`,`<path d="M54 92q-8-62 48-62t48 62l-10-20-8 10-14-22-14 18-16-14-10 16-10-6z" fill="${h}" ${L}/>`,`<path d="M84 52Q78 8 116 0q-6 10 2 14 14 6 4 40-20-8-38-2z" fill="${h}" ${L}/><path d="M58 78q8-28 42-28t44 28" fill="none" stroke="#0d1030" stroke-width="4" opacity=".35"/>`,`<circle cx="60" cy="42" r="20" fill="${h}" ${L}/><circle cx="144" cy="42" r="20" fill="${h}" ${L}/><path d="M54 88q-4-52 48-52t48 52q-16-26-32-26-6 14-22 14 4-8 2-14-26 2-44 26z" fill="${h}" ${L}/>`,`<path d="M54 82q0-48 48-48t48 48z" fill="${h}" ${L}/><path d="M50 72q52-16 104 0v14q-52-14-104 0z" fill="${k}" ${L}/><path d="M152 78l28-10-8 16 14 12-34-8z" fill="${k}" ${L}/>`][ca%6];
+ const bra=(d,w=24)=>`<path d="${d}" fill="none" stroke="#0d1030" stroke-width="${w+9}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${r}" stroke-width="${w}" stroke-linecap="round"/>`,mao=(x,y,q=15)=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${p}" ${L}/>`;
+ const br={ataque:bra('M132 154q34-12 54-10')+mao(196,143,17)+bra('M70 156q-20 14-12 34')+mao(60,196),defesa:bra('M72 160q16 16 44-16')+bra('M132 160q-16 14-40-18')+mao(120,136)+mao(88,134),carregar:bra('M70 156q-22 12-22 32')+bra('M132 156q22 12 22 32')+mao(46,196)+mao(156,196)}[pose]||bra('M70 156q-18 16-6 32')+mao(68,194)+bra('M132 158q26 6 26-8')+mao(160,146);
+ const aura=pose==='carregar'||extra==='aura'?`<g class="aura"><path d="M100 236Q10 210 26 120 34 70 20 40q30 20 38 44Q60 30 100-6q34 40 40 88 12-22 40-44-14 34-4 84 14 92-76 114z" fill="${k}" opacity=".55"/></g>`:'';
+ return`<svg viewBox="0 -8 212 248" aria-hidden="true">${aura}${tras}<path d="M66 240q-6-62 6-92 30-16 58 0 14 34 8 92z" fill="${r}" ${L}/><path d="M80 144l22 34 20-34" fill="${p}" ${L}/><path d="M64 206h76v13H64z" fill="${k}" ${L}/><path d="M98 219l-8 20M108 219l8 18" stroke="${k}" stroke-width="8" stroke-linecap="round"/>${br}<path d="M58 84q0-34 44-34t44 34q0 58-44 62-44-4-44-62z" fill="${p}" ${L}/><path d="M70 82l22 8M134 82l-22 8" stroke="#0d1030" stroke-width="6" stroke-linecap="round"/><path d="M74 94h18v13q-9 6-17-1zM130 94h-18v13q9 6 17-1z" fill="#fff"/><ellipse cx="85" cy="101" rx="5.5" ry="7.5" fill="${k}"/><ellipse cx="119" cy="101" rx="5.5" ry="7.5" fill="${k}"/><circle cx="85" cy="101" r="3" fill="#0d1030"/><circle cx="119" cy="101" r="3" fill="#0d1030"/><path d="${pose==='ataque'?'M90 124q12-10 24 0-12 12-24 0z':'M92 126q10 5 20-1'}" fill="${pose==='ataque'?'#fff':'none'}" stroke="#0d1030" stroke-width="4" stroke-linecap="round"/>${cab}</svg>`}
+const meuR={elem:'fogo',estilo:'bruto',visual:[0,1,1,0]};let sorteado=false;
+function criar(e){if(!sorteado){sorteado=true;meuR.elem=Object.keys(EL)[Math.random()*6|0];meuR.visual=[Math.random()*6|0,Math.random()*8|0,Math.random()*5|0,Math.random()*8|0]}const f=e.eu&&e.lut[e.eu.id],m=f||meuR;if(!e.eu)return'<div class="bloco"><h2>Os lutadores estão se preparando…</h2></div>';const g=(t,l)=>`<div class="gru"><b>${t}</b><div>${l}</div></div>`,b=(k,v,s,t,c)=>`<button data-m="${k}" data-v="${v}" class="${s?'sim':''} ${c?'cor':''}" ${c?`style="--c:${c}" aria-label="${t}"`:''}>${c?'':t}</button>`;
+ return`<div class="bloco cria"><div class="ret">${fig(m,'','aura')}</div><div>${f?`<h2>${esc(e.eu.nome)} está no torneio!</h2><p style="margin:10px 0">${EL[f.elem][0]}, ${ES[f.estilo]}. Esperando os outros…</p>`:`<h2>Crie seu lutador</h2><div style="height:10px"></div>${g('Elemento'+(VEN[m.elem]?': vence '+VEN[m.elem]:': mais golpes perfeitos'),Object.keys(EL).map(k=>b('elem',k,m.elem===k,EL[k][0])).join(''))}${g('Estilo: '+ESD[m.estilo],Object.keys(ES).map(k=>b('estilo',k,m.estilo===k,ES[k])).join(''))}${g('Cabelo',CAB.map((t,i)=>b(0,i,m.visual[0]===i,t)).join(''))}${g('Cor do cabelo',COR.map((c,i)=>b(1,i,m.visual[1]===i,'Cor '+(i+1),c)).join(''))}${g('Pele',PEL.map((c,i)=>b(2,i,m.visual[2]===i,'Tom '+(i+1),c)).join(''))}${g('Roupa',ROU.map((c,i)=>b(3,i,m.visual[3]===i,'Cor '+(i+1),c)).join(''))}<button id="vaiL" ${A({tipo:'criar'})}>Entrar no torneio</button>`}</div></div>`}
+document.addEventListener('click',v=>{const b=v.target.closest('[data-m]');if(!b)return;const k=b.dataset.m,x=b.dataset.v;if(isNaN(k))meuR[k]=x;else meuR.visual[k]=+x;mostra()});
+document.addEventListener('click',v=>{const b=v.target.closest('#vaiL');if(b){const[c,o,p,r]=meuR.visual;b.dataset.a=JSON.stringify({tipo:'criar',elem:meuR.elem,estilo:meuR.estilo,cabelo:c,cor:o,pele:p,roupa:r})}},true);
+const GO=[['golpe','Golpe','Quebra quem carrega'],['especial','Especial','Fura a defesa'],['defesa','Defesa','Segura golpe e revida'],['carregar','Carregar','Enche a energia'],['supremo','Supremo','Barra cheia']];
+const POSE={golpe:'ataque',especial:'ataque',supremo:'ataque',defesa:'defesa',carregar:'carregar'};
+function ringue(e,l){const meu=e.eu&&(l.a===e.eu.id||l.b===e.eu.id),q=(i,d)=>{const p=mostraQuem(e,i)||{nome:'?'},v=100*l.vida[i]/l.max[i];return`<div class="q"><b>${esc(p.nome)}${e.lut[i]?' · '+EL[e.lut[i].elem][0]:''}</b><div class="vd"><i class="${v<25?'p':v<55?'m':''}" style="width:${v}%"></i></div><div class="ch"><i class="${l.chi[i]>=100?'cheio':''}" style="width:${l.chi[i]}%"></i></div></div>`};
+ const pose=i=>l.estado==='mostra'&&l.ult?POSE[l.ult.quem[i].m]:'',fora=i=>l.estado==='fim'&&l.venceu!==i;
+ const fala=l.estado==='intro'?l.arena:l.estado==='fim'?(mostraQuem(e,l.venceu)||{}).nome+' venceu!':l.estado==='mostra'?l.ult.txt.join(' '):meu?(l.meu?'Golpe escolhido. Esperando…':'Turno '+l.turno+': escolha!'):'Turno '+l.turno;
+ return[`<div class="hud">${q(l.a)}<span class="vs">VS</span>${q(l.b)}</div>`,`<div class="cena" data-l="${l.id}">${lugar(l.arena)}<div class="alv"></div><div class="lutad e ${fora(l.a)?'caiu':''}" data-i="${l.a}"><div class="fig">${fig(e.lut[l.a],pose(l.a),l.chi[l.a]>=100?'aura':'')}</div></div><div class="lutad d ${fora(l.b)?'caiu':''}" data-i="${l.b}"><div class="fig">${fig(e.lut[l.b],pose(l.b),l.chi[l.b]>=100?'aura':'')}</div></div><div class="fala">${esc(fala)}</div>${l.estado==='escolhe'?'<div class="rel"></div>':''}</div>`,meu&&l.estado!=='fim'?`<div class="golpes">${GO.map(([k,t,d])=>{const c={especial:e.custo,supremo:100}[k]||0,x=l.estado!=='escolhe'||l.chi[e.eu.id]<c||(l.meu&&l.meu!==k);return`<button ${A({tipo:'golpe',v:k})} class="${l.meu===k?'sim':''} ${k==='supremo'?'sup':''}" ${x?'disabled':''}><b>${t}</b><small>${k==='especial'?d+', '+c:d}</small></button>`}).join('')}</div>`:'']}
+const AR={'Telhado do Templo':['#ffd9a0,#ff9d6e',`<path d="M0 150 60 96h110l60 54zM30 96h170l-24-26H54z" fill="#5a3f7a"/><path d="M430 170l70-70h130l70 70zM470 100h190l-28-30H498z" fill="#6d4f92"/>`,'#7a5a4a'],'Praia ao Pôr do Sol':['#7a6bff,#ffb27a 70%,#ffe0a0',`<circle cx="400" cy="140" r="58" fill="#ffe9a0"/><path d="M0 158q100-14 200 0t200 0 200 0 200 0v42H0z" fill="#3f7fe0"/>`,'#f0d08a'],'Estação Abandonada':['#8fa6c9,#d7e2f2',`<path d="M0 60h800v14H0z" fill="#46567a"/><path d="M80 74v126M260 74v126M540 74v126M720 74v126" stroke="#46567a" stroke-width="12"/><rect x="330" y="98" width="140" height="60" fill="#ffe14d" stroke="#0d1030" stroke-width="5"/>`,'#7d879e'],'Floresta de Bambu':['#c9f5cf,#8fdca0',Array.from({length:19},(_,i)=>`<path d="M${i*44+10} 0v200" stroke="${i%2?'#3f9a5c':'#62b877'}" stroke-width="${9+i%3*4}"/><path d="M${i*44+3} ${40+i*37%90}h16" stroke="#2b7343" stroke-width="4"/>`).join(''),'#6fae68'],'Topo do Vulcão':['#4a3a7a,#ff9d4d',`<path d="M0 200 160 70l60 60 90-110 110 130 120-80 260 130z" fill="#3a2b52"/><path d="M310 20l-20 60 24 10-10 40" stroke="#ffd14d" stroke-width="9" fill="none"/>`,'#5a4060'],'Rua dos Letreiros':['#23235a,#5a3fae',Array.from({length:9},(_,i)=>`<rect x="${i*92}" y="${20+i*53%60}" width="80" height="190" fill="#17173f"/><rect x="${i*92+12}" y="${50+i*53%60}" width="${20+i%3*14}" height="44" rx="4" fill="${['#ffe14d','#5be3ff','#f7a3de','#53e08f'][i%4]}"/>`).join(''),'#34346b'],'Dojo Vazio':['#ffeccb,#f4d09a',Array.from({length:6},(_,i)=>`<rect x="${i*138+10}" y="24" width="120" height="136" fill="#fffaf0" stroke="#a8743f" stroke-width="7"/><path d="M${i*138+70} 24v136M${i*138+10} 92h120" stroke="#a8743f" stroke-width="4"/>`).join(''),'#c08a50'],'Ponte de Corda':['#a9dcff,#eef8ff',`<path d="M0 200 120 60l100 140zM560 200 690 40l110 160z" fill="#7f93b8"/><path d="M0 120q400 70 800 0M0 158q400 60 800 0" stroke="#8a5a30" stroke-width="7" fill="none"/>`,'#9a7048']};
+const lugar=n=>{const[c,s,ch]=AR[n]||AR['Dojo Vazio'];return`<svg class="lug" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice" style="background:linear-gradient(${c})" aria-hidden="true">${s}<path d="M0 190h800v70H0z" fill="${ch}"/><path d="M0 194h800" stroke="#0d1030" stroke-width="5"/></svg>`};
+const visto={};
+function anima(e,l){const c=document.querySelector(`[data-l="${l.id}"]`);if(!c)return;const g=i=>c.querySelector(`[data-i="${i}"]`),W=c.clientWidth;const som=(t,x,y)=>{const s=document.createElement('div');s.className='som';s.textContent=t;s.style.left=x;s.style.top=y;c.append(s);mexe(s,[{transform:'translate(-50%,-50%) scale(.2) rotate(-14deg)'},{transform:'translate(-50%,-50%) scale(1.15) rotate(-7deg)',offset:.3},{transform:'translate(-50%,-50%) scale(1) rotate(-7deg)',opacity:1,offset:.8},{transform:'translate(-50%,-50%) scale(1.1) rotate(-7deg)',opacity:0}],1100);setTimeout(()=>s.remove(),1080)};
+ const ordem=[l.a,l.b].sort((x,y)=>(l.ult.quem[x].m==='supremo')-(l.ult.quem[y].m==='supremo'));let t=150;
+ for(const i of ordem){const u=l.ult.quem[i],o=i===l.a?l.b:l.a,s=i===l.a?1:-1,cor=EL[e.lut[i].elem][1],ele=()=>g(o);
+  if(u.m==='supremo'){setTimeout(()=>{if(!c.isConnected)return;const k=document.createElement('div');k.className='corte';k.style.setProperty('--k',cor);k.innerHTML=fig(e.lut[i],'ataque')+`<b>${esc(u.nome)}!</b>`;c.append(k);mexe(k,[{clipPath:'polygon(0 45%,100% 55%,100% 55%,0 45%)'},{clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)'}],240);mexe(k.querySelector('svg'),[{transform:'translateX(-60%)'},{transform:'translateX(0)'}],500);toca(196,262,330,392,523);setTimeout(()=>k.remove(),1350)},t);t+=1350}
+  if(u.dano||u.marca.includes('desviou')){const forte=u.m!=='golpe'&&u.m!=='defesa';setTimeout(()=>{if(!c.isConnected)return;mexe(g(i),[{transform:'none'},{transform:`translateX(${s*W*.3}px)`,offset:.35},{transform:`translateX(${s*W*.3}px)`,offset:.5},{transform:'none'}],620,{easing:'ease-out'});setTimeout(()=>{if(!c.isConnected)return;if(u.marca.includes('desviou')){mexe(ele(),[{transform:'none'},{transform:`translateX(${s*46}px) skewX(${s*-14}deg)`,opacity:.3},{transform:'none'}],500);som('VUPT!',i===l.a?'70%':'30%','30%');return}
+    const n=document.createElement('div');n.className='num';n.textContent=u.dano;n.style.left=i===l.a?'74%':'18%';n.style.top='24%';c.append(n);mexe(n,[{transform:'scale(.3)'},{transform:'scale(1.25)',offset:.25},{transform:'translateY(-10px)',opacity:1,offset:.7},{transform:'translateY(-40px)',opacity:0}],1250);setTimeout(()=>n.remove(),1230);treme(ele(),forte?16:9);if(forte)treme(c,u.m==='supremo'?14:6);som(u.m==='supremo'?'KABUUUM!':u.marca.includes('critico')?'CRAAAC!':u.m==='defesa'?'CLANG!':['POW!','TUM!','PAF!'][l.turno%3],i===l.a?'66%':'36%','44%');const r=ele().getBoundingClientRect();if(!parado)for(let q=0;q<(u.m==='supremo'?44:forte?22:9);q++){const a=Math.random()*6.28,v=120+Math.random()*(forte?460:240);papeis.push({x:r.left+r.width/2,y:r.top+r.height*.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,g:0,r:4,t:5+Math.random()*8,c:q%3?cor:'#fff',d:.7+Math.random()*.5,i:0})}if(!voando&&papeis.length){voando=true;ante=performance.now();requestAnimationFrame(voa)}toca(...(forte?[130,98]:[196]))},230)},t);t+=750}}}
+return{ritmo:450,abre:`<div class="capa"><div><h1>Torneio de Anime</h1><p>Seu lutador, seus golpes, seu supremo com nome gritado. Todas as lutas da rodada acontecem ao mesmo tempo.</p></div><div class="duo">${fig({visual:[3,5,2,3],elem:'raio'},'ataque')}${fig({visual:[4,6,1,7],elem:'vento'},'carregar')}</div></div>`,
+desenha(e){const f=e.fase;if(f==='criar')return[['cr',criar(e)],['gt',`<div class="gente">${e.gente.map(p=>`<span class="pes" style="opacity:${p.feito?1:.55}">${av(p)}${esc(p.nome)}</span>`).join('')}</div>`]];
+ if(f==='luta'){const eu=e.eu&&e.eu.id,ls=[...e.lutas].sort((a,b)=>(b.a===eu||b.b===eu)-(a.a===eu||a.b===eu)),meu=ls.some(l=>l.a===eu||l.b===eu);const L=[['ti',`<h2>${esc(e.titulo)}</h2>`]];for(const l of ls){const m=l.a===eu||l.b===eu,[h,c,g]=ringue(e,l);L.push(['h'+l.id,h,'ringue '+(m||!meu?'meu':'')],['c'+l.id,c,'ringue '+(m||!meu?'meu':'')]);if(g)L.push(['g'+l.id,g,'ringue meu'])}return L}
+ const tab=`<div class="bloco"><h2>Classificação</h2><table class="tab"><tr><th>Lutador</th><th class="n">Vitórias</th><th class="n">Derrotas</th></tr>${e.tabela.map(([i,v,d])=>{const p=mostraQuem(e,i);return p?`<tr class="${e.eu&&i===e.eu.id?'eu':''}"><td>${av(p)}${esc(p.nome)}</td><td class="n">${v}</td><td class="n">${d}</td></tr>`:''}).join('')}</table>${e.chave.length?`<div class="chv" style="margin-top:12px">${e.chave.map(([t,g,p])=>`<span>${esc((mostraQuem(e,g)||{}).nome)} passou por ${esc((mostraQuem(e,p)||{}).nome)}</span>`).join('')}</div>`:''}</div>`;
+ return[['po',`<h2>${e.eu&&e.ofertas.length?'Aprenda um poder':'A seguir: '+esc(e.prox)}</h2>${e.ofertas.length?`<div class="cartas" style="margin-top:12px">${e.ofertas.map(([k,t,d])=>`<button ${A({tipo:'poder',v:k})}><b>${t}</b><span>${d}</span></button>`).join('')}</div>`:'<p>Esperando os outros escolherem…</p>'}`],['ta',tab]]},
+efeito(e,a,mudou,novos){if(e.fase==='luta'){for(const l of e.lutas){const k=l.id+':'+l.turno+l.estado;if(visto[l.id]===k)continue;visto[l.id]=k;if(l.estado==='mostra')anima(e,l);else if(l.estado==='intro'){const c=document.querySelector(`[data-l="${l.id}"]`);if(c){mexe(c.querySelector('.lutad.e'),[{transform:'translateX(-120%)'},{transform:'none'}],700);mexe(c.querySelector('.lutad.d'),[{transform:'translateX(120%)'},{transform:'none'}],700);toca(262,392)}}else if(l.estado==='fim'&&e.eu&&l.venceu===e.eu.id){canhoes(2);toca(523,659,784)}}}else if(mudou&&a&&a.fase!==e.fase){sobe(document.querySelectorAll('.cartas button,.tab tr'),60);toca(440,660)}},
+tique(e,r){if(e.fase!=='luta')return;const dt=e.pausado?0:(performance.now()-chega)/1000;for(const l of e.lutas){const b=document.querySelector(`[data-l="${l.id}"] .rel`);if(b)b.style.transform=`scaleX(${Math.max(0,Math.min(1,(l.resta-dt)/l.dura))})`}},
+extra(e){const p=e.podio[0],f=e.lut[p.id];return f?`<div style="width:min(300px,70vw);margin:0 auto">${fig(f,'carregar')}</div>`:''}}§§§)
+
+'''
+
+JOGOS["tecnico"] = r'''# Clubes da temporada 2026/27 na Europa e do Brasileirão 2027. Nome | força | cor. As notas são opinião de quem fez o jogo.
+TEXTO_CLUBES = """Brasil: Flamengo|82|#2b2b35, Palmeiras|81|#1f9d5c, Cruzeiro|78|#2f6bff, Fluminense|77|#17806d, Bahia|77|#4db8ff, Athletico-PR|76|#3a3a48, Atlético-MG|76|#23232b, Corinthians|76|#f1f2f6, Santos|75|#e9ecf2, São Paulo|75|#d8dbe6, Grêmio|75|#5bb8f0, Vasco|75|#2a2a33, Mirassol|74|#ffd23f, Bragantino|74|#dfe3ee, Coritiba|72|#2fae6e, Vitória|72|#33333d, Fortaleza|72|#3f63d8, Novorizontino|70|#ffcf3a, Juventude|70|#27a565, Vila Nova|69|#c9cedd
+Inglaterra: Arsenal|89|#f3e3c0, Manchester City|88|#8fd0ff, Liverpool|87|#2ec4a5, Chelsea|85|#2f55e0, Manchester United|84|#33333d, Newcastle|83|#2b2b33, Aston Villa|83|#8a4f7d, Tottenham|82|#eef0f8, Brighton|80|#3f86ff, Bournemouth|79|#3a3a44, Crystal Palace|79|#3f63d8, Nottingham Forest|79|#e6e8f0, Everton|79|#2f5fe0, Brentford|78|#e9ebf2, Fulham|78|#f4f4f8, Sunderland|77|#dcdfe8, Leeds|76|#fff2b0, Ipswich|74|#3f6fe0, Coventry|74|#8fd3ff, Hull City|72|#ffb03b
+Espanha: Real Madrid|90|#f6f6fb, Barcelona|90|#3b4fb8, Atlético de Madrid|86|#e2e6f2, Villarreal|82|#ffe14d, Athletic Bilbao|82|#dfe2ea, Betis|81|#2fae6e, Real Sociedad|80|#4a8dff, Sevilla|78|#f0f0f4, Celta|78|#9fd8ff, Valencia|77|#ffb03b, Espanyol|77|#4f8fff, Rayo Vallecano|77|#f0f2f7, Osasuna|76|#34406b, Getafe|75|#3f6bff, Alavés|75|#4f78e0, Elche|74|#46b878, Levante|74|#4a5fb8, Deportivo La Coruña|74|#5b9dff, Racing Santander|73|#3cae74, Málaga|72|#7fc0ff
+Itália: Inter|86|#2f55d8, Napoli|85|#58b8ff, Juventus|84|#f0f0f3, Milan|84|#33333c, Roma|83|#ffb84d, Atalanta|82|#3f63c8, Como|80|#4d86ff, Lazio|80|#a9dcff, Bologna|80|#35457a, Fiorentina|79|#8a5fd8, Torino|76|#8a5a44, Udinese|76|#e8e8ee, Genoa|75|#34406b, Sassuolo|75|#3cb878, Parma|74|#ffe36b, Cagliari|74|#3f4f8a, Lecce|73|#ffd23f, Venezia|73|#ff9d42, Monza|72|#e6e8f0, Frosinone|71|#ffe14d
+Alemanha: Bayern de Munique|90|#eef0f8, Borussia Dortmund|84|#ffe500, Bayer Leverkusen|83|#33333c, RB Leipzig|82|#e8ecf6, Stuttgart|81|#f2f2f6, Eintracht Frankfurt|81|#2f2f38, Freiburg|79|#3a3a44, Hoffenheim|78|#4a7fff, Mainz|77|#e3e6ef, Borussia Mönchengladbach|77|#46b878, Werder Bremen|76|#2fae6e, Union Berlin|76|#ffe36b, Hamburgo|76|#3f63d8, Augsburg|75|#3cae74, Colônia|75|#eceef4, Schalke 04|75|#3f63e0, Elversberg|71|#4d4d58, Paderborn|71|#3f7fff
+França: Paris Saint-Germain|91|#2b3a78, Marseille|82|#8fd6ff, Monaco|81|#f0f0f5, Lyon|80|#e8ecfa, Lille|80|#3b466f, Lens|80|#ffd23f, Strasbourg|79|#5fa8ff, Rennes|79|#33333c, Nice|78|#3a3a44, Paris FC|76|#3f5fb8, Toulouse|76|#a28bff, Brest|75|#f1f2f7, Lorient|73|#ff9d42, Auxerre|73|#f4f6ff, Angers|72|#2f2f38, Le Havre|72|#6fb8ff, Troyes|71|#4d86ff, Le Mans|70|#ffcf5a
+Portugal: Sporting|83|#27a565, Benfica|83|#f0e6d2, Porto|83|#3f7fff, Braga|79|#e6e8f0, Vitória de Guimarães|76|#f4f4f8, Famalicão|75|#5fa8ff, Gil Vicente|74|#4a6fe0, Estoril|73|#ffe14d, Moreirense|73|#46b878, Santa Clara|73|#e4e6ee, Rio Ave|72|#3cae74, Casa Pia|72|#33333c, Arouca|72|#ffe36b, Alverca|72|#4a5fb8, Nacional|72|#3a3a44, Marítimo|71|#46b878, Estrela da Amadora|71|#5fc78a, Académico de Viseu|69|#2f2f38"""
+CLUBES = {}   # nome -> [liga, força, cor]
+LIGAS = {}    # liga -> clubes
+for _l in TEXTO_CLUBES.splitlines():
+    _liga, _resto = _l.split(": ", 1)
+    LIGAS[_liga] = []
+    for _c in _resto.split(", "):
+        _n, _f, _cor = _c.split("|")
+        CLUBES[_n] = [_liga, int(_f), _cor]
+        LIGAS[_liga].append(_n)
+_DA = {"Inter", "Juventus", "Roma", "Atalanta", "Lazio", "Fiorentina", "Udinese", "Real Sociedad", "Argentina", "França", "Espanha", "Inglaterra", "Alemanha", "Itália", "Holanda", "Colômbia", "Bélgica", "Croácia", "Noruega", "Suíça", "Coreia do Sul", "Turquia"}
+
+
+def de(n):
+    return ("dos " if n == "Estados Unidos" else "de " if n in ("Portugal", "Marrocos") else "da " if n in _DA else "do ") + n
+
+
+# Técnico Maluco: cada um comanda um clube, as partidas correm ao mesmo tempo e os imprevistos pedem decisão em segundos.
+MINIMO, MAXIMO = 2, 8
+OPCOES = {"rodadas": ("Rodadas antes da final", [(2, "2, bem rápido"), (3, "3"), (5, "5"), (7, "7, temporada longa")], 3),
+          "tempo": ("Tempo para cada decisão", [(10, "10 segundos, desespero"), (15, "15 segundos"), (25, "25 segundos")], 15)}
+RESPOSTAS = ("clube", "semana")
+MEDIDAS = ("atk", "mei", "def", "mor")
+# efeito: atk, mei, def, mor (moral); gol = chance de gol na hora para o time; sofre = chance de gol do rival; menos = perde um jogador
+IMPREVISTOS = [
+    ("Um cachorro invadiu o campo e está com a bola!", [("Deixar ele jogar", [(.5, {"mor": 9, "gol": .3}, "O cachorro tabelou com seu atacante e a torcida enlouqueceu!"), (.5, {"mei": -5}, "O cachorro só toca para trás. Seu meio-campo se perdeu.")]),
+        ("Chamar pelo nome", [(.6, {"mor": 7}, "Ele veio abanando o rabo. Virou mascote do time!"), (.4, {"mor": -4}, "Ele não se chama Rex. Que vergonha.")]), ("Aproveitar a confusão", [(.4, {"gol": .75}, "Cobrança rápida enquanto o rival fazia carinho no cachorro!"), (.6, {"def": -6}, "Seu zagueiro também parou para fazer carinho.")])]),
+    ("Seu goleiro quer bater todas as faltas.", [("Pode ir, craque", [(.35, {"gol": .8}, "Ele foi lá e bateu na gaveta!"), (.65, {"sofre": .5}, "Bateu na barreira e o gol ficou vazio!")]), ("Nem pensar", [(.7, {"def": 3}, "Ele fez bico, mas ficou no gol."), (.3, {"mor": -6}, "Ele cruzou os braços embaixo da trave.")]),
+        ("Só se for pênalti", [(1, {"mor": 4}, "Ele topou. Agora torce por um pênalti.")])]),
+    ("Dois jogadores brigam para ver quem é o capitão.", [("Par ou ímpar", [(.7, {"mor": 6}, "Resolvido em três segundos. O time riu e se soltou."), (.3, {"mor": -5}, "Um deles jura que o outro roubou no par ou ímpar.")]), ("Os dois são", [(.5, {"mor": 5, "atk": 3}, "Dois líderes, o dobro de gritaria."), (.5, {"def": -5}, "Cada um manda para um lado.")]),
+        ("Eu sou o capitão", [(.5, {"mei": 6}, "Você gritou tanto que o time obedeceu."), (.5, {"mor": -6}, "O juiz lembrou que você está de sapato social.")])]),
+    ("O rival colocou um tal de Pelezinho da Vila em campo.", [("Marcação dupla", [(.65, {"def": 6, "atk": -3}, "Ele não viu a cor da bola."), (.35, {"def": -4}, "Ele passou no meio dos dois. Com caneta.")]), ("Ignorar", [(.5, {"atk": 4}, "Era só o nome mesmo."), (.5, {"sofre": .55}, "Não era só o nome.")]),
+        ("Pedir autógrafo", [(.6, {"mor": 7}, "Ele se distraiu assinando. Seu time adorou."), (.4, {"mor": -4}, "Ele assinou e driblou você junto.")])]),
+    ("Seu atacante perdeu a lente de contato.", [("Todo mundo procura", [(.5, {"mor": 6}, "Acharam! O time saiu mais unido."), (.5, {"sofre": .4}, "Dez jogadores ajoelhados e o rival no contra-ataque!")]), ("Joga assim mesmo", [(.45, {"gol": .6}, "Ele chutou no vulto certo!"), (.55, {"atk": -6}, "Ele abraçou o bandeirinha achando que era gol.")]),
+        ("Emprestar seus óculos", [(.6, {"atk": 6}, "Agora ele enxerga até o futuro."), (.4, {"atk": -4}, "O grau é outro. Muito outro.")])]),
+    ("Choveu granizo do tamanho de limão.", [("Continua o jogo!", [(.5, {"mor": 7, "def": 3}, "Seu time virou um exército."), (.5, {"mei": -6}, "Seu meia usou a bola de capacete.")]), ("Jogar bola alta", [(.5, {"gol": .55}, "Ninguém olhou para cima. Gol de cabeça!"), (.5, {"atk": -4}, "Ninguém olhou para cima, nem os seus.")]),
+        ("Pedir limonada", [(1, {"mor": 5}, "O banco inteiro caiu na risada.")])]),
+    ("O juiz é seu vizinho, aquele do som alto.", [("Cumprimentar", [(.5, {"gol": .5}, "Pênalti! O vizinho lembrou do bolo que você levou."), (.5, {"menos": 1}, "Ele lembrou da reclamação no condomínio. Expulsou um!")]), ("Fingir que não conhece", [(1, {"def": 3}, "Clima estranho, jogo limpo.")]),
+        ("Elogiar o som", [(.6, {"mor": 5, "mei": 3}, "Ele sorriu. Tudo na paz."), (.4, {"mor": -4}, "Ele percebeu a ironia.")])]),
+    ("Expulsaram seu volante por reclamar em rima.", [("Recuar tudo", [(1, {"menos": 1, "def": 8, "atk": -5}, "Retranca poética montada.")]), ("Reclamar em rima também", [(.35, {"mor": 12}, "O juiz riu e voltou atrás!"), (.65, {"menos": 1, "mor": -5}, "Agora são duas rimas e um a menos.")]),
+        ("Atacar com dez", [(.45, {"menos": 1, "gol": .7}, "Dez guerreiros e um golaço!"), (.55, {"menos": 1, "sofre": .5}, "Sobrou espaço demais lá atrás.")])]),
+    ("A torcida pede a entrada do roupeiro.", [("Coloca o roupeiro!", [(.4, {"mor": 14, "gol": .5}, "O roupeiro entrou e deu uma assistência!"), (.6, {"mei": -5, "mor": 5}, "Ele dobrou a camisa do rival em campo. Bonito, mas inútil.")]), ("Explicar a regra", [(.5, {"mor": -3}, "Vaias educadas."), (.5, {"def": 3}, "A torcida entendeu e cantou mais alto.")]),
+        ("Coloca você mesmo", [(.3, {"gol": .9, "mor": 10}, "Você ainda leva jeito! De bico!"), (.7, {"mor": -6}, "Você cansou antes de cruzar a linha.")])]),
+    ("Seu zagueiro está assistindo a uma série no banco.", [("Tomar o celular", [(.7, {"def": 5}, "Ele entrou com raiva e não passa nada."), (.3, {"mor": -6}, "Faltavam dois minutos para o final do episódio.")]), ("Contar o final", [(.5, {"def": 8, "mor": -2}, "Ele descontou tudo nas divididas."), (.5, {"mor": -8}, "O time todo estava acompanhando.")]),
+        ("Assistir junto", [(.5, {"mor": 7}, "Virou programa de grupo."), (.5, {"sofre": .45}, "Que série boa! Que gol foi esse?")])]),
+    ("O gandula é filho do presidente do rival.", [("Treinar três bolas", [(.6, {"mei": 6}, "Reposição rápida, sem depender dele."), (.4, {"mei": -3}, "As três bolas sumiram.")]), ("Dar um pirulito", [(.6, {"gol": .45}, "Ele devolveu rapidinho e pegou o rival dormindo!"), (.4, {"mor": 2}, "Ele pegou o pirulito e sentou na bola.")]), ("Buscar você mesmo", [(1, {"mor": 4, "mei": 2}, "Você correu mais que seu lateral.")])]),
+    ("Faltou luz no estádio.", [("Gol no escuro!", [(.4, {"gol": .85}, "Ninguém viu, mas a bola estava lá!"), (.6, {"def": -5}, "Era o seu próprio gol. Sorte que foi para fora.")]), ("Todo mundo acende o celular", [(.8, {"mor": 8}, "Que clima lindo! Seu time cresceu."), (.2, {"mor": -2}, "Acabou a bateria de todos.")]), ("Reunir o time", [(1, {"mei": 5}, "Cinco minutos de conversa valem ouro.")])]),
+    ("Seu craque quer imitar uma comemoração antes do gol.", [("Ensaia aí", [(.5, {"atk": 8}, "Ficou tão boa que ele precisa fazer o gol."), (.5, {"atk": -4}, "Torceu o pé no ensaio.")]), ("Só depois do gol", [(.6, {"gol": .5}, "Motivado, ele foi lá e fez!"), (.4, {"mor": -4}, "Perdeu a graça.")]), ("O time todo ensaia", [(.4, {"mor": 14}, "Coreografia perfeita. O rival aplaudiu."), (.6, {"sofre": .4}, "Estavam no meio da dança quando veio o contra-ataque.")])]),
+    ("O massagista jura que viu o futuro.", [("Ouvir a previsão", [(.5, {"gol": .65}, "“Cruza na segunda trave.” E não é que deu certo?"), (.5, {"def": -4}, "“Vai chover.” Está sol.")]), ("Pedir os números da loteria", [(.9, {"mor": 4}, "Ele deu seis números. Todo mundo anotou."), (.1, {"mor": 20}, "O time inteiro ficou rico na hora!")]), ("Mandar ele massagear", [(1, {"mei": 4}, "As pernas agradecem.")])]),
+    ("Um drone sobrevoa seu banco. É espionagem!", [("Táticas falsas na lousa", [(.65, {"atk": 8}, "O rival acreditou no esquema 1-1-8!"), (.35, {"mei": -4}, "Seu time também acreditou.")]), ("Derrubar com a bola", [(.4, {"mor": 12, "atk": 4}, "Que pontaria! A torcida gritou seu nome."), (.6, {"mor": 1}, "Errou por muito, mas foi bonito.")]), ("Acenar", [(1, {"mor": 3}, "Você virou figurinha no grupo do rival.")])]),
+    ("Seu lateral está com fome.", [("Dar uma coxinha", [(.6, {"mei": 7}, "Coxinha com catupiry é doping natural."), (.4, {"def": -5}, "Agora ele está com sono.")]), ("Prometer churrasco", [(.7, {"atk": 6}, "Ele corre como quem sente o cheiro da picanha."), (.3, {"mor": 3}, "Ele quer por escrito.")]), ("Come depois", [(.5, {"def": -4}, "Ele mordeu a bandeirinha."), (.5, {"def": 5}, "A fome virou garra.")])]),
+    ("O narrador da TV errou o nome do seu time.", [("Mostrar o escudo na câmera", [(.7, {"mor": 7}, "O estádio inteiro gritou o nome certo."), (.3, {"mor": -3}, "Você mostrou o escudo do rival.")]), ("Adotar o nome novo", [(.5, {"mor": 9}, "Ficou melhor que o original."), (.5, {"mei": -3}, "Seu capitão não sabe mais para quem joga.")]), ("Deixar para lá", [(1, {"def": 2}, "Foco no jogo.")])]),
+    ("Pênalti para você! Quem bate?", [("O artilheiro", [(1, {"gol": .76}, "Bateu firme!")]), ("O zagueirão, de bico", [(1, {"gol": .7, "mor": 2}, "O estádio tremeu com o chute!")]), ("Cavadinha do garoto", [(1, {"gol": .56, "mor": 8}, "Que coragem desse menino!")])]),
+    ("Pênalti contra! O que você grita para o goleiro?", [("Vai no canto dele!", [(1, {"sofre": .62}, "Ele se jogou com tudo.")]), ("Fica no meio!", [(1, {"sofre": .66}, "Ele nem piscou.")]), ("Dança para ele!", [(1, {"sofre": .58, "mor": 2}, "O goleiro sambou em cima da linha.")])]),
+    ("Seu atacante caiu e diz que não levanta mais.", [("Falar da namorada na torcida", [(.7, {"atk": 7}, "Levantou em meio segundo."), (.3, {"mor": -4}, "Ela está torcendo para o rival.")]), ("Trocar pelo garoto da base", [(.5, {"gol": .5, "mor": 5}, "Estrela nova! Primeiro toque na bola e…"), (.5, {"atk": -5}, "O garoto entrou com a camisa do lado avesso.")]), ("Esperar", [(.6, {"mei": 2}, "Era cãibra. Passou."), (.4, {"sofre": .35}, "O jogo não parou!")])]),
+    ("Apareceu uma vaca atrás do gol.", [("Mudar o lado do ataque", [(.6, {"atk": 5}, "A vaca só atrapalha o rival agora."), (.4, {"mei": -3}, "Ela mudou de lado também.")]), ("Leite para todos", [(.7, {"def": 6}, "Ossos fortes, defesa forte."), (.3, {"mei": -5}, "Metade do time tem intolerância.")]), ("Escalar a vaca", [(.3, {"def": 12, "mor": 6}, "Ninguém passa por ela."), (.7, {"mor": 3}, "Ela preferiu a grama da grande área.")])]),
+    ("O patrocinador quer que o time jogue de gravata.", [("Aceitar", [(.5, {"mor": 8}, "Elegância é tudo. Que time bonito!"), (.5, {"mei": -5}, "Seu meia tropeçou na gravata do outro.")]), ("Só o goleiro", [(.6, {"def": 6}, "O goleiro nunca se sentiu tão importante."), (.4, {"sofre": .3}, "Ele foi arrumar o nó na hora errada.")]), ("Recusar", [(1, {"mor": 3}, "O time gostou da atitude.")])]),
+]
+TATICAS = [("Retranca total", [(1, {"def": 10, "atk": -6}, "Ônibus estacionado na frente do gol.")]), ("Tocar a bola", [(1, {"mei": 7}, "Paciência e posse de bola.")]), ("Todo mundo no ataque", [(1, {"atk": 11, "def": -8}, "Até o goleiro passou do meio-campo.")])]
+SEMANA = {"rachao": ("Rachão alegre", "Moral lá em cima", {"mor": 7}), "finaliza": ("Treino de chute", "Ataque mais forte", {"atk": 4}), "muro": ("Treino do muro", "Defesa mais forte", {"def": 4}), "roda": ("Roda de bobinho", "Meio-campo mais forte", {"mei": 4}),
+          "churras": ("Churrasco da firma", "Muita moral, mas cansa o meio", {"mor": 12, "mei": -2}), "video": ("Estudar o rival em vídeo", "Um pouco de tudo", {"atk": 2, "mei": 2, "def": 2}), "reforco": ("Contratar o artilheiro da várzea", "Aposta: pode dar muito certo", {"atk": (-2, 9)}),
+          "gringo": ("Trazer um zagueiro gringo", "Aposta na defesa", {"def": (-2, 9)}), "yoga": ("Ioga na praia", "Equilíbrio e paz", {"mei": 3, "mor": 4}), "palestra": ("Palestra motivacional", "Pode empolgar ou dar sono", {"mor": (-4, 16)}), "noturno": ("Treino às cinco da manhã", "Todo mundo melhora, ninguém gosta", {"atk": 3, "mei": 3, "def": 3, "mor": -6}),
+          "mascote": ("Mascote novo", "A torcida abraça", {"mor": 8, "def": 1})}
+CHANCE_A = ["{t} chega com perigo, mas a zaga corta.", "Chutaço {dt}! A bola passa raspando.", "{t} troca passes no campo do rival.", "Escanteio para {t}. A bola atravessa a área inteira.", "Na trave! {t} quase marca.", "Defesaça! {t} já ia comemorar."]
+GOL = ["GOOOL {dt}! De fora da área, sem chance.", "GOOOL {dt}! De cabeça, no cantinho.", "GOOOL {dt}! Tabela linda e bola na rede.", "GOOOL {dt}! No rebote, de bico, do jeito que deu.", "GOOOL {dt}! Contra-ataque mortal."]
+
+
+def novo(j):
+    j.update(clube=None, f={k: 75 for k in MEDIDAS}, cartas=[], pontos=0, v=0, e=0, d=0, gp=0, gc=0, usados=[], decisoes=0)
+
+
+def comeca():
+    if len(jogadores) % 2:
+        novo_jogador("Professor Prancheta", True)
+    jogo.update(rodada=0, etapa="liga", partidas=[], titulo="", prox=1, historico=[])
+    fase("clube", 35)
+
+
+def tabela():
+    return sorted(todos(), key=lambda j: (-j["pontos"], -(j["gp"] - j["gc"]), -j["gp"], j["cor"]))
+
+
+def nova_partida(a, b):
+    p = {"id": jogo["prox"], "a": a["id"], "b": b["id"], "min": 0.0, "g": {a["id"]: 0, b["id"]: 0}, "log": [], "estado": "jogo", "ate": 0, "dura": 0, "ev": {}, "resp": {}, "res": {}, "ext": {}, "menos": {a["id"]: 0, b["id"]: 0},
+         "marcos": sorted(random.sample(range(8, 40), 2)) + [45] + sorted(random.sample(range(52, 86), 2)), "pensa": {}, "lado": 0, "ult": 0, "gols": []}
+    for j in (a, b):
+        p["ext"][j["id"]] = {k: 0 for k in MEDIDAS}
+    jogo["prox"] += 1
+    return p
+
+
+def monta():
+    if jogo["etapa"] == "liga":
+        n, r = len(jogadores), jogo["rodada"]
+        v = sorted(todos(), key=lambda j: j["cor"])
+        gira = r % (n - 1)
+        giro = [v[0]] + v[1 + gira:] + v[1:1 + gira]
+        pares = [(giro[k], giro[n - 1 - k]) for k in range(n // 2)]
+        jogo["titulo"] = f"Rodada {r + 1} de {jogo['opcoes']['rodadas']}"
+    else:
+        pares = [tuple(tabela()[:2])]
+        jogo["titulo"] = "A final"
+    jogo["partidas"] = [nova_partida(a, b) for a, b in pares]
+    fase("jogo", 900)
+
+
+def forca(p, i, k):
+    j = quem(i)
+    base = j["f"][k] + p["ext"][i][k] - p["menos"][i] * 7
+    return base + (j["f"]["mor"] + p["ext"][i]["mor"] - 75) * .28
+
+
+def diz(p, texto, lado=0):
+    p["log"] = [[int(p["min"]), texto, lado]] + p["log"][:7]
+
+
+def nome(i):
+    j = quem(i)
+    return j["clube"] or j["nome"]
+
+
+def do_time(i):
+    return de(quem(i)["clube"]) if quem(i)["clube"] else "de " + quem(i)["nome"]
+
+
+def gol(p, i, texto=None):
+    p["g"][i] += 1
+    lado = 1 if i == p["a"] else -1
+    p["gols"].append([int(p["min"]), i])
+    p["lado"], p["ult"] = lado, p["ult"] + 1
+    diz(p, texto or random.choice(GOL).format(dt=do_time(i)), lado)
+    jogo["n"] += 1
+
+
+def tique():
+    if jogo["fase"] != "jogo":
+        return
+    for p in jogo["partidas"]:
+        if p["estado"] == "jogo":
+            corre(p)
+        elif p["estado"] == "decide":
+            for i in (p["a"], p["b"]):
+                if quem(i)["robo"] and i not in p["resp"] and agora() >= p["pensa"][i]:
+                    p["resp"][i] = random.randrange(3)
+                    jogo["n"] += 1
+            if len(p["resp"]) == 2 and p["ate"] - agora() > .5:
+                p["ate"] = agora() + .5
+            if agora() >= p["ate"]:
+                aplica(p)
+        elif p["estado"] == "mostra" and agora() >= p["ate"]:
+            p["estado"] = "jogo"
+            jogo["n"] += 1
+    if all(p["estado"] == "fim" for p in jogo["partidas"]) and all(agora() >= p["ate"] for p in jogo["partidas"]):
+        jogo["ate"] = agora()
+
+
+def voltou(seg):
+    for p in jogo.get("partidas", []):
+        p["ate"] += seg
+        p["pensa"] = {k: v + seg for k, v in p["pensa"].items()}
+
+
+def corre(p):
+    antes = p["min"]
+    p["min"] += .19  # noventa minutos em cerca de 47 segundos, fora as decisões
+    if int(p["min"]) == int(antes):
+        return
+    m = int(p["min"])
+    for i, o in ((p["a"], p["b"]), (p["b"], p["a"])):
+        dif = forca(p, i, "atk") * .6 + forca(p, i, "mei") * .4 - forca(p, o, "def") * .65 - forca(p, o, "mei") * .35
+        c = .0135 * math.exp(dif / 13)
+        x = random.random()
+        if x < c:
+            gol(p, i)
+        elif x < c * 4.4:
+            p["lado"] = 1 if i == p["a"] else -1
+            diz(p, random.choice(CHANCE_A).format(t=nome(i), dt=do_time(i)), p["lado"])
+    if p["marcos"] and m >= p["marcos"][0]:
+        p["marcos"].pop(0)
+        abre_decisao(p, m)
+    elif m >= 90 and jogo["etapa"] != "liga" and p["g"][p["a"]] == p["g"][p["b"]] and m < 121:
+        if m == 90:
+            diz(p, "Empate! Vamos para a prorrogação.")
+            p["marcos"] = [100, 112]
+    elif m >= 90:
+        encerra(p)
+
+
+def abre_decisao(p, m):
+    for i in (p["a"], p["b"]):
+        j = quem(i)
+        if m == 45:
+            p["ev"][i] = ["Intervalo! Como o time volta para o segundo tempo?", -1]
+        else:
+            livres = [k for k in range(len(IMPREVISTOS)) if k not in j["usados"]] or list(range(len(IMPREVISTOS)))
+            k = random.choice(livres)
+            j["usados"] = (j["usados"] + [k])[-18:]
+            p["ev"][i] = [IMPREVISTOS[k][0], k]
+    t = jogo["opcoes"]["tempo"]
+    p.update(estado="decide", resp={}, res={}, ate=agora() + t, dura=t, pensa={i: agora() + random.uniform(1.5, min(6, t * .6)) for i in (p["a"], p["b"])})
+    jogo["n"] += 1
+
+
+def opcoes(k):
+    return TATICAS if k == -1 else IMPREVISTOS[k][1]
+
+
+def aplica(p):
+    gols = []
+    for i, o in ((p["a"], p["b"]), (p["b"], p["a"])):
+        k = p["ev"][i][1]
+        dormiu = i not in p["resp"]
+        r = p["resp"].get(i, random.randrange(3))
+        t, saidas = opcoes(k)[r]
+        _, ef, txt = random.choices(saidas, [s[0] for s in saidas])[0]
+        saldo = []
+        for q, v in ef.items():
+            if q in MEDIDAS:
+                p["ext"][i][q] += v
+                saldo.append([q, v])
+            elif q == "menos":
+                p["menos"][i] += 1
+                saldo.append([q, -1])
+            elif q == "gol":
+                if random.random() < v:
+                    gols.append((i, f"GOOOL {do_time(i)}! {txt}"))
+                    saldo.append(["gol", 1])
+                else:
+                    txt += " Mas a bola não entrou."
+            elif random.random() < v:
+                gols.append((o, f"GOOOL {do_time(o)}! Que castigo para {nome(i)}."))
+                saldo.append(["sofre", -1])
+            else:
+                txt += " Por sorte, não tomou o gol."
+        quem(i)["decisoes"] += not dormiu
+        p["res"][i] = [t, ("Você demorou e o auxiliar decidiu. " if dormiu else "") + txt, saldo, r]
+    for i, txt in gols:
+        gol(p, i, txt)
+    p.update(estado="mostra", ate=agora() + 5.5, dura=5.5)
+    jogo["n"] += 1
+
+
+def encerra(p):
+    a, b = p["a"], p["b"]
+    if p["g"][a] == p["g"][b] and jogo["etapa"] != "liga":
+        pa, pb = 0, 0
+        while pa == pb:
+            pa, pb = sum(random.random() < .76 for _ in range(5)), sum(random.random() < .76 for _ in range(5))
+        p["pen"] = {a: pa, b: pb}
+        diz(p, f"Nos pênaltis: {nome(a)} {pa} x {pb} {nome(b)}!")
+    else:
+        diz(p, f"Fim de jogo! {nome(a)} {p['g'][a]} x {p['g'][b]} {nome(b)}.")
+    p.update(estado="fim", ate=agora() + 6, dura=6)
+    if jogo["etapa"] == "liga":
+        for i, o in ((a, b), (b, a)):
+            j, x, y = quem(i), p["g"][i], p["g"][o]
+            j["gp"] += x
+            j["gc"] += y
+            j["v" if x > y else "d" if x < y else "e"] += 1
+            j["pontos"] += 3 if x > y else 0 if x < y else 1
+            j["f"]["mor"] = max(60, min(95, j["f"]["mor"] + (4 if x > y else -3 if x < y else 0)))
+    jogo["n"] += 1
+
+
+def avanca():
+    f = jogo["fase"]
+    if f == "clube":
+        for j in todos():
+            if not j["clube"]:
+                j["clube"] = random.choice(livres_clubes())
+        semana()
+    elif f == "semana":
+        for j in todos():
+            if j["cartas"]:
+                usa(j, j["cartas"][0])
+        monta()
+    elif f == "jogo":
+        for p in jogo["partidas"]:
+            while p["estado"] != "fim":  # pulou: joga o resto de uma vez
+                if p["estado"] == "decide":
+                    aplica(p)
+                p["estado"] = "jogo"
+                corre(p)
+        if jogo["etapa"] == "final":
+            p = jogo["partidas"][0]
+            g = p.get("pen") or p["g"]
+            c = max((p["a"], p["b"]), key=lambda i: g[i])
+            vice = p["b"] if c == p["a"] else p["a"]
+            resto = [j for j in tabela() if j["id"] not in (c, vice)]
+            podio([(quem(c), f"Campeão com {quem(c)['clube']}"), (quem(vice), f"Vice com {quem(vice)['clube']}")] + [(j, f"{j['clube']}, {j['pontos']} ponto{'s' if j['pontos'] != 1 else ''}") for j in resto])
+            return
+        jogo["rodada"] += 1
+        fase("tabela", 9)
+    else:
+        if jogo["rodada"] >= jogo["opcoes"]["rodadas"]:
+            jogo["etapa"] = "final"
+        semana()
+
+
+def semana():
+    for j in todos():
+        j["cartas"] = random.sample(list(SEMANA), 3)
+    fase("semana", 22)
+
+
+def usa(j, k):
+    for q, v in SEMANA[k][2].items():
+        j["f"][q] = max(55, min(99, j["f"][q] + (random.randint(*v) if isinstance(v, tuple) else v)))
+    j["cartas"] = []
+
+
+def livres_clubes():
+    usados = {j["clube"] for j in todos()}
+    return [c for c in CLUBES if c not in usados]
+
+
+def na_partida(j):
+    return jogo["fase"] not in ("jogo", "tabela")
+
+
+def acao(j, d):
+    f, t = jogo["fase"], d.get("tipo")
+    if f == "clube" and t == "clube":
+        if d.get("v") not in livres_clubes():
+            return "Esse clube já tem técnico. Escolha outro."
+        j["clube"], j["feito"] = d["v"], True
+    elif f == "semana" and t == "carta" and d.get("v") in j["cartas"]:
+        antes = dict(j["f"])
+        usa(j, d["v"])
+        j["feito"] = True
+        ganho = [f"{'+' if j['f'][k] > antes[k] else ''}{j['f'][k] - antes[k]} de {n}" for k, n in (("atk", "ataque"), ("mei", "meio"), ("def", "defesa"), ("mor", "moral")) if j["f"][k] != antes[k]]
+        return f"{SEMANA[d['v']][0]}: {', '.join(ganho) or 'não mudou nada'}."
+    elif f == "jogo" and t == "decide" and d.get("v") in (0, 1, 2):
+        p = next((p for p in jogo["partidas"] if j["id"] in (p["a"], p["b"])), None)
+        if p and p["estado"] == "decide" and j["id"] not in p["resp"]:
+            p["resp"][j["id"]] = d["v"]
+            jogo["n"] += 1
+    return ""
+
+
+def robo_age(j):
+    if jogo["fase"] == "clube":
+        j["clube"], j["feito"] = random.choice(livres_clubes()), True
+    elif jogo["fase"] == "semana" and j["cartas"]:
+        usa(j, random.choice(j["cartas"]))
+        j["feito"] = True
+
+
+def ve(j):
+    e = {"titulo": jogo["titulo"], "etapa": jogo["etapa"], "clubes": {x["id"]: [x["clube"], CLUBES[x["clube"]][2]] for x in todos() if x["clube"]}}
+    f = jogo["fase"]
+    if j:
+        e["meu"] = {"clube": j["clube"], "f": j["f"]}
+    if f == "clube":
+        e["lista"] = [[l, [[c, CLUBES[c][2], next((x["nome"] for x in todos() if x["clube"] == c), None)] for c in v]] for l, v in LIGAS.items()]
+    elif f == "semana":
+        e["cartas"] = [[k, SEMANA[k][0], SEMANA[k][1]] for k in j["cartas"]] if j else []
+        e["prox"] = "A final" if jogo["etapa"] == "final" else f"Rodada {jogo['rodada'] + 1}"
+        if jogo["etapa"] == "final":
+            e["finalistas"] = [x["id"] for x in tabela()[:2]]
+    elif f == "jogo":
+        ps = []
+        for p in jogo["partidas"]:
+            x = {k: p[k] for k in ("id", "a", "b", "g", "log", "estado", "menos", "lado", "ult", "gols")}
+            x.update(min=int(p["min"]), pen=p.get("pen"), dura=p["dura"], resta=round(max(0, p["ate"] - (jogo["parou"] if jogo["pausado"] else agora())), 2))
+            if j and j["id"] in (p["a"], p["b"]):
+                if p["estado"] == "decide":
+                    ev = p["ev"][j["id"]]
+                    x["ev"] = [ev[0], [o[0] for o in opcoes(ev[1])], p["resp"].get(j["id"])]
+                elif p["estado"] == "mostra":
+                    x["res"] = p["res"].get(j["id"])
+            ps.append(x)
+        e["partidas"] = ps
+    if f in ("tabela", "fim", "semana"):
+        e["tabela"] = [[x["id"], x["pontos"], x["v"], x["e"], x["d"], x["gp"] - x["gc"]] for x in tabela()]
+    return e
+
+
+PAGINA = pagina("Técnico Maluco", ["Escolha seu clube e, a cada semana, uma preparação para o time.", "As partidas da rodada acontecem ao mesmo tempo. Quando surge um imprevisto, você tem segundos para decidir.",
+                                   "Cada decisão muda o ataque, o meio, a defesa ou a moral, e às vezes vira gol na hora.", "Os dois primeiros da tabela fazem a final. Empate vai para a prorrogação e os pênaltis."],
+                "family=Permanent+Marker&family=Barlow:wght@500;700;800", r§§§:root{--fundo:#2c9958;--tinta:#fff;--corpo:"Barlow";--titulo:"Permanent Marker";--painel:#1c2a33;--painelT:#fff;--botao:#ffb43b;--botaoT:#1c2a33;--leve:#fff;--leveT:#1c2a33;--linha:#46606e;--campo:#121d24;--campoT:#fff;--foco:#ffe14d;--curva:10px;--curvaG:14px;--forte:#ffb43b;--forteT:#1c2a33;--trilho:#ffffff55;--veu:#2c9958ee}
+.bloco{border:7px solid #b98650}.capa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}.capa svg{width:100%}body[data-fase=jogo] #tempo{visibility:hidden}#palco{display:grid;gap:14px}
+.ligas{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.ligas button{padding:8px 13px;background:#2f4653;color:#fff}.ligas button.sim{background:#ffb43b;color:#1c2a33}.clubes{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}.clubes button{background:#2f4653;color:#fff;display:flex;gap:9px;align-items:center;text-align:left;padding:8px 10px;line-height:1.15;font-size:15.5px}.clubes button.sim{background:#ffb43b;color:#1c2a33}.clubes button:disabled small{display:block}
+.esc{width:26px;height:31px;flex:none}.esc.g{width:46px;height:55px}
+.cartas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}.cartas button{background:#fffdf0;color:#1c2a33;text-align:left;padding:20px 18px;display:grid;gap:6px;align-content:start;min-height:130px;transform:rotate(-1.2deg);box-shadow:0 7px 0 #0002;transition:transform .15s}.cartas button:nth-child(2){transform:rotate(1deg)}.cartas button:hover{transform:translateY(-6px)}.cartas b{font:400 24px/1.1 var(--titulo),sans-serif}
+.forca{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.forca div{background:#1c2a33;border-radius:12px;padding:10px 12px;font-weight:700}.forca b{display:block;font:400 30px/1 var(--titulo),sans-serif;color:#ffb43b}
+.part{background:#1c2a33;border-radius:14px;overflow:hidden}.plac{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:11px 14px}.plac .t{display:flex;align-items:center;gap:10px;font-weight:800;line-height:1.12}.plac .t:last-child{flex-direction:row-reverse;text-align:right}.plac .t small{display:block;font-weight:500}.plac .n{font:400 clamp(30px,5vw,50px)/1 var(--titulo),sans-serif;text-align:center;white-space:nowrap}.plac .n small{display:block;font:700 15px/1.3 var(--corpo),sans-serif;color:#ffb43b}
+.part canvas{display:block;width:100%;aspect-ratio:2/1}.minha{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.minha .plac{grid-column:1/-1}.narr{list-style:none;margin:0;padding:12px 14px;display:grid;gap:7px;align-content:start;font-weight:600;max-height:420px;overflow:hidden}.narr li{opacity:.75}.narr li:first-child{opacity:1;font-size:18px}.narr b{color:#ffb43b;margin-right:5px}.narr li.gol{color:#ffe14d}
+.dec{padding:14px;display:grid;gap:9px;align-content:start}.dec h3{font-size:23px;line-height:1.2}.dec button{text-align:left;background:#fffdf0;color:#1c2a33;padding:12px 14px}.dec button.sim{background:#ffb43b}.dec .cr{height:9px;background:#46606e;border-radius:9px;overflow:hidden}.dec .cr i{display:block;height:100%;background:#ffb43b;transform-origin:0 0}.ef{display:flex;flex-wrap:wrap;gap:6px}.ef span{background:#2fae6e;border-radius:99px;padding:4px 11px;font-weight:700;font-size:15px}.ef .ruim{background:#6a5acd}
+.outras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}.outras .plac{padding:8px 11px;font-size:15px}.outras .plac .n{font-size:27px}.outras p{padding:7px 12px 10px;font-weight:600;font-size:15px;min-height:52px}
+.tab{width:100%;border-collapse:collapse;font-weight:700}.tab td,.tab th{padding:7px 5px;text-align:center;border-bottom:1px solid #46606e}.tab td:first-child,.tab th:first-child{text-align:left}.tab td:first-child div{display:flex;gap:9px;align-items:center}.tab tr.eu{color:#ffe14d}.tab tr:nth-child(-n+3) td:first-child{box-shadow:inset 5px 0 #ffb43b;padding-left:12px}.tab th:first-child{padding-left:12px;box-shadow:none!important}
+@media(max-width:820px){.capa,.minha{grid-template-columns:minmax(0,1fr)}.forca{grid-template-columns:repeat(2,minmax(0,1fr))}.plac{gap:8px;padding:9px 10px;font-size:15px}.minha .dec,.minha .narr{order:3}.narr{max-height:230px}.clubes{grid-template-columns:repeat(2,minmax(0,1fr))}}§§§, r§§§// Gramado listrado com jogadas de giz que aparecem e somem
+fundo((c,W,H,t)=>{const l=110;for(let x=-l;x<W+l;x+=l*2){c.fillStyle='#269050';c.fillRect(x,0,l,H)}c.strokeStyle='#fff';c.fillStyle='#fff';c.lineCap='round';for(let k=0;k<5;k++){const f=((t*.12+k*.2)%1),s=Math.floor(t*.12+k*.2)*7+k*13,x=(Math.sin(s*12.9)*.5+.5)*W,y=(Math.sin(s*7.7)*.5+.5)*H,a=Math.sin(s)*3;c.globalAlpha=.3*Math.sin(f*Math.PI);c.lineWidth=5;c.beginPath();c.moveTo(x-9,y-9);c.lineTo(x+9,y+9);c.moveTo(x+9,y-9);c.lineTo(x-9,y+9);c.stroke();c.setLineDash([13,13]);c.beginPath();c.moveTo(x+18,y);c.quadraticCurveTo(x+110,y+a*46,x+18+170*Math.min(1,f*2),y+a*30);c.stroke();c.setLineDash([]);c.beginPath();c.arc(x-70,y+50,14,0,7);c.stroke()}});
+const claro=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*3+(n>>8&255)*6+(n&255))/10>140};
+const esc_=(e,i,g)=>{const c=e.clubes[i];if(!c)return'';const s=c[0].split(' ').filter(x=>x.length>2)[0]||c[0];return brasao(c[1],s[0],g)};
+const brasao=(cor,l,g)=>`<svg class="esc${g?' g':''}" viewBox="0 0 46 55" aria-hidden="true"><path d="M3 5q20 6 40 0v24q0 16-20 23Q3 45 3 29z" fill="${cor}" stroke="#fff" stroke-width="3.5"/><path d="M23 7v44" stroke="${claro(cor)?'#0002':'#fff3'}" stroke-width="13"/><text x="23" y="35" font-family="Permanent Marker,Impact,sans-serif" font-size="22" text-anchor="middle" fill="${claro(cor)?'#1c2a33':'#fff'}">${esc(l)}</text></svg>`;
+let ligaA='Brasil';const NF={atk:'ataque',mei:'meio',def:'defesa',mor:'moral'};
+document.addEventListener('click',v=>{const b=v.target.closest('[data-liga]');if(b){ligaA=b.dataset.liga;mostra()}});
+const nomeC=(e,i)=>e.clubes[i]?e.clubes[i][0]:(mostraQuem(e,i)||{}).nome;
+function plac(e,p){const t=i=>`<div class="t">${esc_(e,i)}<span>${esc(nomeC(e,i))}<small>${esc((mostraQuem(e,i)||{}).nome||'')}${p.menos[i]?', '+(11-p.menos[i])+' em campo':''}</small></span></div>`;return`${t(p.a)}<div class="n">${p.g[p.a]} x ${p.g[p.b]}<small>${p.estado==='fim'?(p.pen?`Pênaltis ${p.pen[p.a]} x ${p.pen[p.b]}`:'Fim'):p.min+'′'}</small></div>${t(p.b)}`}
+const narr=p=>`<ul class="narr">${p.log.map(([m,t])=>`<li class="${t.startsWith('GOOO')?'gol':''}"><b>${m}′</b>${esc(t)}</li>`).join('')||'<li>Bola rolando!</li>'}</ul>`;
+function lado(e,p){if(p.estado==='decide'&&p.ev)return`<div class="dec"><div class="cr"><i data-cr="${p.id}"></i></div><h3>${esc(p.ev[0])}</h3>${p.ev[1].map((o,i)=>`<button ${A({tipo:'decide',v:i})} class="${p.ev[2]===i?'sim':''}" ${p.ev[2]!=null&&p.ev[2]!==i?'disabled':''}>${esc(o)}</button>`).join('')}</div>`;
+ if(p.estado==='mostra'&&p.res){const[o,t,ef]=p.res;return`<div class="dec"><p style="opacity:.8;font-weight:700">Você escolheu: ${esc(o)}</p><h3>${esc(t)}</h3><div class="ef">${ef.map(([k,v])=>`<span class="${v<0?'ruim':''}">${k==='gol'?'Gol seu!':k==='sofre'?'Gol deles':k==='menos'?'Um a menos':(v>0?'+':'')+v+' de '+NF[k]}</span>`).join('')}</div></div>`}
+ return p.estado==='decide'?`<div class="dec"><h3>Os técnicos estão decidindo…</h3></div>`:narr(p)}
+const FORM=[[.05,.5],[.2,.16],[.18,.39],[.18,.61],[.2,.84],[.36,.27],[.34,.5],[.36,.73],[.5,.2],[.53,.5],[.5,.8]],sim={};
+function campo(id){return sim[id]??={b:{x:.5,y:.5,tx:.5,ty:.5},ult:0,fest:0,j:[0,1].flatMap(s=>FORM.map(([x,y])=>({x:s?1-x:x,y,s,hx:x,hy:y,k:Math.random()*6})))}}
+function joga(cv,p,e,dt,t){const W=cv.width=cv.clientWidth*Math.min(2,devicePixelRatio||1),H=cv.height=W/2,c=cv.getContext('2d'),S=campo(p.id),B=S.b;
+ for(let i=0;i<10;i++){c.fillStyle=i%2?'#38ac68':'#31a05f';c.fillRect(W*i/10,0,W/10+1,H)}c.strokeStyle='#ffffffb0';c.lineWidth=W*.0035;c.strokeRect(W*.02,H*.04,W*.96,H*.92);c.beginPath();c.moveTo(W/2,H*.04);c.lineTo(W/2,H*.96);c.stroke();c.beginPath();c.arc(W/2,H/2,H*.17,0,7);c.stroke();for(const s of[0,1]){c.strokeRect(s?W*.84:W*.02,H*.23,W*.14,H*.54);c.fillStyle='#ffffff40';c.fillRect(s?W*.98:0,H*.4,W*.02,H*.2);c.strokeRect(s?W*.98:0,H*.4,W*.02,H*.2)}
+ if(p.ult!==S.ult){if(p.ult>S.ult&&S.ok){S.fest=2.4;S.gl=p.lado}S.ult=p.ult}S.ok=1;const anda=p.estado==='jogo'||S.fest>0;
+ if(S.fest>0){S.fest-=dt;B.tx=S.gl>0?.992:.008;B.ty=.5+Math.sin(t*3)*.03}else if(anda&&(Math.hypot(B.tx-B.x,B.ty-B.y)<.03||Math.random()<dt*.5)){const v=(p.lado||0)*.22;B.tx=Math.max(.06,Math.min(.94,.5+v+(Math.random()-.5)*.62));B.ty=.12+Math.random()*.76}
+ if(anda){const q=S.fest>0?5:2.1;B.x+=(B.tx-B.x)*Math.min(1,dt*q);B.y+=(B.ty-B.y)*Math.min(1,dt*q)}
+ const cor=[e.clubes[p.a][1],e.clubes[p.b][1]];let perto=[9,9],qual=[0,0];S.j.forEach((j,i)=>{if(i%11){const d=Math.hypot(j.x-B.x,j.y-B.y);if(d<perto[j.s]){perto[j.s]=d;qual[j.s]=i}}});
+ S.j.forEach((j,i)=>{const n=i%11;if(n>10-(p.menos[j.s?p.b:p.a]||0))return;let x=j.hx+(n?(j.s?1-B.x:B.x)*.36-.13:0),y=j.hy+(n?(B.y-.5)*.24:(B.y-.5)*.25);x=j.s?1-x:x;if(qual[j.s]===i){x=B.x;y=B.y}if(S.fest>0&&(S.gl>0)===!j.s&&n){x=S.gl>0?.9:.1;y=.5+Math.sin(j.k*4)*.2}if(anda){j.x+=(x-j.x)*Math.min(1,dt*1.7);j.y+=(y-j.y)*Math.min(1,dt*1.7)}const r=W*.0135,X=j.x*W,Y=j.y*H+Math.sin(t*9+j.k)*(anda?r*.16:0);c.fillStyle='#0003';c.beginPath();c.ellipse(X,Y+r*.95,r*.95,r*.35,0,0,7);c.fill();c.fillStyle=cor[j.s];c.strokeStyle=j.s?'#1c2a33':'#fff';c.lineWidth=W*.004;c.beginPath();c.arc(X,Y,r,0,7);c.fill();c.stroke();c.fillStyle='#ffdcb8';c.beginPath();c.arc(X,Y-r*.85,r*.52,0,7);c.fill()});
+ const r=W*.0085;c.fillStyle='#0004';c.beginPath();c.ellipse(B.x*W,B.y*H+r,r,r*.4,0,0,7);c.fill();c.fillStyle='#fff';c.strokeStyle='#1c2a33';c.lineWidth=W*.0025;c.beginPath();c.arc(B.x*W,B.y*H-Math.abs(Math.sin(t*5))*r*.7,r,0,7);c.fill();c.stroke();
+ if(S.fest>0){const k=Math.min(1,(2.4-S.fest)*4);c.font=`${W*.15*k}px "Permanent Marker",Impact,sans-serif`;c.textAlign='center';c.lineWidth=W*.02;c.strokeStyle='#1c2a33';c.fillStyle='#ffe14d';c.strokeText('GOOOL!',W/2,H*.56);c.fillText('GOOOL!',W/2,H*.56)}}
+let an=0;(function r(t){requestAnimationFrame(r);const dt=Math.min(.05,(t-an)/1000);if(document.hidden||dt<.028||!e||e.fase!=='jogo')return;an=t;for(const p of e.partidas){const cv=document.querySelector(`canvas[data-p="${p.id}"]`);if(cv&&cv.clientWidth)joga(cv,p,e,e.pausado||parado&&sim[p.id]?0:dt,t/1000)}})(0);
+const tabela=e=>`<div class="bloco"><h2>Tabela</h2><table class="tab"><tr><th>Time</th><th>P</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr>${e.tabela.map(([i,...n])=>`<tr class="${e.eu&&i===e.eu.id?'eu':''}"><td><div>${esc_(e,i)}<span>${esc(nomeC(e,i))}<br><small>${esc((mostraQuem(e,i)||{}).nome)}</small></span></div></td>${n.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+return{ritmo:500,abre:`<div class="capa"><div><h1>Técnico Maluco</h1><p>Cachorro em campo, goleiro batendo falta, chuva de granizo. Você tem quinze segundos para salvar o jogo. Ou piorar tudo.</p></div><svg viewBox="0 0 420 210" aria-hidden="true"><rect x="20" y="14" width="380" height="184" rx="12" fill="#1c2a33" stroke="#b98650" stroke-width="13"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M210 30v152M210 82a26 26 0 1 1-.1 0" opacity=".45"/><path d="M62 62l20 20M82 62 62 82M70 132l20 20M90 132l-20 20M140 96l20 20M160 96l-20 20"/><circle cx="296" cy="72" r="12"/><circle cx="330" cy="136" r="12"/></g><path d="M98 72q90-44 172 44M98 142q70 40 150-16" fill="none" stroke="#ffb43b" stroke-width="6" stroke-dasharray="14 12" stroke-linecap="round"/><path d="M276 100l-4 20-19-7M242 116l10 10-13 11" fill="none" stroke="#ffb43b" stroke-width="6" stroke-linecap="round"/><text x="352" y="70" font-family="Permanent Marker,Impact" font-size="46" fill="#ffe14d">?!</text></svg></div>`,
+desenha(e){const f=e.fase,eu=e.eu&&e.eu.id;if(f==='clube')return[['cl',`<div class="bloco"><h2>${e.meu&&e.meu.clube?'Você é técnico: '+esc(e.meu.clube):'Escolha seu clube'}</h2><p>Todos começam com a mesma força. Aqui quem decide é você.</p><div class="ligas">${e.lista.map(([l])=>`<button data-liga="${l}" class="${l===ligaA?'sim':''}">${l}</button>`).join('')}</div><div class="clubes">${(e.lista.find(x=>x[0]===ligaA)||e.lista[0])[1].map(([n,c,d])=>`<button ${A({tipo:'clube',v:n})} class="${e.meu&&e.meu.clube===n?'sim':''}" ${d||!e.eu?'disabled':''}>${brasao(c,n[0])}<span>${esc(n)}${d?`<small>${esc(d)}</small>`:''}</span></button>`).join('')}</div></div>`]];
+ const forca=e.meu?`<div class="forca">${Object.entries(NF).map(([k,n])=>`<div><b>${Math.round(e.meu.f[k])}</b>${n[0].toUpperCase()+n.slice(1)}</div>`).join('')}</div>`:'';
+ if(f==='semana')return[['se',`<h2>${e.etapa==='final'?'Semana da final: '+e.finalistas.map(i=>esc(nomeC(e,i))).join(' x '):'Prepare o time: '+esc(e.prox)}</h2>`],['ca',e.cartas.length?`<div class="cartas">${e.cartas.map(([k,t,d])=>`<button ${A({tipo:'carta',v:k})}><b>${t}</b><span>${d}</span></button>`).join('')}</div>`:'<p style="font-weight:700">Time preparado. Esperando os outros técnicos…</p>'],['fo',forca],['ta',tabela(e)]];
+ if(f==='tabela')return[['ti','<h2>Fim da rodada</h2>'],['ta',tabela(e)]];
+ const L=[['ti',`<h2>${esc(e.titulo)}</h2>`]],ps=[...e.partidas].sort((a,b)=>(b.a===eu||b.b===eu)-(a.a===eu||a.b===eu)),m=ps[0],minha=m.a===eu||m.b===eu||ps.length===1;
+ if(minha)L.push(['m'+m.id,`<div class="plac" data-pl="${m.id}"></div><canvas data-p="${m.id}"></canvas><div data-ld="${m.id}"></div>`,'part minha']);const o=minha?ps.slice(1):ps;if(o.length)L.push(['ou',o.map(p=>`<div class="part"><div class="plac" data-pl="${p.id}"></div><canvas data-p="${p.id}"></canvas><p data-ld="${p.id}"></p></div>`).join(''),'outras']);return L},
+efeito(e,a,mudou){if(e.fase==='jogo'){const eu=e.eu&&e.eu.id;for(const p of e.partidas){const x=document.querySelector(`[data-pl="${p.id}"]`),y=document.querySelector(`[data-ld="${p.id}"]`);if(x)poe(x,plac(e,p));if(y){const novo=y.closest('.minha')?lado(e,p):p.log[0]?`<b style="color:#ffb43b">${p.log[0][0]}′</b> ${esc(p.log[0][1])}`:'Bola rolando!';const k=p.estado+(p.res?p.res[1]:p.ev?p.ev[0]:'');if(poe(y,novo)&&y.closest('.minha')&&y.__k!==k){y.__k=k;if(p.estado==='decide'&&p.ev){sobe(y.querySelectorAll('.dec>*'),70);toca(660,520,660)}else if(p.estado==='mostra')surge(y.querySelector('h3'))}}const v=a&&a.fase==='jogo'&&a.partidas.find(q=>q.id===p.id);if(v&&(p.a===eu||p.b===eu)){if(p.g[eu]>v.g[eu]){canhoes(2);toca(523,659,784,1047)}else if(p.g[p.a]+p.g[p.b]>v.g[p.a]+v.g[p.b])toca(247,196)}}}else if(mudou)sobe(document.querySelectorAll('.cartas button,.tab tr'),70)},
+tique(e,r){if(e.fase!=='jogo')return;const dt=e.pausado?0:(performance.now()-chega)/1000;for(const p of e.partidas){const b=document.querySelector(`[data-cr="${p.id}"]`);if(b)b.style.transform=`scaleX(${Math.max(0,(p.resta-dt)/p.dura)})`}},
+extra(e){return e.tabela?tabela(e):''}}§§§)
+
+'''
+
+JOGOS["craque"] = r'''# Clubes da temporada 2026/27 na Europa e do Brasileirão 2027. Nome | força | cor. As notas são opinião de quem fez o jogo.
+TEXTO_CLUBES = """Brasil: Flamengo|82|#2b2b35, Palmeiras|81|#1f9d5c, Cruzeiro|78|#2f6bff, Fluminense|77|#17806d, Bahia|77|#4db8ff, Athletico-PR|76|#3a3a48, Atlético-MG|76|#23232b, Corinthians|76|#f1f2f6, Santos|75|#e9ecf2, São Paulo|75|#d8dbe6, Grêmio|75|#5bb8f0, Vasco|75|#2a2a33, Mirassol|74|#ffd23f, Bragantino|74|#dfe3ee, Coritiba|72|#2fae6e, Vitória|72|#33333d, Fortaleza|72|#3f63d8, Novorizontino|70|#ffcf3a, Juventude|70|#27a565, Vila Nova|69|#c9cedd
+Inglaterra: Arsenal|89|#f3e3c0, Manchester City|88|#8fd0ff, Liverpool|87|#2ec4a5, Chelsea|85|#2f55e0, Manchester United|84|#33333d, Newcastle|83|#2b2b33, Aston Villa|83|#8a4f7d, Tottenham|82|#eef0f8, Brighton|80|#3f86ff, Bournemouth|79|#3a3a44, Crystal Palace|79|#3f63d8, Nottingham Forest|79|#e6e8f0, Everton|79|#2f5fe0, Brentford|78|#e9ebf2, Fulham|78|#f4f4f8, Sunderland|77|#dcdfe8, Leeds|76|#fff2b0, Ipswich|74|#3f6fe0, Coventry|74|#8fd3ff, Hull City|72|#ffb03b
+Espanha: Real Madrid|90|#f6f6fb, Barcelona|90|#3b4fb8, Atlético de Madrid|86|#e2e6f2, Villarreal|82|#ffe14d, Athletic Bilbao|82|#dfe2ea, Betis|81|#2fae6e, Real Sociedad|80|#4a8dff, Sevilla|78|#f0f0f4, Celta|78|#9fd8ff, Valencia|77|#ffb03b, Espanyol|77|#4f8fff, Rayo Vallecano|77|#f0f2f7, Osasuna|76|#34406b, Getafe|75|#3f6bff, Alavés|75|#4f78e0, Elche|74|#46b878, Levante|74|#4a5fb8, Deportivo La Coruña|74|#5b9dff, Racing Santander|73|#3cae74, Málaga|72|#7fc0ff
+Itália: Inter|86|#2f55d8, Napoli|85|#58b8ff, Juventus|84|#f0f0f3, Milan|84|#33333c, Roma|83|#ffb84d, Atalanta|82|#3f63c8, Como|80|#4d86ff, Lazio|80|#a9dcff, Bologna|80|#35457a, Fiorentina|79|#8a5fd8, Torino|76|#8a5a44, Udinese|76|#e8e8ee, Genoa|75|#34406b, Sassuolo|75|#3cb878, Parma|74|#ffe36b, Cagliari|74|#3f4f8a, Lecce|73|#ffd23f, Venezia|73|#ff9d42, Monza|72|#e6e8f0, Frosinone|71|#ffe14d
+Alemanha: Bayern de Munique|90|#eef0f8, Borussia Dortmund|84|#ffe500, Bayer Leverkusen|83|#33333c, RB Leipzig|82|#e8ecf6, Stuttgart|81|#f2f2f6, Eintracht Frankfurt|81|#2f2f38, Freiburg|79|#3a3a44, Hoffenheim|78|#4a7fff, Mainz|77|#e3e6ef, Borussia Mönchengladbach|77|#46b878, Werder Bremen|76|#2fae6e, Union Berlin|76|#ffe36b, Hamburgo|76|#3f63d8, Augsburg|75|#3cae74, Colônia|75|#eceef4, Schalke 04|75|#3f63e0, Elversberg|71|#4d4d58, Paderborn|71|#3f7fff
+França: Paris Saint-Germain|91|#2b3a78, Marseille|82|#8fd6ff, Monaco|81|#f0f0f5, Lyon|80|#e8ecfa, Lille|80|#3b466f, Lens|80|#ffd23f, Strasbourg|79|#5fa8ff, Rennes|79|#33333c, Nice|78|#3a3a44, Paris FC|76|#3f5fb8, Toulouse|76|#a28bff, Brest|75|#f1f2f7, Lorient|73|#ff9d42, Auxerre|73|#f4f6ff, Angers|72|#2f2f38, Le Havre|72|#6fb8ff, Troyes|71|#4d86ff, Le Mans|70|#ffcf5a
+Portugal: Sporting|83|#27a565, Benfica|83|#f0e6d2, Porto|83|#3f7fff, Braga|79|#e6e8f0, Vitória de Guimarães|76|#f4f4f8, Famalicão|75|#5fa8ff, Gil Vicente|74|#4a6fe0, Estoril|73|#ffe14d, Moreirense|73|#46b878, Santa Clara|73|#e4e6ee, Rio Ave|72|#3cae74, Casa Pia|72|#33333c, Arouca|72|#ffe36b, Alverca|72|#4a5fb8, Nacional|72|#3a3a44, Marítimo|71|#46b878, Estrela da Amadora|71|#5fc78a, Académico de Viseu|69|#2f2f38"""
+CLUBES = {}   # nome -> [liga, força, cor]
+LIGAS = {}    # liga -> clubes
+for _l in TEXTO_CLUBES.splitlines():
+    _liga, _resto = _l.split(": ", 1)
+    LIGAS[_liga] = []
+    for _c in _resto.split(", "):
+        _n, _f, _cor = _c.split("|")
+        CLUBES[_n] = [_liga, int(_f), _cor]
+        LIGAS[_liga].append(_n)
+_DA = {"Inter", "Juventus", "Roma", "Atalanta", "Lazio", "Fiorentina", "Udinese", "Real Sociedad", "Argentina", "França", "Espanha", "Inglaterra", "Alemanha", "Itália", "Holanda", "Colômbia", "Bélgica", "Croácia", "Noruega", "Suíça", "Coreia do Sul", "Turquia"}
+
+
+def de(n):
+    return ("dos " if n == "Estados Unidos" else "de " if n in ("Portugal", "Marrocos") else "da " if n in _DA else "do ") + n
+
+
+# Craques de verdade que disputam os prêmios com vocês. Clubes de 2026. As notas são opinião de quem fez o jogo.
+TEXTO_ASTROS = """Harry Kane|Bayern de Munique|91|33|A, Kylian Mbappé|Real Madrid|92|28|A, Lamine Yamal|Barcelona|92|19|A, Khvicha Kvaratskhelia|Paris Saint-Germain|89|25|A, Ousmane Dembélé|Paris Saint-Germain|89|29|A, Erling Haaland|Manchester City|91|26|A, Michael Olise|Bayern de Munique|90|25|A, Vinícius Júnior|Real Madrid|89|26|A, Lautaro Martínez|Inter|88|29|A, Luis Díaz|Bayern de Munique|87|29|A
+Jude Bellingham|Real Madrid|89|23|M, Vitinha|Paris Saint-Germain|89|26|M, Fabián Ruiz|Paris Saint-Germain|87|30|M, Declan Rice|Arsenal|88|27|M, João Neves|Paris Saint-Germain|87|22|M, Bruno Fernandes|Manchester United|87|32|M, Achraf Hakimi|Paris Saint-Germain|88|28|D, Nuno Mendes|Paris Saint-Germain|88|24|D, Pau Cubarsí|Barcelona|87|19|D, Marc Cucurella|Real Madrid|86|28|D
+Willian Pacho|Paris Saint-Germain|86|25|D, Gabriel Magalhães|Arsenal|87|28|D, William Saliba|Arsenal|87|25|D, Marquinhos|Paris Saint-Germain|86|32|D, Dayot Upamecano|Bayern de Munique|86|28|D, Samuel Lino|Flamengo|81|26|A, Pedro|Flamengo|80|29|A, Matheus Pereira|Cruzeiro|80|30|M, Viveros|Athletico-PR|77|26|A, Gabigol|Santos|77|30|A
+Martinelli|Fluminense|78|25|M, Luciano Juba|Bahia|78|27|D, Gustavo Gómez|Palmeiras|80|33|D, Agustín Giay|Palmeiras|77|22|D, Léo Pereira|Flamengo|79|30|D, Carlos Miguel|Palmeiras|79|28|G""".replace("\n", ", ")
+NOMES_JOIA = "Caíque Davi Kauã Ryan Enzo Igor Ruan Breno Wesley Tiago Nico Mateo Luca Hugo Noah Leon Théo Diego Pablo Álvaro Jonas Milan Yusuf Amir Kofi Sekou Taiki Ravi Owen Finn".split()
+SOBRENOMES = "Ferraz Alencar Prado Batista Nunes Rocha Bittencourt Moura Salles Farias Navarro Ibáñez Moretti Bianchi Laurent Girard Keller Brandt Novak Petrov Diallo Mensah Sato Mori Hughes Walsh Lindqvist Aydin Costa Teles".split()
+PAISES = {"Brasil": 88, "Argentina": 89, "França": 90, "Espanha": 91, "Inglaterra": 88, "Portugal": 87, "Alemanha": 85, "Itália": 84, "Holanda": 85, "Marrocos": 83, "Uruguai": 81, "Colômbia": 81, "Japão": 80, "Estados Unidos": 78, "México": 78}
+RIVAIS_COPA = dict(PAISES, **{"Bélgica": 83, "Croácia": 81, "Noruega": 82, "Senegal": 80, "Equador": 79, "Suíça": 80, "Coreia do Sul": 77, "Turquia": 81})
+# situação | opções: texto, atributo, dificuldade, o que rende, tem mira?
+# atributos: 0 finalização, 1 drible, 2 passe, 3 defesa, 4 velocidade, 5 físico (no goleiro: reflexo, saída, reposição, posição, agilidade, força)
+LANCES = {
+    "ATQ": [("Você recebe na entrada da área, de frente para o gol.", [("Chutar colocado no canto", 0, 2, "gol", 1), ("Cortar para dentro e bater", 1, 4, "gol", 0), ("Tocar para quem vem de trás", 2, -3, "ass", 0)]),
+            ("Contra-ataque! Só você e o último zagueiro.", [("Ganhar na corrida", 4, 1, "gol", 0), ("Driblar e sair na cara do gol", 1, 3, "gol", 0), ("Esperar o companheiro e tocar", 2, -4, "ass", 0)]),
+            ("Cruzamento na sua direção, na segunda trave.", [("Cabecear firme para o chão", 5, 2, "gol", 1), ("De voleio, de primeira!", 0, 9, "gol", 1), ("Ajeitar de cabeça para o meio", 2, 0, "ass", 0)]),
+            ("O goleiro saiu do gol e está adiantado.", [("Cobrir por cima", 0, 6, "gol", 1), ("Driblar o goleiro", 1, 3, "gol", 0), ("Rolar para o lado", 2, -4, "ass", 0)]),
+            ("Falta na meia-lua. A barreira está pulando.", [("Por cima da barreira", 0, 6, "gol", 1), ("Rasteira, por baixo", 0, 7, "gol", 0), ("Jogada ensaiada", 2, 1, "ass", 0)]),
+            ("PÊNALTI! O estádio inteiro prende a respiração.", [("Forte no canto", 0, -9, "gol", 1), ("Cavadinha", 1, -5, "gol", 0), ("No meio do gol", 5, -7, "gol", 0)]),
+            ("Bola espirrada na pequena área, uma confusão danada.", [("Dividir de carrinho", 5, 0, "gol", 0), ("Bater do jeito que vier", 0, 1, "gol", 0), ("Proteger e girar", 1, 4, "gol", 0)]),
+            ("Você está na ponta, no mano a mano com o lateral.", [("Pedalada e cruzamento", 1, 0, "ass", 0), ("Ir à linha de fundo", 4, -1, "ass", 0), ("Cortar para o meio e chutar", 0, 6, "gol", 1)]),
+            ("O zagueiro errou a saída de bola e ela sobrou para você.", [("Bater de primeira", 0, 1, "gol", 1), ("Dominar e escolher o canto", 1, 2, "gol", 0), ("Servir o companheiro livre", 2, -5, "ass", 0)])],
+    "MEI": [("Você domina no meio e levanta a cabeça.", [("Lançamento de quarenta metros", 2, 4, "ass", 1), ("Tabela curta e infiltrar", 1, 3, "gol", 0), ("Girar o jogo com calma", 2, -8, "posse", 0)]),
+            ("Sobrou na entrada da área, quicando.", [("Encher o pé", 0, 6, "gol", 1), ("Enfiar entre os zagueiros", 2, 1, "ass", 0), ("Dominar e segurar", 5, -6, "posse", 0)]),
+            ("O rival puxa o contra-ataque pelo seu lado.", [("Dar o bote agora", 3, 2, "def", 0), ("Correr junto e fechar o espaço", 4, -1, "def", 0), ("Fazer a falta tática", 5, -5, "def", 0)]),
+            ("Escanteio a seu favor, e é você quem bate.", [("Na primeira trave, fechado", 2, 2, "ass", 1), ("Na cabeça do zagueirão", 2, 1, "ass", 0), ("Olímpico, direto para o gol!", 0, 14, "gol", 1)]),
+            ("Três marcadores cercam você.", [("Sair driblando", 1, 5, "ass", 0), ("Passe de calcanhar", 2, 4, "ass", 0), ("Proteger com o corpo", 5, -3, "posse", 0)]),
+            ("Falta de longe. Ninguém espera que você chute.", [("Chutar assim mesmo", 0, 9, "gol", 1), ("Cruzar na área", 2, 1, "ass", 0), ("Bater rápido", 2, 3, "ass", 0)]),
+            ("O time deles troca passes na sua frente.", [("Pressionar a saída", 4, 1, "def", 0), ("Fechar a linha de passe", 3, -2, "def", 0), ("Chamar o time e subir junto", 5, 1, "def", 0)]),
+            ("Chance de tabela na meia-lua.", [("Devolver de primeira", 2, 1, "ass", 0), ("Fingir a tabela e bater", 0, 5, "gol", 1), ("Dar o drible da vaca", 1, 4, "gol", 0)])],
+    "DEF": [("O atacante vem para cima, no um contra um.", [("Esperar o erro dele", 3, -2, "def", 0), ("Antecipar o bote", 4, 2, "def", 0), ("Chegar firme no corpo", 5, 0, "def", 0)]),
+            ("Bola alta na sua área, no último minuto da pressão.", [("Subir e cortar de cabeça", 5, 0, "def", 0), ("Marcar o centroavante", 3, -1, "def", 0), ("Sair jogando por baixo", 2, 4, "ass", 0)]),
+            ("Escanteio para o seu time. Você sobe para a área.", [("Cabecear no ângulo", 5, 6, "gol", 1), ("Desviar na primeira trave", 0, 7, "gol", 0), ("Fazer a parede para o colega", 5, 1, "ass", 0)]),
+            ("O ponta deles arrancou nas suas costas.", [("Correr até alcançar", 4, 1, "def", 0), ("Carrinho preciso", 3, 4, "def", 0), ("Fechar o meio da área", 3, -1, "def", 0)]),
+            ("Bola dominada na defesa, e a marcação sobe.", [("Lançar o atacante", 2, 3, "ass", 1), ("Sair driblando", 1, 6, "ass", 0), ("Bicão para a arquibancada", 5, -9, "posse", 0)]),
+            ("Você tem um corredor livre na lateral.", [("Arrancar e cruzar", 4, 1, "ass", 0), ("Cruzar da intermediária", 2, 3, "ass", 1), ("Segurar a posição", 3, -8, "posse", 0)]),
+            ("Chute forte e o goleiro já está batido!", [("Se jogar na frente da bola", 5, 2, "def", 0), ("Tirar em cima da linha", 3, 3, "def", 0), ("Bloquear com o pé", 4, 2, "def", 0)])],
+    "GOL": [("Atacante cara a cara com você.", [("Sair e fechar o ângulo", 1, 0, "def", 0), ("Esperar em pé até o fim", 3, 0, "def", 0), ("Se jogar nos pés dele", 4, 2, "def", 0)]),
+            ("PÊNALTI contra! Para que lado?", [("Pular no canto de confiança dele", 0, 5, "def", 1), ("Esperar o chute sair", 4, 6, "def", 0), ("Ficar no meio e provocar", 3, 7, "def", 0)]),
+            ("Falta perigosa perto da área.", [("Montar a barreira e cobrir o canto", 3, 0, "def", 0), ("Dar um passo e adivinhar", 0, 3, "def", 1), ("Voar no ângulo", 4, 2, "def", 0)]),
+            ("Cruzamento cheio de veneno na pequena área.", [("Sair e socar", 5, 0, "def", 0), ("Agarrar no alto", 1, 2, "def", 0), ("Ficar embaixo da trave", 0, 1, "def", 0)]),
+            ("Bola nas mãos e o time deles desarrumado.", [("Lançar com a mão no contra-ataque", 2, 2, "ass", 1), ("Bicão para o atacante", 5, 3, "ass", 0), ("Segurar e esfriar o jogo", 3, -9, "posse", 0)]),
+            ("Chute de longe que desvia no meio do caminho!", [("Mudar de direção no ar", 0, 3, "def", 0), ("Espalmar de mão trocada", 4, 2, "def", 0), ("Confiar na posição", 3, 1, "def", 0)])]}
+DEU = {"gol": ["GOLAÇO! No ângulo, sem chance!", "É gol! A rede balançou bonito!", "GOL! O estádio veio abaixo!", "Gol de craque! Que frieza!"], "ass": ["Que passe! O companheiro só empurrou: gol!", "Assistência perfeita! Gol do seu time!", "Na medida! Gol, e metade é seu!"],
+       "def": ["Que defesa! Você salvou o time!", "Desarme limpo, a torcida aplaudiu de pé!", "Não passa nada! Perigo afastado!"], "posse": ["Calma de veterano. O time respirou e cresceu.", "Boa escolha: a bola ficou com vocês."]}
+QUASE = ["O passe foi lindo, mas o companheiro mandou na trave!", "Que bola! O goleiro deles fez um milagre."]
+NAO = {"gol": ["Para fora! Passou raspando a trave.", "O goleiro voou e defendeu.", "Na trave! Que azar!", "Isolou! A bola foi parar na rua."], "ass": ["O zagueiro leu a jogada e cortou.", "Passe forte demais, tiro de meta."], "posse": ["Perdeu a bola, mas o time se recompôs."]}
+TOMOU = ["Não deu… gol deles.", "Passou por você e entrou. Gol deles."]
+SALVOU = ["Você errou o tempo, mas a bola foi para fora!", "Passou por você, e a trave salvou!"]
+# acontecimentos fora de campo | opções: texto, efeitos, resposta. efeitos: mor, ene, fam, xp, din
+VIDA = [("Sua mãe quer que você almoce em casa no domingo do treino.", [("Ir almoçar", {"mor": 9, "xp": -4}, "Lasanha e colo. Você voltou outro."), ("Levar o time inteiro", {"mor": 6, "fam": 3}, "Sua mãe virou a cozinheira oficial da equipe."), ("Treinar", {"xp": 8, "mor": -4}, "Ela mandou marmita pelo motoboy.")]),
+        ("Uma marca de chuteiras oferece contrato.", [("Assinar", {"din": 60, "fam": 6}, "Seu rosto está no ponto de ônibus."), ("Pedir o dobro", {"din": 45, "fam": 2}, "Eles aceitaram a metade do dobro."), ("Doar as chuteiras para a base", {"mor": 9, "fam": 5}, "A molecada nunca vai esquecer.")]),
+        ("Seu irmão mais novo foi mal na escola e quer largar tudo para ser seu empresário.", [("Conversar com calma", {"mor": 6}, "Ele voltou a estudar. E pediu ingresso."), ("Dar um estágio no clube", {"mor": 4, "fam": 2}, "Ele carrega cones com muito orgulho."), ("Rir muito", {"mor": -3, "ene": 4}, "Ele não achou graça.")]),
+        ("Um jornalista diz que você é só modinha.", [("Responder em campo", {"xp": 7, "ene": -5}, "Você treinou com raiva da boa."), ("Responder na internet", {"fam": 8, "mor": -4}, "Virou o assunto do dia. O técnico não gostou."), ("Ignorar", {"mor": 4}, "Ninguém tira sua paz.")]),
+        ("Festa de aniversário do seu melhor amigo, na véspera do jogo.", [("Só passar para dar um abraço", {"mor": 5, "ene": -4}, "Foi embora às dez, como prometido."), ("Ficar até o fim", {"mor": 9, "ene": -18}, "Que festa! Que sono!"), ("Mandar um vídeo", {"ene": 3, "mor": -1}, "Ele chorou com o vídeo.")]),
+        ("Sua avó está doente e quer ver você.", [("Viajar na hora", {"mor": 11, "ene": -9}, "Ela melhorou só de ver você entrar."), ("Ligar todo dia", {"mor": 5}, "Ela narra seus jogos para as enfermeiras."), ("Dedicar o próximo jogo", {"mor": 6, "fam": 4}, "O país inteiro torceu por ela.")]),
+        ("Convite para um programa de TV.", [("Ir e dançar", {"fam": 11, "ene": -6}, "Sua dancinha viralizou."), ("Ir e falar sério", {"fam": 5, "mor": 3}, "Você ganhou respeito."), ("Recusar", {"ene": 6}, "Sofá, pipoca e descanso.")]),
+        ("O técnico pede para você jogar fora de posição no treino.", [("Topar", {"xp": 9, "ene": -7}, "Você aprendeu um jogo novo."), ("Conversar", {"mor": 4, "xp": 2}, "Ele gostou da sinceridade."), ("Reclamar", {"mor": -6}, "O banco ficou mais perto.")]),
+        ("Você achou um filhote de cachorro perto do CT.", [("Adotar", {"mor": 10, "ene": -3}, "Ele se chama Impedido."), ("Achar um dono no elenco", {"mor": 6}, "O goleiro ficou com ele."), ("Deixar com o segurança", {"mor": 2}, "Agora o CT tem um mascote.")]),
+        ("Um golpista usa sua foto para vender curso de futebol.", [("Denunciar e avisar os fãs", {"fam": 5, "mor": 3}, "Site fora do ar em uma hora."), ("Fazer um curso de graça de verdade", {"fam": 9, "ene": -6}, "Cem mil crianças assistiram."), ("Deixar o clube resolver", {"ene": 2}, "O jurídico adorou ter trabalho.")]),
+        ("Seu carro quebrou no caminho do treino.", [("Ir correndo", {"xp": 6, "ene": -9}, "Chegou aquecido."), ("Pedir carona a um torcedor", {"fam": 6, "mor": 5}, "Ele contou para a cidade inteira."), ("Chegar atrasado", {"mor": -5}, "Multa e bronca.")]),
+        ("Nasceu seu primeiro sobrinho!", [("Visitar", {"mor": 10, "ene": -5}, "Ele segurou seu dedo como quem segura uma taça."), ("Mandar um uniforme minúsculo", {"mor": 6, "fam": 3}, "A foto teve um milhão de curtidas."), ("Comemorar no próximo gol", {"mor": 7}, "Já ensaiou o nana-neném.")]),
+        ("A torcida rival vaiou você no aeroporto.", [("Acenar sorrindo", {"mor": 5, "fam": 4}, "Metade deles pediu foto."), ("Colocar o fone", {"mor": 2}, "Música alta, mundo mudo."), ("Prometer um gol neles", {"fam": 7, "mor": -2}, "Agora vai ter que fazer.")]),
+        ("Seu empresário quer investir seu dinheiro em uma fazenda de emas.", [("Investir", {"din": -40, "mor": 4}, "As emas fugiram. Uma foi vista na praia."), ("Guardar", {"din": 15}, "Rendeu um pouquinho, sem emoção."), ("Abrir uma escolinha", {"din": -25, "fam": 9, "mor": 6}, "Duzentas crianças no primeiro dia.")]),
+        ("O fisioterapeuta descobriu uma dorzinha no seu joelho.", [("Parar uns dias", {"ene": 22, "xp": -3}, "Novo em folha."), ("Fazer reforço", {"ene": 8, "xp": 3}, "Joelho de aço."), ("Fingir que não é nada", {"xp": 6, "ene": -16}, "A dorzinha ouviu e ficou brava.")]),
+        ("Um garoto da base pede dicas.", [("Treinar com ele", {"mor": 7, "xp": 4, "ene": -5}, "Ensinar também ensina."), ("Dar suas chuteiras", {"mor": 6, "fam": 3}, "Ele dormiu com elas."), ("Dizer para treinar muito", {"mor": 1}, "Conselho clássico.")]),
+        ("Seu apartamento fica em cima de uma escola de bateria.", [("Mudar", {"din": -20, "ene": 12}, "Silêncio, enfim."), ("Aprender bateria", {"mor": 8, "ene": -5}, "Você toca mal, mas com alegria."), ("Dormir no CT", {"ene": 6, "xp": 3}, "Primeiro a chegar, último a sair.")]),
+        ("Você virou figurinha rara do álbum.", [("Autografar todas", {"fam": 10, "ene": -5}, "Cada uma vale uma bicicleta."), ("Completar o álbum você mesmo", {"mor": 7}, "Faltava justo a sua."), ("Mandar para os amigos", {"mor": 6, "fam": 2}, "Eles trocaram a sua por um escudo brilhante.")])]
+
+
+# Carreira Futebol: cada amigo cria um jogador, sai da base e vive a carreira temporada a temporada, até a Bola de Ouro.
+MINIMO, MAXIMO = 1, 10
+ENTRA_NO_MEIO = True
+OPCOES = {"partes": ("Jogos decisivos por temporada", [(3, "3, temporada rápida"), (5, "5"), (8, "8, temporada longa")], 5), "tempo": ("Tempo para escolher", [(15, "15 segundos"), (25, "25 segundos"), (40, "40 segundos")], 25),
+          "inicio": ("Onde a carreira começa", [("brasil", "Todos no Brasileirão, para se enfrentarem"), ("mundo", "Clubes do mundo todo")], "brasil")}
+RESPOSTAS = ("criar", "peneira", "pre", "semana", "mercado")
+POS = {"Atacante": ("ATQ", [.36, .16, .10, .02, .18, .18], .34, .10), "Ponta": ("ATQ", [.24, .28, .14, .02, .24, .08], .24, .22), "Meia": ("MEI", [.18, .22, .34, .06, .10, .10], .15, .27), "Volante": ("MEI", [.06, .10, .26, .32, .08, .18], .06, .11),
+       "Lateral": ("DEF", [.05, .13, .22, .25, .25, .10], .04, .17), "Zagueiro": ("DEF", [.03, .05, .12, .44, .10, .26], .05, .03), "Goleiro": ("GOL", [.34, .14, .10, .26, .10, .06], 0, .01)}
+ESTILO = {"Matador": [9, 1, -2, -5, 3, 3], "Driblador": [1, 9, 2, -5, 4, -3], "Maestro": [1, 3, 9, -1, -3, 0], "Muralha": [-5, -4, 0, 9, 0, 7], "Foguete": [1, 3, -1, -1, 9, -2], "Completo": [2, 2, 2, 2, 2, 2]}
+LEGADO = {"Copa do Mundo": 120, "Bola de Ouro": 100, "Champions League": 70, "Libertadores": 55, "Copa América": 45, "Eurocopa": 45, "Campeão nacional": 40, "Craque do campeonato": 30, "Artilheiro": 22, "Garçom do ano": 15, "Seleção do campeonato": 10, "Revelação da turma": 12}
+ATRIB = ["Finalização", "Drible", "Passe", "Defesa", "Velocidade", "Físico"]
+ATRIB_GOL = ["Reflexo", "Saída do gol", "Reposição", "Posicionamento", "Agilidade", "Força"]
+PRE = [("Treinar a parte técnica", {"at": (0, 1, 2)}, "Finalização, drible e passe"), ("Treinar a parte física", {"at": (3, 4, 5)}, "Defesa, velocidade e físico"), ("Férias em família", {"mor": 14, "ene": 20}, "Moral e energia cheias"), ("Turnê de amistosos", {"fam": 9, "din": 50, "ene": -10}, "Fama e dinheiro, com cansaço")]
+
+
+def novo(j):
+    j.update(c=None, vez=None, ofertas=[], escolhas={}, resumo=None, recado=None)
+
+
+def comeca():
+    base = {n: v[1] for n, v in CLUBES.items()}
+    jogo.update(ano=2027, temp=1, parte=0, partes=jogo["opcoes"]["partes"], f=base, tab={}, ordem={}, partidas=[], noticias=[], premios=None, campeoes=[], lendas=[], vagas={}, copa=None, prox=1, astros=[], rivais={}, duelos={})
+    for x in TEXTO_ASTROS.split(", "):
+        n, c, o, i, g = x.split("|")
+        jogo["astros"].append({"nome": n, "clube": c, "ov": int(o), "idade": int(i), "g": g, "gols": 0, "ass": 0})
+    fase("criar", 75)
+
+
+# ---------- O jogador ----------
+def carreira(d):
+    p, e, n, v = d.get("pos"), d.get("estilo"), d.get("num"), d.get("visual")
+    if p not in POS or e not in ESTILO or d.get("pais") not in PAISES or type(n) is not int or not 1 <= n <= 99 or not isinstance(v, list) or len(v) != 3 or any(type(x) is not int or not 0 <= x <= 9 for x in v):
+        raise ValueError
+    at = [round(57 + 15 * min(1, w * 3.4) + b * .8 + random.randint(-2, 2)) for w, b in zip(POS[p][1], ESTILO[e])]
+    return {"pos": p, "estilo": e, "pais": d["pais"], "num": n, "visual": v, "idade": 17, "anos": 0, "clube": None, "at": at, "pts": 0, "xp": 0, "ene": 100, "mor": 70, "fam": 5, "din": 0, "lesao": 0, "st": zerado(), "car": zerado(), "sel": zerado(),
+            "premios": [], "hist": [], "ov0": 0, "sair": False, "pediu": [], "reforco": False}
+
+
+def zerado():
+    return {"j": 0, "g": 0, "a": 0, "n": 0.0}
+
+
+def ov(c):
+    return min(99, round(sum(a * w for a, w in zip(c["at"], POS[c["pos"]][1]))))
+
+
+def ov_hoje(c):
+    return max(45, min(99, ov(c) - max(0, 50 - c["ene"]) * .12 + (c["mor"] - 65) * .05))
+
+
+def custo(a):
+    return 1 if a < 76 else 2 if a < 85 else 3 if a < 92 else 4
+
+
+def ganha(c, xp):
+    jovem = 1.3 if c["idade"] < 21 else 1.1 if c["idade"] < 25 else .85 if c["idade"] < 30 else .5
+    c["xp"] += max(0, xp) * jovem
+    while c["xp"] >= 18:
+        c["xp"] -= 18
+        c["pts"] += 1
+
+
+def efeitos(c, ef):
+    for k, v in ef.items():
+        if k == "xp":
+            ganha(c, v) if v > 0 else c.update(xp=max(0, c["xp"] + v))
+        elif k == "din":
+            c["din"] = max(0, c["din"] + v)
+        elif k == "at":
+            for i in v:
+                c["at"][i] = min(99, c["at"][i] + 1)
+        else:
+            c[k] = max(0, min(100, c[k] + v))
+
+
+def ativos():
+    return [j for j in todos() if j["c"] and j["c"]["clube"]]
+
+
+def do_clube(n):
+    return [j for j in ativos() if j["c"]["clube"] == n]
+
+
+def forca(n):
+    b = jogo["f"][n]
+    return b + sum(max(-1, (ov_hoje(j["c"]) - b)) * .16 + (2 if j["c"]["reforco"] else 0) for j in do_clube(n) if not j["c"]["lesao"])
+
+
+def noticia(t):
+    jogo["noticias"] = [[jogo["ano"], t]] + jogo["noticias"][:23]
+
+
+# ---------- Campeonatos ----------
+def ligas_ativas():
+    return [l for l in LIGAS if any(CLUBES[j["c"]["clube"]][0] == l for j in ativos())]
+
+
+def prepara_liga(l):
+    if l not in jogo["tab"]:
+        jogo["tab"][l] = {c: [0, 0, 0, 0, 0, 0] for c in LIGAS[l]}
+        jogo["ordem"][l] = random.sample(LIGAS[l], len(LIGAS[l]))
+        fortes = sorted(LIGAS[l], key=lambda c: -jogo["f"][c])[:9]
+        jogo["rivais"][l] = [{**joia(random.choice(fortes), g), "ov": round(jogo["f"][fortes[2]] + random.uniform(-1, 4))} for g in "AAAAMMD"]
+        for k in range(janela(l, jogo["parte"])[0]):  # entrou no meio do ano: põe a tabela em dia
+            for a, b in jogos_da_rodada(l, k):
+                simula(l, a, b)
+
+
+def jogos_da_rodada(l, r):
+    v = jogo["ordem"][l]
+    n = len(v)
+    k = r % (n - 1)
+    g = [v[0]] + v[1 + k:] + v[1:1 + k]
+    pares = [(g[i], g[n - 1 - i]) for i in range(n // 2)]
+    troca = (r >= n - 1) ^ (r % 2 == 1)
+    return [(b, a) if troca else (a, b) for a, b in pares]
+
+
+def janela(l, p):
+    total = 2 * (len(LIGAS[l]) - 1)
+    return round(total * p / jogo["partes"]), round(total * (p + 1) / jogo["partes"])
+
+
+def poisson(l):
+    k, p, lim = 0, 1.0, math.exp(-l)
+    while True:
+        p *= random.random()
+        if p <= lim:
+            return k
+        k += 1
+
+
+def marca(l, a, b, ga, gb):
+    for c, x, y in ((a, ga, gb), (b, gb, ga)):
+        t = jogo["tab"][l][c]
+        t[0] += 3 if x > y else 1 if x == y else 0
+        t[1 if x > y else 2 if x == y else 3] += 1
+        t[4] += x
+        t[5] += y
+
+
+def simula(l, a, b, conta=True):
+    fa, fb = forca(a), forca(b)
+    ga, gb = poisson(1.45 * math.exp((fa - fb) / 17 + .1)), poisson(1.2 * math.exp((fb - fa) / 17))
+    if conta:
+        marca(l, a, b, ga, gb)
+        for c, g, s in ((a, ga, gb), (b, gb, ga)):
+            for j in do_clube(c):
+                if not j["c"]["lesao"]:
+                    joga_simulado(j["c"], g, s, c)
+    return ga, gb
+
+
+def joga_simulado(c, gols, sofreu, clube):
+    dif = max(.35, min(1.7, math.exp((ov_hoje(c) - jogo["f"][clube]) / 17)))
+    _, _, pg, pa = POS[c["pos"]]
+    g = sum(random.random() < min(.5, pg * dif) for _ in range(gols))
+    a = sum(random.random() < min(.45, pa * dif) for _ in range(gols - g))
+    soma(c, g, a, 6.1 + .95 * g + .6 * a + (.4 if gols > sofreu else -.2) + (.5 if not sofreu and POS[c["pos"]][0] in ("DEF", "GOL") else 0) + random.gauss(0, .35) + (ov_hoje(c) - jogo["f"][clube]) * .02)
+
+
+def soma(c, g, a, nota, onde=("st", "car")):
+    for k in onde:
+        x = c[k]
+        x["j"] += 1
+        x["g"] += g
+        x["a"] += a
+        x["n"] += max(3, min(10, nota))
+
+
+def media(x):
+    return round(x["n"] / x["j"], 2) if x["j"] else 0
+
+
+def classifica(l):
+    return sorted(jogo["tab"][l], key=lambda c: (-jogo["tab"][l][c][0], -(jogo["tab"][l][c][4] - jogo["tab"][l][c][5]), -jogo["tab"][l][c][4], c))
+
+
+def temporada_nova():
+    jogo.update(parte=0, tab={}, ordem={}, partidas=[], premios=None, copa=None, duelos={})
+    for a in jogo["astros"]:
+        a["gols"] = a["ass"] = 0
+    for l in LIGAS:
+        if l not in jogo["vagas"]:
+            jogo["vagas"][l] = sorted(LIGAS[l], key=lambda c: -jogo["f"][c])[:6 if l == "Brasil" else 4 if l not in ("França", "Portugal") else 3]
+    jogo["rivais"] = {}
+    for l in ligas_ativas():
+        prepara_liga(l)
+    for j in todos():
+        if j["c"]:
+            j["c"].update(st=zerado(), ov0=ov(j["c"]), pediu=[], reforco=False)
+            j["resumo"] = None
+    fase("pre", jogo["opcoes"]["tempo"])
+
+
+# ---------- Semana ----------
+def semana():
+    for j in ativos():
+        c = j["c"]
+        j["escolhas"] = {}
+        usados = j.setdefault("vida", [])
+        livres = [k for k in range(len(VIDA)) if k not in usados] or list(range(len(VIDA)))
+        k = random.choice(livres)
+        j["vida"] = (usados + [k])[-14:]
+        j["ev"] = k
+        c["lesao"] = max(0, c["lesao"] - 1)
+    fase("semana", jogo["opcoes"]["tempo"] + 10)
+
+
+TREINOS = {"pesado": ("Treinar pesado", "Muita experiência, gasta 20 de energia"), "leve": ("Treinar leve", "Alguma experiência, gasta 6"), "descanso": ("Descansar", "Recupera 30 de energia")}
+
+
+def fecha_semana():
+    for j in ativos():
+        c, e = j["c"], j["escolhas"]
+        t = e.get("treino", "leve")
+        if c["lesao"]:
+            c["ene"] = min(100, c["ene"] + 25)
+        elif t == "pesado":
+            risco = .03 + max(0, 45 - c["ene"]) * .008
+            efeitos(c, {"ene": -20, "xp": 34})
+            if random.random() < risco:
+                c["lesao"] = 2 if random.random() < .25 else 1
+                noticia(f"{j['nome']} se machucou no treino e fica fora do próximo jogo decisivo{' e do seguinte' if c['lesao'] == 2 else ''}.")
+        elif t == "leve":
+            efeitos(c, {"ene": -6, "xp": 17})
+        else:
+            efeitos(c, {"ene": 30})
+        if "vida" not in e:
+            e["vida"] = random.randrange(3)
+            efeitos(c, VIDA[j["ev"]][1][e["vida"]][1])
+
+
+# ---------- Partidas ----------
+def nova_partida(casa, fora, tipo, titulo, l=None, r=None, nomes=None):
+    gente = [] if nomes else [j["id"] for j in do_clube(casa) + do_clube(fora) if not j["c"]["lesao"]]
+    n = 4 if tipo != "liga" else 3
+    p = {"id": jogo["prox"], "casa": casa, "fora": fora, "tipo": tipo, "titulo": titulo, "liga": l, "rod": r, "g": [0, 0], "gente": gente, "lado": {}, "k": 0, "n": n, "min": 0, "estado": "intro", "ate": agora() + 4, "dura": 4, "vez": {}, "resp": {}, "res": {},
+         "nota": {i: 6.0 for i in gente}, "gols": {i: 0 for i in gente}, "ass": {i: 0 for i in gente}, "log": [], "pensa": {}, "venceu": None, "forca": [], "minutos": sorted(random.sample(range(9, 90), n)), "ultimo": 0}
+    for i in gente:
+        p["lado"][i] = 0 if quem(i)["c"]["clube"] == casa else 1
+    p["forca"] = [forca(casa), forca(fora)] if not nomes else []
+    jogo["prox"] += 1
+    return p
+
+
+def marca_partidas():
+    """Escolhe o jogo decisivo de cada um. Se dois amigos se cruzam nesta parte do campeonato, é esse o jogo."""
+    ps, usados = [], set()
+    clubes = {j["c"]["clube"] for j in ativos() if not j["c"]["lesao"]}
+    todas = []
+    for l in ligas_ativas():
+        a, b = janela(l, jogo["parte"])
+        for r in range(a, b):
+            for x, y in jogos_da_rodada(l, r):
+                if x in clubes or y in clubes:
+                    chave = "|".join(sorted((x, y)))
+                    peso = (200 - 60 * jogo["duelos"].get(chave, 0) if x in clubes and y in clubes else 0) + max(jogo["f"][x], jogo["f"][y]) + random.uniform(0, 12)
+                    todas.append((peso, l, r, x, y))
+    for _, l, r, x, y in sorted(todas, reverse=True):
+        if (x in clubes and x in usados) or (y in clubes and y in usados):
+            continue
+        usados |= {x, y} & clubes
+        if x in clubes and y in clubes:
+            k = "|".join(sorted((x, y)))
+            jogo["duelos"][k] = jogo["duelos"].get(k, 0) + 1
+        ps.append(nova_partida(x, y, "liga", f"{'Brasileirão' if l == 'Brasil' else l}, rodada {r + 1}", l, r))
+    jogo["partidas"] = ps
+    if ps:
+        fase("partida", 900)
+    else:
+        giro()
+
+
+def dupla(p, i):
+    return POS[quem(i)["c"]["pos"]][0]
+
+
+def abre_lance(p):
+    m0, m1 = p["ultimo"], p["minutos"][p["k"]]
+    fundo(p, m1 - m0)
+    p["min"] = p["ultimo"] = m1
+    p.update(estado="escolha", vez={}, resp={}, res={}, ate=agora() + jogo["opcoes"]["tempo"], dura=jogo["opcoes"]["tempo"])
+    for i in p["gente"]:
+        g = dupla(p, i)
+        ja = p.setdefault("ja", {}).setdefault(i, [])
+        livres = [x for x in range(len(LANCES[g])) if x not in ja]
+        x = random.choice(livres)
+        ja.append(x)
+        p["vez"][i] = x
+        p["pensa"][i] = agora() + random.uniform(1.5, 6)
+    jogo["n"] += 1
+
+
+def fundo(p, minutos):
+    """Os gols que saem sem passar pelos pés dos amigos."""
+    a, b = p["forca"]
+    for s, x, y, casa in ((0, a, b, .08), (1, b, a, 0)):
+        if random.random() < 1 - math.exp(-minutos / 90 * .85 * math.exp((x - y) / 17 + casa)):
+            p["g"][s] += 1
+            registra(p, f"Gol {de(nome_time(p, s))}!", s)
+
+
+def nome_time(p, s):
+    return p["fora"] if s else p["casa"]
+
+
+def registra(p, t, s=None):
+    p["log"] = [[p["min"], t, s]] + p["log"][:9]
+
+
+def resolve(p):
+    ordem = random.sample(p["gente"], len(p["gente"]))
+    for i in ordem:
+        j = quem(i)
+        c, s = j["c"], p["lado"][i]
+        sit, ops = LANCES[dupla(p, i)][p["vez"][i]]
+        dormiu = i not in p["resp"]
+        k, mira = p["resp"].get(i, [random.randrange(len(ops)), .3])
+        txt, at, dif, rende, tem = ops[k]
+        adv = p["forca"][1 - s]
+        x = c["at"][at] - max(0, 50 - c["ene"]) * .16 + (c["mor"] - 65) * .06 + ESTILO[c["estilo"]][at] * .3 - (adv * .62 + 28) - dif - (3 if dormiu else 0)
+        if tem:
+            x += (mira - .5) * 17
+        ch = min(.93, max(.07, 1 / (1 + math.exp(-x / 10))))
+        deu, nota = random.random() < ch, 0
+        if rende == "gol":
+            if deu:
+                p["g"][s] += 1
+                p["gols"][i] += 1
+                r, nota = random.choice(DEU["gol"]), 1.25
+            else:
+                r, nota = random.choice(NAO["gol"]), -.3
+        elif rende == "ass":
+            if deu and random.random() < .74:
+                p["g"][s] += 1
+                p["ass"][i] += 1
+                r, nota = random.choice(DEU["ass"]), .95
+            elif deu:
+                r, nota = random.choice(QUASE), .4
+            else:
+                r, nota = random.choice(NAO["ass"]), -.25
+        elif rende == "def":
+            if deu:
+                r, nota = random.choice(DEU["def"]), .75
+            elif random.random() < .62:
+                p["g"][1 - s] += 1
+                r, nota = random.choice(TOMOU), -.55
+            else:
+                r, nota = random.choice(SALVOU), -.2
+        else:
+            r, nota = (random.choice(DEU["posse"]), .3) if deu else (random.choice(NAO["posse"]), -.2)
+            if deu:
+                p["forca"][s] += 1.2
+        p["nota"][i] = max(3, min(10, p["nota"][i] + nota))
+        p["res"][i] = {"t": txt, "r": ("Você demorou, e foi no susto. " if dormiu else "") + r, "ok": deu, "rende": rende, "ch": round(ch * 100), "gol": rende == "gol" and deu, "k": k}
+        registra(p, f"{j['nome']}: {r}", s if rende != "def" or deu else 1 - s)
+    p.update(estado="mostra", ate=agora() + 5, dura=5, k=p["k"] + 1)
+    jogo["n"] += 1
+
+
+def tique():
+    if jogo["fase"] != "partida":
+        return
+    for p in jogo["partidas"]:
+        if p["estado"] == "escolha":
+            for i in p["gente"]:
+                if quem(i)["robo"] and i not in p["resp"] and agora() >= p["pensa"][i]:
+                    p["resp"][i] = [random.randrange(3), random.uniform(.3, .9)]
+                    jogo["n"] += 1
+            if len(p["resp"]) == len(p["gente"]) and p["ate"] - agora() > .5:
+                p["ate"] = agora() + .5
+        if p["estado"] != "fim" and agora() >= p["ate"]:
+            passa(p)
+    if all(p["estado"] == "fim" and agora() >= p["ate"] for p in jogo["partidas"]):
+        jogo["ate"] = agora()
+
+
+def voltou(seg):
+    for p in jogo.get("partidas", []):
+        p["ate"] += seg
+        p["pensa"] = {k: v + seg for k, v in p["pensa"].items()}
+
+
+def passa(p):
+    if p["estado"] == "escolha":
+        resolve(p)
+    elif p["k"] < p["n"]:
+        abre_lance(p)
+    else:
+        encerra(p)
+
+
+def encerra(p):
+    fundo(p, 90 - p["ultimo"])
+    p["min"] = 90
+    a, b = p["g"]
+    if p["tipo"] != "liga" and a == b:
+        x = 0
+        y = 0
+        while x == y:
+            x, y = sum(random.random() < .76 for _ in range(5)), sum(random.random() < .76 for _ in range(5))
+        p["pen"] = [x, y]
+        a, b = (1, 0) if x > y else (0, 1)
+        registra(p, f"Nos pênaltis: {p['pen'][0]} x {p['pen'][1]}")
+    p["venceu"] = 0 if a > b else 1 if b > a else None
+    if p["tipo"] == "liga":
+        marca(p["liga"], p["casa"], p["fora"], *p["g"])
+    for i in p["gente"]:
+        c, s = quem(i)["c"], p["lado"][i]
+        ganhou = p["venceu"] == s
+        n = max(3, min(10, p["nota"][i] + (.5 if ganhou else -.2 if p["venceu"] is not None else .1)))
+        if p["g"][1 - s] == 0 and dupla(p, i) in ("DEF", "GOL"):
+            n = min(10, n + .6)
+        p["nota"][i] = n
+        soma(c, p["gols"][i], p["ass"][i], n, ("st", "car") if p["tipo"] != "selecao" else ("sel",))
+        efeitos(c, {"mor": round((n - 6.3) * 4 + (4 if ganhou else -3)), "ene": -11, "fam": max(-2, round((n - 6.5) * 2.2)), "xp": 10 + (n - 5) * 11})
+        if p["gols"][i] >= 3:
+            noticia(f"{quem(i)['nome']} fez {p['gols'][i]} gols em {p['casa']} x {p['fora']}!")
+    p.update(estado="fim", ate=agora() + 5, dura=5)
+    jogo["n"] += 1
+
+
+def giro():
+    """Joga o resto das rodadas desta parte e mostra como ficou."""
+    feitos = {(p["liga"], p["rod"], p["casa"]) for p in jogo["partidas"] if p["tipo"] == "liga"}
+    for l in ligas_ativas():
+        prepara_liga(l)
+        a, b = janela(l, jogo["parte"])
+        for r in range(a, b):
+            for x, y in jogos_da_rodada(l, r):
+                if (l, r, x) not in feitos:
+                    simula(l, x, y)
+    for a in jogo["astros"] + [x for v in jogo["rivais"].values() for x in v]:
+        n = 38 / jogo["partes"]
+        g = {"A": .62, "M": .22, "D": .07, "G": 0}[a["g"]] * math.exp((a["ov"] - 86) / 11) * (1.45 if a["ov"] < 83 else 1)
+        a["gols"] += poisson(n * g)
+        a["ass"] += poisson(n * {"A": .24, "M": .3, "D": .12, "G": 0}[a["g"]] * math.exp((a["ov"] - 86) / 14))
+    for j in ativos():
+        c = j["c"]
+        c["din"] += round((ov(c) - 55) ** 2 / 30 / jogo["partes"] * 5 + c["fam"] * .3)
+        c["ene"] = min(100, c["ene"] + 6)
+        responde_pedido(j)
+    jogo["parte"] += 1
+    fase("giro", 11)
+
+
+# ---------- Pedidos ao clube ----------
+def acha_pedido(j, d):
+    c, t = j["c"], d.get("v")
+    if c["mor"] < 60 and t != "sair":
+        return "Você ainda não tem moral para pedir isso. Precisa de 60."
+    if t in c["pediu"]:
+        return "Você já pediu isso nesta temporada."
+    if t == "reforco":
+        c["pediu"].append(t)
+        j["pedido"] = ["reforco", None]
+        return "O diretor anotou. A resposta sai depois da rodada."
+    if t == "sair":
+        c["pediu"].append(t)
+        c["mor"] = max(0, c["mor"] - 8)
+        c["sair"] = True
+        return "Pedido feito: mais clubes vão aparecer no próximo mercado."
+    if t == "amigo":
+        x = quem(d.get("id"))
+        if not x or x is j or not x["c"] or not x["c"]["clube"] or x["c"]["clube"] == c["clube"]:
+            return "Escolha um amigo de outro clube."
+        c["pediu"].append(t)
+        j["pedido"] = ["amigo", x["id"]]
+        return f"O diretor vai conversar com {x['nome']}."
+    return ""
+
+
+def responde_pedido(j):
+    p, c = j.get("pedido"), j["c"]
+    j["pedido"] = None
+    if not p:
+        return
+    if p[0] == "reforco":
+        if random.random() < .25 + c["mor"] * .005 + c["fam"] * .003:
+            c["reforco"] = True
+            noticia(f"{c['clube']} atende {j['nome']} e contrata reforço de peso.")
+        else:
+            noticia(f"{c['clube']} diz a {j['nome']} que não há dinheiro para reforço.")
+    else:
+        x = quem(p[1])
+        if x and x["c"]:
+            x["c"].setdefault("convites", []).append([c["clube"], j["nome"]])
+            noticia(f"{j['nome']} quer jogar com {x['nome']}: {c['clube']}. A proposta chega no próximo mercado.")
+
+
+# ---------- Copas ----------
+def copas():
+    """Libertadores, Champions e, em ano de torneio, a seleção. Só a final é jogada ao vivo."""
+    jogo["copa"], ps = [], []
+    for nome_, ligas in (("Libertadores", ["Brasil"]), ("Champions League", [l for l in LIGAS if l != "Brasil"])):
+        dentro = [c for l in ligas for c in jogo["vagas"][l]]
+        vivos = {c: "campanha" for c in dentro if do_clube(c)}
+        if not vivos:
+            continue
+        rivais = [c for c in dentro if c not in vivos] or ["Real Madrid"]
+        if nome_ == "Libertadores":
+            rivais = [c for c in rivais if CLUBES[c][0] == "Brasil"]
+        chegaram = []
+        for c in vivos:
+            caiu = None
+            for f, extra in (("na fase de grupos", -9), ("nas oitavas", -3), ("nas quartas", 0), ("na semifinal", 2)):
+                r = random.choice(rivais)
+                if random.random() > 1 / (1 + math.exp(-(forca(c) + 1.5 - jogo["f"][r] - extra) / 6.5)):
+                    caiu = f
+                    break
+            if caiu:
+                jogo["copa"].append([nome_, c, caiu])
+                noticia(f"{c} caiu {caiu} da {nome_}.")
+            else:
+                chegaram.append(c)
+        random.shuffle(chegaram)
+        for c in chegaram[2:]:
+            jogo["copa"].append([nome_, c, "na semifinal"])
+        chegaram = chegaram[:2]
+        if chegaram:
+            r = chegaram[1] if len(chegaram) > 1 else max(random.sample(rivais, min(3, len(rivais))), key=lambda c: jogo["f"][c])
+            for c in {chegaram[0], r} & set(vivos):
+                jogo["copa"].append([nome_, c, "na final"])
+            ps.append(nova_partida(chegaram[0], r, nome_, f"Final da {nome_}"))
+    ps = [p for p in ps if p["gente"]]
+    jogo["partidas"] = ps
+    if ps:
+        fase("partida", 900)
+    else:
+        selecao()
+
+
+def taca(p):
+    if p["venceu"] is None or p["tipo"] == "liga":
+        return
+    if p["tipo"] == "selecao":
+        for i in p["gente"]:
+            if p["lado"][i] == p["venceu"]:
+                premia(quem(i), p["copa"])
+        noticia(f"{nome_time(p, p['venceu'])} vence a {p['copa']}!")
+        return
+    c = nome_time(p, p["venceu"])
+    for j in do_clube(c):
+        premia(j, p["tipo"])
+    noticia(f"{c} é campeão da {p['tipo']}!")
+    jogo["campeoes"].insert(0, [jogo["ano"], p["tipo"], c, [j["nome"] for j in do_clube(c)]])
+
+
+def torneio():
+    a = jogo["ano"]
+    return "Copa do Mundo" if a % 4 == 2 else "copa continental" if a % 4 == 0 else None
+
+
+def convocado(c):
+    return ov(c) >= PAISES[c["pais"]] - 11 + (3 if c["pos"] == "Goleiro" else 0) - c["fam"] * .03
+
+
+def selecao():
+    t = torneio()
+    if not t:
+        return premiacao()
+    ps, por = [], {}
+    for j in ativos():
+        if convocado(j["c"]) and not j["c"]["lesao"]:
+            por.setdefault(j["c"]["pais"], []).append(j)
+    europa = {"França", "Espanha", "Inglaterra", "Portugal", "Alemanha", "Itália", "Holanda", "Bélgica", "Croácia", "Noruega", "Suíça", "Turquia"}
+    amer = {"Brasil", "Argentina", "Uruguai", "Colômbia", "Estados Unidos", "México", "Equador"}
+    finais = {}
+    for pais, js in por.items():
+        nome_ = t if t == "Copa do Mundo" else "Eurocopa" if pais in europa else "Copa América" if pais in amer else None
+        if not nome_:
+            continue
+        f = PAISES[pais] + sum(max(0, ov(j["c"]) - PAISES[pais] + 4) * .25 for j in js)
+        rivais = [p for p in RIVAIS_COPA if p != pais and (t == "Copa do Mundo" or (p in europa) == (pais in europa))]
+        caiu = None
+        for q, extra in (("na fase de grupos", -12), ("nas oitavas", -4), ("nas quartas", 0), ("na semifinal", 1)):
+            if random.random() > 1 / (1 + math.exp(-(f + 2 - RIVAIS_COPA[random.choice(rivais)] - extra) / 5)):
+                caiu = q
+                break
+        for j in js:
+            for _ in range({"na fase de grupos": 3, "nas oitavas": 4, "nas quartas": 5}.get(caiu, 6)):
+                g = sum(random.random() < POS[j["c"]["pos"]][2] for _ in range(poisson(1.6)))
+                soma(j["c"], g, int(random.random() < POS[j["c"]["pos"]][3]), 6.6 + g * .9 + random.gauss(0, .4), ("sel",))
+            j["c"]["fam"] = min(100, j["c"]["fam"] + 6)
+        if caiu:
+            jogo["copa"].append([nome_, pais, caiu])
+            noticia(f"{pais} {'caíram' if pais == 'Estados Unidos' else 'caiu'} {caiu} da {nome_}. {' e '.join(j['nome'] for j in js)} estava{'m' if len(js) > 1 else ''} lá.")
+        else:
+            finais.setdefault(nome_, []).append((pais, js, f))
+    for nome_, lista in finais.items():
+        random.shuffle(lista)
+        a = lista[0]
+        rivais = [p for p in RIVAIS_COPA if p != a[0] and (t == "Copa do Mundo" or (p in europa) == (a[0] in europa))]
+        if len(lista) > 1:
+            b = lista[1]
+        else:
+            r = random.choice(sorted(rivais, key=lambda p: -RIVAIS_COPA[p])[:5])
+            b = (r, [], RIVAIS_COPA[r])
+        p = nova_partida(a[0], b[0], "selecao", f"Final da {nome_}", nomes=True)
+        p["gente"] = [j["id"] for j in a[1] + b[1]]
+        for j in a[1] + b[1]:
+            i = j["id"]
+            p["lado"][i], p["nota"][i], p["gols"][i], p["ass"][i] = 0 if j in a[1] else 1, 6.0, 0, 0
+            jogo["copa"].append([nome_, j["c"]["pais"], "na final"])
+        p["forca"], p["copa"] = [a[2], b[2]], nome_
+        ps.append(p)
+    jogo["partidas"] = ps
+    if ps:
+        fase("partida", 900)
+    else:
+        premiacao()
+
+
+# ---------- Fim do ano ----------
+def premia(j, nome_):
+    j["c"]["premios"].append([nome_, jogo["ano"]])
+    if nome_ in ("Copa do Mundo", "Bola de Ouro", "Champions League", "Libertadores"):
+        efeitos(j["c"], {"fam": 12, "mor": 12})
+
+
+def legado(c):
+    return sum(LEGADO.get(n, 0) for n, _ in c["premios"]) + round(c["car"]["g"] * .35 + c["car"]["a"] * .25 + c["car"]["j"] * .06 + max(0, ov(c) - 70) * 1.2)
+
+
+def premiacao():
+    lista = []
+    cam = {}
+    for l in jogo["tab"]:
+        t = classifica(l)
+        cam[l] = t[0]
+        jogo["vagas"][l] = t[:6 if l == "Brasil" else 4 if l not in ("França", "Portugal") else 3]
+        for j in do_clube(t[0]):
+            premia(j, "Campeão nacional")
+        jogo["campeoes"].insert(0, [jogo["ano"], l, t[0], [j["nome"] for j in do_clube(t[0])]])
+        lista.append([f"Campeão: {l}", t[0], ", ".join(j["nome"] for j in do_clube(t[0])) or f"{jogo['tab'][l][t[0]][0]} pontos", bool(do_clube(t[0]))])
+        gente = [(j["nome"], j["c"]["st"]["g"], j["c"]["st"]["a"], ov(j["c"]) + (media(j["c"]["st"]) - 6.8) * 9 + j["c"]["st"]["g"] * .35 + j["c"]["st"]["a"] * .3 + (5 if j["c"]["clube"] == t[0] else 0), j) for j in ativos() if CLUBES[j["c"]["clube"]][0] == l and j["c"]["st"]["j"] > 8]
+        gente += [(a["nome"], a["gols"], a["ass"], a["ov"] + a["gols"] * .35 + a["ass"] * .3 + (5 if a["clube"] == t[0] else 0), None) for a in jogo["astros"] + jogo["rivais"].get(l, []) if CLUBES[a["clube"]][0] == l]
+        if not gente:
+            continue
+        for titulo, chave, un in (("Artilheiro", 1, "gols"), ("Garçom do ano", 2, "assistências"), ("Craque do campeonato", 3, "")):
+            x = max(gente, key=lambda y: (y[chave], random.random()))
+            if x[4]:
+                premia(x[4], titulo)
+            lista.append([f"{titulo}: {l}", x[0], f"{x[chave]} {un}" if un else "", bool(x[4])])
+        for x in sorted(gente, key=lambda y: -y[3])[:11]:
+            if x[4]:
+                premia(x[4], "Seleção do campeonato")
+                lista.append([f"Seleção do campeonato: {l}", x[0], "", True])
+    if jogo["temp"] == 1 and ativos():  # na primeira temporada, a revelação sai só entre os amigos
+        x = max(ativos(), key=lambda j: media(j["c"]["st"]) + j["c"]["st"]["g"] * .03)
+        premia(x, "Revelação da turma")
+        lista.append(["Revelação da turma", x["nome"], f"nota média {str(media(x['c']['st'])).replace('.', ',')}", True])
+    corrida = []
+    for j in ativos():
+        c = j["c"]
+        t = sum({"Champions League": 12, "Libertadores": 6, "Copa do Mundo": 14, "Eurocopa": 8, "Copa América": 8, "Campeão nacional": 5}.get(n, 0) for n, a in c["premios"] if a == jogo["ano"])
+        corrida.append([j["nome"], ov(c) + (media(c["st"]) - 7) * 8 + c["st"]["g"] * .22 + c["st"]["a"] * .2 + t + (jogo["f"][c["clube"]] - 82) * .55, j, c["clube"]])
+    corrida += [[a["nome"], a["ov"] + a["gols"] * .22 + a["ass"] * .2 + (6 if cam.get(CLUBES[a["clube"]][0]) == a["clube"] else 0) + (jogo["f"][a["clube"]] - 82) * .55 + random.uniform(0, 5), None, a["clube"]] for a in jogo["astros"]]
+    corrida.sort(key=lambda x: -x[1])
+    jogo["bola"] = [[x[0], x[3], bool(x[2])] for x in corrida[:10]]
+    if corrida[0][2]:
+        premia(corrida[0][2], "Bola de Ouro")
+        noticia(f"{corrida[0][0]} É BOLA DE OURO! O melhor do mundo é da turma!")
+    lista.append(["Bola de Ouro", corrida[0][0], corrida[0][3], bool(corrida[0][2])])
+    for x in lista:
+        if x[3] and "Seleção" not in x[0] and "Bola" not in x[0]:
+            noticia(f"{x[0]}. {x[1]}{', com ' + x[2] if x[2] else ''}.")
+    jogo["premios"] = lista
+    for j in ativos():
+        c = j["c"]
+        j["resumo"] = {"ano": jogo["ano"], "clube": c["clube"], "j": c["st"]["j"], "g": c["st"]["g"], "a": c["st"]["a"], "n": media(c["st"]), "ov": ov(c), "ov0": c["ov0"], "premios": [n for n, a in c["premios"] if a == jogo["ano"]], "copa": [x for x in jogo["copa"] or [] if x[1] in (c["clube"], c["pais"])]}
+        c["hist"].insert(0, [jogo["ano"], c["clube"], c["st"]["j"], c["st"]["g"], c["st"]["a"], media(c["st"]), ov(c)])
+    fase("premios", 22)
+
+
+def vira_o_ano():
+    jogo["ano"] += 1
+    jogo["temp"] += 1
+    for n, v in CLUBES.items():
+        jogo["f"][n] = round(max(60, min(94, jogo["f"][n] + (v[1] - jogo["f"][n]) * .25 + random.gauss(0, 1.5))), 1)
+    novos = []
+    for a in jogo["astros"]:
+        a["idade"] += 1
+        a["ov"] += random.choice((1, 1, 2)) if a["idade"] < 24 else random.choice((-1, 0, 0, 1)) if a["idade"] < 30 else random.choice((-2, -1, -1, 0))
+        a["ov"] = min(94, a["ov"])
+        if a["idade"] > 34 and random.random() < .4 or a["idade"] > 38 or a["ov"] < 72:
+            novos.append(joia(a["clube"], a["g"]))
+        else:
+            if random.random() < .07:
+                a["clube"] = random.choice(sorted(CLUBES, key=lambda c: -jogo["f"][c])[:18])
+            novos.append(a)
+    jogo["astros"] = novos
+    for j in ativos():
+        c = j["c"]
+        c["idade"] += 1
+        c["anos"] += 1
+        c["ene"], c["lesao"] = 100, 0
+        c["mor"] = round(c["mor"] * .6 + 28)
+        if c["idade"] >= 32:
+            for i in range(6):
+                if random.random() < (c["idade"] - 30) * (.16 if i in (4, 5) else .09):
+                    c["at"][i] = max(45, c["at"][i] - 1)
+    abre_mercado()
+
+
+def joia(clube, g):
+    n = f"{random.choice(NOMES_JOIA)} {random.choice(SOBRENOMES)}"
+    return {"nome": n, "clube": clube, "ov": random.randint(79, 85), "idade": random.randint(18, 21), "g": g, "gols": 0, "ass": 0}
+
+
+def propostas(c, n=3, extra=0):
+    o = ov(c) + c["fam"] * .05 + extra
+    bons = [x for x in CLUBES if x != c["clube"] and o - 9 <= jogo["f"][x] <= o + 4]
+    bons = bons or sorted((x for x in CLUBES if x != c["clube"]), key=lambda x: abs(jogo["f"][x] - o))[:6]
+    return [[x, None] for x in random.sample(bons, min(n, len(bons)))]
+
+
+def abre_mercado():
+    for j in ativos():
+        c = j["c"]
+        q = propostas(c, 3, 3) + propostas(c, 1, 6) if c["sair"] else propostas(c, random.choice((1, 2, 2, 3)))
+        for clube, amigo in c.pop("convites", []):
+            if clube != c["clube"]:
+                q.insert(0, [clube, amigo])
+        vistos, j["ofertas"] = set(), []
+        for x in q:
+            if x[0] not in vistos:
+                vistos.add(x[0])
+                j["ofertas"].append(x)
+        c["sair"] = False
+        if c["idade"] >= 41:
+            aposenta(j)
+    fase("mercado", jogo["opcoes"]["tempo"] + 15)
+
+
+def aposenta(j):
+    c = j["c"]
+    jogo["lendas"] = sorted(jogo["lendas"] + [{"nome": j["nome"], "cor": j["cor"], "c": {k: c[k] for k in ("pos", "visual", "num", "clube", "premios", "car", "anos", "at")}, "ov": ov(c), "legado": legado(c)}], key=lambda x: -x["legado"])[:12]
+    noticia(f"{j['nome']} se aposenta aos {c['idade']} anos, com {c['car']['g']} gols e {c['car']['j']} jogos.")
+    j.update(c=None, ofertas=[], resumo=None, feito=True)
+
+
+def assina(j, clube):
+    c = j["c"]
+    antes = c["clube"]
+    c["clube"] = clube
+    j["ofertas"] = []
+    if antes and antes != clube:
+        noticia(f"{j['nome']} troca {antes} por {clube}!")
+    elif not antes:
+        noticia(f"{j['nome']} é a nova promessa {de(clube)}.")
+    if jogo["fase"] not in ("peneira", "criar", "mercado"):
+        prepara_liga(CLUBES[clube][0])
+
+
+def abre_peneira(j):
+    if jogo["opcoes"]["inicio"] == "brasil":
+        v = sorted(LIGAS["Brasil"], key=lambda c: jogo["f"][c])
+        usados = {x["c"]["clube"] for x in ativos()}
+        v = [c for c in v if c not in usados] or v
+        fracos, fortes = v[:len(v) * 2 // 3], v[len(v) * 2 // 3:]
+        j["ofertas"] = [[c, None] for c in random.sample(fracos, 2) + [random.choice(fortes)]]
+    else:
+        j["ofertas"] = [[c, None] for c in random.sample([c for c in CLUBES if jogo["f"][c] <= 79], 3)]
+
+
+# ---------- O que faz o jogo andar ----------
+def cria_robos():
+    for j in todos():
+        if j["robo"] and not j["c"]:
+            robo_age(j)
+
+
+def na_partida(j):
+    f = jogo["fase"]
+    if f == "criar":
+        return not j["c"]
+    if not j["c"]:
+        return False
+    return bool(j["ofertas"]) if f in ("peneira", "mercado") else bool(j["c"]["clube"])
+
+
+def avanca():
+    f = jogo["fase"]
+    if f == "criar":
+        cria_robos()
+        for j in todos():
+            if j["c"]:
+                abre_peneira(j)
+        fase("peneira", jogo["opcoes"]["tempo"])
+    elif f == "peneira":
+        for j in todos():
+            if j["c"] and not j["c"]["clube"]:
+                assina(j, random.choice(j["ofertas"])[0])
+        if ativos():
+            temporada_nova()
+        else:
+            fase("criar", 60)
+    elif f == "pre":
+        for j in ativos():
+            if "pre" not in j["escolhas"] and not j["feito"]:
+                efeitos(j["c"], PRE[random.randrange(3)][1])
+        semana()
+    elif f == "semana":
+        fecha_semana()
+        marca_partidas()
+    elif f == "partida":
+        for p in jogo["partidas"]:
+            while p["estado"] != "fim":
+                passa(p)
+        tipo = jogo["partidas"][0]["tipo"]
+        for p in jogo["partidas"]:
+            taca(p)
+        giro() if tipo == "liga" else premiacao() if tipo == "selecao" else selecao()
+    elif f == "giro":
+        semana() if jogo["parte"] < jogo["partes"] else copas()
+    elif f == "premios":
+        vira_o_ano()
+    elif f == "mercado":
+        cria_robos()
+        for j in todos():
+            if j["c"] and not j["c"]["clube"]:  # criou o jogador no meio do ano e não escolheu
+                assina(j, random.choice(j["ofertas"])[0])
+            j["ofertas"] = []
+        if ativos():
+            temporada_nova()
+        else:
+            fase("criar", 60)
+
+
+def acao(j, d):
+    f, t, c = jogo["fase"], d.get("tipo"), j["c"]
+    if t == "criar" and not c:
+        j["c"], j["feito"] = carreira(d), True
+        if f not in ("criar",):
+            abre_peneira(j)
+        return ""
+    if not c:
+        return ""
+    if t == "clube" and d.get("v") in [x[0] for x in j["ofertas"]]:
+        assina(j, d["v"])
+        j["feito"] = True
+        return f"Contrato assinado com {d['v']}!"
+    if t == "ficar" and f == "mercado" and j["ofertas"]:
+        c["mor"] = min(100, c["mor"] + 6)
+        j["ofertas"], j["feito"] = [], True
+        return f"Você fica: {c['clube']}. A torcida agradece!"
+    if t == "evoluir" and type(d.get("v")) is int and 0 <= d["v"] < 6:
+        a = c["at"][d["v"]]
+        if a >= 99:
+            return "Esse atributo já está no máximo."
+        if c["pts"] < custo(a):
+            return "Você ainda não tem pontos para isso."
+        c["pts"] -= custo(a)
+        c["at"][d["v"]] += 1
+    elif t == "pedir" and f in ("semana", "giro", "pre") and c["clube"]:
+        return acha_pedido(j, d)
+    elif t == "aposentar" and f == "mercado" and c["idade"] >= 30:
+        aposenta(j)
+        return "Que carreira! Seu nome está no Hall da Fama."
+    elif t == "pre" and f == "pre" and d.get("v") in range(len(PRE)) and not j["feito"]:
+        efeitos(c, PRE[d["v"]][1])
+        j["feito"] = True
+        return PRE[d["v"]][0] + ": feito!"
+    elif f == "semana" and t == "treino" and d.get("v") in TREINOS:
+        j["escolhas"]["treino"] = d["v"]
+        j["feito"] = "vida" in j["escolhas"]
+    elif f == "semana" and t == "vida" and d.get("v") in (0, 1, 2) and "vida" not in j["escolhas"]:
+        j["escolhas"]["vida"] = d["v"]
+        efeitos(c, VIDA[j["ev"]][1][d["v"]][1])
+        j["feito"] = "treino" in j["escolhas"]
+    elif f == "partida" and t == "lance" and d.get("v") in (0, 1, 2):
+        p = next((p for p in jogo["partidas"] if j["id"] in p["gente"]), None)
+        m = d.get("mira", .5)
+        if p and p["estado"] == "escolha" and j["id"] not in p["resp"] and type(m) in (int, float) and 0 <= m <= 1:
+            p["resp"][j["id"]] = [d["v"], m]
+            jogo["n"] += 1
+    return ""
+
+
+def robo_age(j):
+    f = jogo["fase"]
+    if f == "criar" and not j["c"]:
+        acao(j, {"tipo": "criar", "pos": random.choice(list(POS)), "estilo": random.choice(list(ESTILO)), "pais": random.choice(["Brasil", "Brasil", "Brasil"] + list(PAISES)), "num": random.randint(1, 99), "visual": [random.randint(0, 7), random.randint(0, 7), random.randint(0, 4)]})
+        return
+    c = j["c"]
+    if not c:
+        return
+    while True:
+        i = max((x for x in range(6) if c["at"][x] < 99), key=lambda x: POS[c["pos"]][1][x] / custo(c["at"][x]) + random.random() * .05, default=None)
+        if i is None or c["pts"] < custo(c["at"][i]):
+            break
+        c["pts"] -= custo(c["at"][i])
+        c["at"][i] += 1
+    if f == "peneira" and j["ofertas"]:
+        acao(j, {"tipo": "clube", "v": random.choice(j["ofertas"])[0]})
+    elif f == "pre":
+        acao(j, {"tipo": "pre", "v": random.randrange(4)})
+    elif f == "semana":
+        acao(j, {"tipo": "treino", "v": "descanso" if c["ene"] < 45 else random.choice(["pesado", "pesado", "leve"])})
+        acao(j, {"tipo": "vida", "v": random.randrange(3)})
+        if c["mor"] > 65 and random.random() < .15:
+            acao(j, {"tipo": "pedir", "v": "reforco"})
+    elif f == "mercado" and j["ofertas"]:
+        m = max(j["ofertas"], key=lambda x: jogo["f"][x[0]])
+        acao(j, {"tipo": "clube", "v": m[0]} if jogo["f"][m[0]] > jogo["f"][c["clube"]] + 1 and random.random() < .7 else {"tipo": "ficar"})
+
+
+_sala = acao_host
+
+
+def acao_host(d):
+    if d.get("acao") == "encerrar" and jogo["fase"] not in ("sala", "fim") and "temp" in jogo:
+        x = [(j, legado(j["c"])) for j in ativos()] + [(j, 0) for j in todos() if not (j["c"] and j["c"]["clube"])]
+        podio([(j, f"{n} de legado") for j, n in sorted(x, key=lambda y: -y[1])])
+        return ""
+    return _sala(d)
+
+
+# ---------- O que cada tela vê ----------
+def carta(j, tudo=False):
+    c = j["c"]
+    if not c:
+        return None
+    x = {k: c[k] for k in ("pos", "pais", "num", "visual", "idade", "clube", "lesao")}
+    x.update(ov=ov(c), legado=legado(c), g=c["st"]["g"], a=c["st"]["a"], n=media(c["st"]), j=c["st"]["j"], tacas=sum(n in ("Copa do Mundo", "Champions League", "Libertadores", "Campeão nacional", "Copa América", "Eurocopa") for n, _ in c["premios"]), bolas=sum(n == "Bola de Ouro" for n, _ in c["premios"]))
+    if tudo:
+        x.update({k: c[k] for k in ("at", "pts", "ene", "mor", "fam", "din", "estilo", "hist", "pediu", "reforco", "anos")}, xp=round(c["xp"] / 18 * 100), custos=[custo(a) if a < 99 else None for a in c["at"]], car=[c["car"]["j"], c["car"]["g"], c["car"]["a"], media(c["car"])], sel=[c["sel"]["j"], c["sel"]["g"]],
+                 premios=[[n, sum(y == n for y, _ in c["premios"])] for n in LEGADO if any(y == n for y, _ in c["premios"])], hist=c["hist"][:20])
+    return x
+
+
+def ve_partida(p, j):
+    x = {k: p[k] for k in ("id", "casa", "fora", "tipo", "titulo", "g", "k", "n", "min", "estado", "dura", "log", "venceu")}
+    x["pen"] = p.get("pen")
+    x["resta"] = round(max(0, p["ate"] - (jogo["parou"] if jogo["pausado"] else agora())), 2)
+    x["gente"] = [[i, p["lado"][i], round(p["nota"][i], 1), p["gols"][i], p["ass"][i], i in p["resp"] if p["estado"] == "escolha" else True] for i in p["gente"]]
+    if j and j["id"] in p["gente"]:
+        i = j["id"]
+        if p["estado"] == "escolha":
+            s, ops = LANCES[dupla(p, i)][p["vez"][i]]
+            adv = p["forca"][1 - p["lado"][i]]
+            x["vez"] = {"t": s, "ops": [[o[0], o[1], o[3], o[4], 0 if j["c"]["at"][o[1]] - adv * .62 - 28 - o[2] > 5 else 1 if j["c"]["at"][o[1]] - adv * .62 - 28 - o[2] > -6 else 2] for o in ops], "resp": p["resp"].get(i, [None])[0]}
+        elif p["estado"] == "mostra":
+            x["res"] = p["res"].get(i)
+    return x
+
+
+def ve(j):
+    if "temp" not in jogo:
+        return {}
+    f = jogo["fase"]
+    e = {"ano": jogo["ano"], "temp": jogo["temp"], "parte": jogo["parte"], "partes": jogo["partes"], "noticias": jogo["noticias"][:14], "turma": {x["id"]: carta(x) for x in todos() if x["c"]}, "campeoes": jogo["campeoes"][:14], "lendas": [{**x, "c": {k: v for k, v in x["c"].items() if k != "premios"}, "premios": len(x["c"]["premios"])} for x in jogo["lendas"]], "torneio": torneio()}
+    c = j["c"] if j else None
+    if c:
+        e["meu"] = carta(j, True)
+        e["ofertas"] = [[x, round(jogo["f"][x]), CLUBES[x][0], a, [y["nome"] for y in do_clube(x)]] for x, a in j["ofertas"]]
+        if f == "semana" and c["clube"]:
+            s, ops = VIDA[j["ev"]]
+            v = j["escolhas"].get("vida")
+            e["semana"] = {"t": s, "ops": [o[0] for o in ops], "vida": v, "resp": ops[v][2] if v is not None else None, "ef": ops[v][1] if v is not None else None, "treino": j["escolhas"].get("treino")}
+        if f == "premios":
+            e["resumo"] = j["resumo"]
+    ligas = [CLUBES[c["clube"]][0]] if c and c["clube"] else list(jogo["tab"])[:1]
+    e["tabs"] = {l: [[x, *jogo["tab"][l][x]] for x in classifica(l)] for l in ligas if l in jogo["tab"]}
+    e["clubes"] = {x: CLUBES[x][2] for x in {y for l in e["tabs"] for y in LIGAS[l]} | {k["c"]["clube"] for k in ativos()} | {o[0] for o in (j["ofertas"] if j else [])} | {q[k] for q in jogo["partidas"] for k in ("casa", "fora") if q[k] in CLUBES} | {x["c"]["clube"] for x in jogo["lendas"]}}
+    if f == "partida":
+        e["partidas"] = [ve_partida(p, j) for p in jogo["partidas"]]
+    if f == "giro":
+        e["res"] = [[p["casa"], p["g"][0], p["g"][1], p["fora"], [[quem(i)["nome"], round(p["nota"][i], 1), p["gols"][i], p["ass"][i]] for i in p["gente"] if quem(i)]] for p in jogo["partidas"] if p["tipo"] == "liga"]
+    if f == "premios":
+        e["premios"], e["bola"] = jogo["premios"], jogo["bola"]
+    return e
+
+
+PAGINA = pagina("Carreira Futebol", ["Crie seu jogador e escolha o clube que vai lançar você, aos 17 anos.", "Entre os jogos, treine, descanse e resolva a vida fora de campo. Nos jogos decisivos, escolha o que fazer em cada lance.",
+                                     "Ganhe pontos e evolua até 99. Com moral, peça reforço ou chame um amigo para o seu clube.", "Vale Brasileirão, ligas da Europa, Libertadores, Champions, Copa do Mundo e Bola de Ouro, por quantas temporadas quiser."],
+                "family=Anton&family=Archivo:wght@500;700;800", r§§§:root{--fundo:#12b3d6;--tinta:#06303c;--corpo:"Archivo";--titulo:"Anton";--painel:#fff;--painelT:#06303c;--botao:#ffce3a;--botaoT:#06303c;--leve:#06303c;--leveT:#fff;--linha:#9fc4cd;--campo:#f1f9fb;--campoT:#06303c;--foco:#06303c;--curva:10px;--curvaG:16px;--forte:#ffce3a;--forteT:#06303c;--trilho:#06303c44;--veu:#12b3d6ee}
+h1,h2,h3{letter-spacing:.01em}.bloco{box-shadow:0 5px 0 #06303c22}.capa{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:center}.capa .figs{display:flex;justify-content:center}.capa .figs>*{width:33%;margin:0 -9px}.capa .figs>:nth-child(1){transform:rotate(-9deg)}.capa .figs>:nth-child(3){transform:rotate(9deg)}.capa .figs>:nth-child(2){z-index:1;transform:scale(1.13)}
+body[data-fase=partida] #tempo{visibility:hidden}#palco{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;align-items:start}[data-b=abas],[data-b=topo2]{grid-column:1/-1}[data-b=topo2]{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}[data-b=topo2] p{font-weight:700}
+[data-b=abas]{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px}[data-b=abas] button{flex:none;background:#ffffff80;color:#06303c;white-space:nowrap;padding:9px 15px}[data-b=abas] button.sim{background:#06303c;color:#fff}.pilha,[data-b=cen]>div:not(.jogo){display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.figu{position:relative;display:block}.figu svg{display:block;width:100%;height:auto;filter:drop-shadow(0 5px 6px #0003)}.brilho{position:absolute;inset:2.5%;border-radius:7%;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#ffffff99 47%,#ffe9a888 52%,transparent 64%) 0 0/320% 100%;animation:bri 4.5s infinite linear}@keyframes bri{from{background-position:140% 0}to{background-position:-60% 0}}
+.cria{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(0,1.7fr);gap:20px;align-items:start}.gru{display:grid;gap:6px;margin-bottom:12px}.gru b{font-size:15.5px}.gru div{display:flex;flex-wrap:wrap;gap:6px}.gru button{background:#e4f3f7;color:#06303c;padding:8px 12px;font-size:15.5px}.gru button.sim{background:#06303c;color:#ffce3a}.gru .cor{width:36px;height:36px;border-radius:50%;padding:0;background:var(--c)}.gru .cor.sim{background:var(--c);outline:4px solid #ffce3a;box-shadow:0 0 0 2px #06303c}
+.ofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:12px}.ofs button{background:#e4f3f7;color:#06303c;display:grid;justify-items:center;gap:6px;text-align:center;padding:16px 10px}.ofs button:hover{background:#ffce3a}.ofs b{font:400 21px/1.1 var(--titulo),sans-serif}.esc{width:28px;height:33px;flex:none;vertical-align:middle}.esc.g{width:56px;height:66px}
+.ops{display:grid;gap:9px;margin-top:11px}.ops button{background:#e4f3f7;color:#06303c;text-align:left;padding:13px 15px;display:flex;justify-content:space-between;gap:12px;align-items:center}.ops button small{font-weight:500}.ops button.sim{background:#ffce3a}.ops button:disabled:not(.sim){opacity:.4}.risco{flex:none;font-size:14px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap;background:#b8efcf}.risco.r1{background:#ffe9a8}.risco.r2{background:#d9d2ff}.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tres button{background:#e4f3f7;color:#06303c;display:grid;gap:3px;padding:12px;text-align:left;align-content:start}.tres button.sim{background:#ffce3a}.tres small{font-weight:500}.ef{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.ef span{background:#b8efcf;border-radius:99px;font-weight:700;padding:3px 11px;font-size:15px}.ef .ruim{background:#d9d2ff}
+.medidor{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:center;font-weight:700;font-size:15px}.medidor i{height:11px;background:#d5e8ed;border-radius:9px;overflow:hidden}.medidor i b{display:block;height:100%;background:#1fae74;border-radius:9px;transition:width .6s}.medidor i b.mal{background:#ff9d2e}
+.plac{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;background:#06303c;color:#fff;padding:12px 15px;border-radius:16px 16px 0 0}.plac .t{display:flex;gap:10px;align-items:center;font-weight:800;line-height:1.12}.plac .t:last-child{flex-direction:row-reverse;text-align:right}.plac .n{font:400 clamp(32px,5vw,52px)/1 var(--titulo),sans-serif;text-align:center;white-space:nowrap}.plac .n small{display:block;font:700 15px/1.3 var(--corpo),sans-serif;color:#ffce3a}.jogo{border-radius:16px;overflow:hidden;background:#fff}.jogo .baixo{padding:15px}.estadio{position:relative;overflow:hidden}.estadio svg{display:block;width:100%}.estadio .grito{position:absolute;inset:0;display:grid;place-content:center;font:400 clamp(44px,9vw,110px)/1 var(--titulo),sans-serif;color:#ffce3a;-webkit-text-stroke:12px #06303c;paint-order:stroke;pointer-events:none}
+.sit{font:400 clamp(20px,2.7vw,28px)/1.18 var(--titulo),sans-serif}.cr{height:8px;background:#d5e8ed;border-radius:9px;overflow:hidden;margin-bottom:11px}.cr i{display:block;height:100%;background:#12b3d6;transform-origin:0 0}.mira{display:grid;gap:12px;margin-top:12px}.mira .faixa{position:relative;height:40px;border-radius:9px;background:linear-gradient(90deg,#d9d2ff,#ffe9a8 32%,#5fdc9b 46%,#5fdc9b 54%,#ffe9a8 68%,#d9d2ff);overflow:hidden}.mira .faixa i{position:absolute;top:0;bottom:0;width:7px;margin-left:-3px;background:#06303c;left:0}.mira button{font:400 25px/1 var(--titulo),sans-serif;padding:16px}
+.lin{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:6px;font-weight:600}.lin li{display:flex;gap:9px;align-items:baseline}.lin li b{flex:none;color:#0b7f99;white-space:nowrap}.not{display:grid;gap:9px;font-weight:600;font-size:15.5px;margin-top:9px}.not p{border-left:5px solid #ffce3a;padding-left:10px}
+.tab{width:100%;border-collapse:collapse;font-weight:700;font-size:15.5px;margin-top:8px}.tab td,.tab th{padding:4px 4px;text-align:center;border-bottom:1px solid #dcebef}.tab td:nth-child(2),.tab th:nth-child(2){text-align:left}.tab .eu{background:#ffce3a}.tab .am{background:#c9f0dc}.tab .corte td{border-bottom:3px solid #12b3d6}.tab .esc{width:19px;height:23px;margin-right:7px}
+.turma{display:grid;gap:8px;margin-top:9px}.turma>div{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-weight:700;border-bottom:1px solid #dcebef;padding-bottom:8px}.turma .mini{width:46px}.turma small{display:block;font-weight:500}.ovr{font:400 30px/1 var(--titulo),sans-serif}.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:15px;margin-top:12px}.album p{text-align:center;font-weight:700;font-size:15px;margin-top:6px}
+.perfil{display:grid;grid-template-columns:minmax(140px,210px) 1fr;gap:20px}.atr{display:grid;gap:8px}.atr>div{display:grid;grid-template-columns:118px 1fr 34px 62px;gap:9px;align-items:center;font-weight:700;font-size:15.5px}.atr i{height:13px;background:#d5e8ed;border-radius:9px;overflow:hidden}.atr i b{display:block;height:100%;background:#12b3d6;border-radius:9px}.atr button{padding:5px 0;font-size:15px}.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}.nums div{background:#e4f3f7;border-radius:10px;padding:9px 6px;text-align:center;font-size:14.5px;font-weight:600}.nums b{display:block;font:400 25px/1.1 var(--titulo),sans-serif}.tac{display:flex;flex-wrap:wrap;gap:7px}.tac span{background:#ffce3a;border-radius:9px;padding:5px 11px;font-weight:700;font-size:15px}
+.prem{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px;margin-top:11px}.prem div{background:#e4f3f7;border-radius:12px;padding:12px;font-weight:700}.prem div.nosso{background:#ffce3a}.prem small{display:block;font-weight:600}.prem b{font:400 21px/1.15 var(--titulo),sans-serif;display:block}.bola{display:grid;gap:5px;margin-top:9px;font-weight:700}.bola div{display:flex;gap:10px;padding:6px 11px;background:#e4f3f7;border-radius:9px}.bola .nosso{background:#ffce3a}.bola span:last-child{margin-left:auto;font-weight:600}
+@media(max-width:860px){#palco,.capa{grid-template-columns:minmax(0,1fr)}.capa .figs>*{width:30%}.perfil{grid-template-columns:minmax(0,1fr)}.perfil>.figu{max-width:170px;margin:0 auto}.cria{grid-template-columns:minmax(0,1fr)}.cria>.figu{max-width:155px;margin:0 auto}.tres{grid-template-columns:minmax(0,1fr)}.plac{padding:10px 11px;gap:8px}.plac .t{font-size:12.5px;gap:5px;min-width:0}.plac .t span{min-width:0;overflow-wrap:anywhere}.plac .esc{width:19px;height:23px}.plac .n{font-size:28px}.atr>div{grid-template-columns:104px 1fr 30px 56px}body:not([data-aba=jogo]) [data-b=lado]{display:none}}§§§, r§§§// Losangos de álbum, com um brilho que atravessa a tela
+fundo((c,W,H,t)=>{const p=74;for(let y=-p;y<H+p;y+=p/2)for(let x=((y/p*2)%2?p/2:0)-p;x<W+p;x+=p){const k=Math.sin((x+y)*.0045-t*.9);c.fillStyle=k>.55?`rgba(255,255,255,${(k-.55)*.4})`:'rgba(6,48,60,.055)';c.beginPath();c.moveTo(x,y-17);c.lineTo(x+17,y);c.lineTo(x,y+17);c.lineTo(x-17,y);c.fill()}});
+const claro=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*3+(n>>8&255)*6+(n&255))/10>140},corC=(e,n)=>e&&e.clubes&&e.clubes[n]||'#0b7f99';
+const brasao=(cor,n,g)=>{const l=(n.split(' ').filter(x=>x.length>2)[0]||n)[0];return`<svg class="esc${g?' g':''}" viewBox="0 0 46 55" aria-hidden="true"><path d="M3 5q20 6 40 0v24q0 16-20 23Q3 45 3 29z" fill="${cor}" stroke="#06303c" stroke-width="3.5"/><path d="M23 7v44" stroke="${claro(cor)?'#0002':'#fff3'}" stroke-width="13"/><text x="23" y="36" font-family="Anton,Impact,sans-serif" font-size="23" text-anchor="middle" fill="${claro(cor)?'#06303c':'#fff'}">${esc(l)}</text></svg>`};
+const PEL=['#ffe0c2','#f2c094','#d99a66','#a8693f','#6f4327'],CAB=['#20202c','#5a3a22','#a8743f','#f0c95a','#dfe3ea','#ff9d2e','#3fa7ff','#b06bff'],CORTE=['Curto','Topete','Cacheado','Moicano','Longo','Coque','Raspado','Tranças'];
+const SIG={Atacante:'ATA',Ponta:'PON',Meia:'MEI',Volante:'VOL',Lateral:'LAT',Zagueiro:'ZAG',Goleiro:'GOL'};
+function cabeca(v,y=0){const[k,c,p]=v,h=CAB[c],s=PEL[p%5],L='stroke="#06303c" stroke-width="3.5" stroke-linejoin="round"';const atras={4:`<path d="M64 84q-10 46 6 62h60q16-16 6-62z" fill="${h}" ${L}/>`,7:`<path d="M66 90l-8 52M76 96l-5 52M134 90l8 52M124 96l5 52" stroke="${h}" stroke-width="9" stroke-linecap="round"/>`}[k]||'';
+ const topo=[`<path d="M64 88q-4-44 36-44t36 44q-8-20-36-20t-36 20z" fill="${h}" ${L}/>`,`<path d="M64 88q-6-34 8-42 12-24 44-16 24 6 20 58-4-18-14-22-34 6-46-4-8 8-12 26z" fill="${h}" ${L}/>`,`<path d="M62 92a13 13 0 0 1 2-24 15 15 0 0 1 18-23 17 17 0 0 1 34 0 15 15 0 0 1 20 23 13 13 0 0 1 2 24q-6-20-38-20T62 92z" fill="${h}" ${L}/>`,`<path d="M88 66q-4-38 12-42 16 4 12 42-12-5-24 0z" fill="${h}" ${L}/>`,`<path d="M62 100q-6-58 38-58t38 58q-8-30-22-34-20 12-42 8-8 8-12 26z" fill="${h}" ${L}/>`,`<circle cx="100" cy="34" r="15" fill="${h}" ${L}/><path d="M64 88q-4-44 36-44t36 44q-8-22-36-22t-36 22z" fill="${h}" ${L}/>`,`<path d="M66 80q4-34 34-34t34 34q-10-14-34-14t-34 14z" fill="${h}" opacity=".45"/>`,`<path d="M64 90q-4-46 36-46t36 46q-6-24-36-24t-36 24z" fill="${h}" ${L}/><path d="M80 48v20M92 44v22M108 44v22M120 48v20" stroke="#06303c" stroke-width="2.5" opacity=".5"/>`][k%8];
+ return`<g transform="translate(0 ${y})">${atras}<path d="M86 124v22h28v-22z" fill="${s}" ${L}/><path d="M65 88q0-38 35-38t35 38q0 46-35 48-35-2-35-48z" fill="${s}" ${L}/><path d="M61 88q-8 0-6 11t11 9M139 88q8 0 6 11t-11 9" fill="${s}" ${L}/><circle cx="87" cy="94" r="4.4" fill="#06303c"/><circle cx="113" cy="94" r="4.4" fill="#06303c"/><path d="M80 83q7-5 14 0M106 83q7-5 14 0" stroke="#06303c" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M88 113q12 10 24 0" stroke="#06303c" stroke-width="3.5" fill="none" stroke-linecap="round"/>${topo}</g>`}
+function figu(x,nome,cor,brilha){const o=x.ov,fd=o>=90?['#ffe27a','#ffb52e']:o>=80?['#eef3f8','#b9c9d8']:['#f0cfa4','#cf965a'],id='g'+Math.random().toString(36).slice(2,7);return`<span class="figu"><svg viewBox="0 0 200 270" role="img" aria-label="${esc(nome)}, ${o||''}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${fd[0]}"/><stop offset="1" stop-color="${fd[1]}"/></linearGradient><clipPath id="${id}c"><rect x="15" y="15" width="170" height="185" rx="8"/></clipPath></defs><rect width="200" height="270" rx="14" fill="#fff"/><rect x="7" y="7" width="186" height="256" rx="10" fill="url(#${id})"/><g clip-path="url(#${id}c)"><rect x="15" y="15" width="170" height="185" fill="${cor}" opacity=".55"/><path d="M15 200 185 15v90L90 200z" fill="#fff" opacity=".28"/><path d="M28 206q2-52 46-58l26 12 26-12q44 6 46 58z" fill="${x.pos==='Goleiro'?'#ffce3a':cor}" stroke="#06303c" stroke-width="4"/><path d="M80 146l20 18 20-18" fill="none" stroke="#fff" stroke-width="6"/>${x.num?`<text x="100" y="196" font-family="Anton,Impact,sans-serif" font-size="28" text-anchor="middle" fill="${claro(x.pos==='Goleiro'?'#ffce3a':cor)?'#06303c':'#fff'}">${x.num}</text>`:''}${cabeca(x.visual,8)}</g>${o?`<text x="25" y="50" font-family="Anton,Impact,sans-serif" font-size="35" fill="#06303c" stroke="#fff" stroke-width="5" paint-order="stroke">${o}</text>`:''}<text x="26" y="70" font-family="Archivo,Arial,sans-serif" font-weight="800" font-size="15" fill="#06303c" stroke="#fff" stroke-width="4" paint-order="stroke">${SIG[x.pos]||''}</text><rect x="15" y="206" width="170" height="30" rx="5" fill="#06303c"/><text x="100" y="228" font-family="Anton,Impact,sans-serif" font-size="${nome.length>11?17:21}" text-anchor="middle" fill="#fff">${esc(nome)}</text><text x="100" y="253" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="${(x.clube||'').length>17?11:13.5}" text-anchor="middle" fill="#06303c">${esc(x.clube||x.pais||'')}</text></svg>${brilha||o>=85?'<span class="brilho"></span>':''}</span>`}
+let aba='jogo',mirando=null,ultFase=null,visto={};const cr={pos:'Atacante',estilo:'Matador',pais:'Brasil',num:10,visual:[0,0,1]},ESTD={Matador:'nasceu para o gol',Driblador:'dribla até a sombra',Maestro:'passe de cinema',Muralha:'ninguém passa',Foguete:'velocidade pura',Completo:'faz de tudo um pouco'},PAI=['Brasil','Argentina','Portugal','França','Espanha','Inglaterra','Alemanha','Itália','Holanda','Marrocos','Uruguai','Colômbia','Japão','Estados Unidos','México'];
+const ATR=['Finalização','Drible','Passe','Defesa','Velocidade','Físico'],ATG=['Reflexo','Saída do gol','Reposição','Posicionamento','Agilidade','Força'];
+const grana=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' milhões':n+' mil';const v1=n=>String(n).replace('.',',');
+function criar(e){const g=(t,l)=>`<div class="gru"><b>${t}</b><div>${l}</div></div>`,b=(k,v,s,t,c)=>`<button data-m="${k}" data-v="${esc(v)}" class="${s?'sim':''} ${c?'cor':''}" ${c?`style="--c:${c}" aria-label="${t}"`:''}>${c?'':t}</button>`;return`<div class="bloco cria">${figu({...cr,ov:0},e.eu.nome,'#12b3d6',1)}<div><h2 style="margin-bottom:12px">Crie seu jogador</h2>${g('Posição',Object.keys(SIG).map(k=>b('pos',k,cr.pos===k,k)).join(''))}${g('Estilo: '+ESTD[cr.estilo],Object.keys(ESTD).map(k=>b('estilo',k,cr.estilo===k,k)).join(''))}${g('Seleção',PAI.map(k=>b('pais',k,cr.pais===k,k)).join(''))}${g('Corte',CORTE.map((t,i)=>b(0,i,cr.visual[0]===i,t)).join(''))}${g('Cor do cabelo',CAB.map((c,i)=>b(1,i,cr.visual[1]===i,'Cor '+(i+1),c)).join(''))}${g('Pele',PEL.map((c,i)=>b(2,i,cr.visual[2]===i,'Tom '+(i+1),c)).join(''))}<div class="gru"><label for="num"><b>Número da camisa</b></label><input id="num" type="number" min="1" max="99" value="${cr.num}" style="max-width:110px"></div><button id="vaiC" ${A({tipo:'criar'})} style="width:100%">Começar a carreira</button></div></div>`}
+document.addEventListener('input',v=>{if(v.target.id==='num')cr.num=Math.max(1,Math.min(99,Math.round(+v.target.value)||1))});
+document.addEventListener('click',v=>{const b=v.target.closest('#vaiC');if(b)b.dataset.a=JSON.stringify({tipo:'criar',...cr})},true);
+document.addEventListener('click',v=>{const b=v.target.closest('[data-m],[data-aba],[data-mira],[data-chuta]');if(!b)return;const d=b.dataset;if(d.m!=null){if(isNaN(d.m))cr[d.m]=d.v;else cr.visual[+d.m]=+d.v;mostra()}else if(d.aba){aba=d.aba;mostra()}else if(d.mira){mirando={v:+d.mira,t:performance.now()};mostra()}else if(d.chuta){const p=1-2*Math.abs(pos()-.5);const x=mirando.v;mirando=null;toca(p>.8?880:440);age({tipo:'lance',v:x,mira:Math.round(Math.max(0,p)*100)/100})}});
+const pos=()=>mirando?.5+.5*Math.sin((performance.now()-mirando.t)/290):.5;
+(function m(){requestAnimationFrame(m);if(mirando){const i=document.querySelector('.faixa i');if(i)i.style.left=pos()*100+'%'}})();
+const NE={mor:'moral',ene:'energia',fam:'fama',xp:'experiência',din:'mil'};
+const ef=o=>`<div class="ef">${Object.entries(o).map(([k,v])=>`<span class="${v<0?'ruim':''}">${v>0?'+':''}${v} ${k==='din'?'mil no bolso':'de '+NE[k]}</span>`).join('')}</div>`;
+const med=(t,v)=>`<div class="medidor"><span>${t}</span><i><b class="${v<40?'mal':''}" style="width:${v}%"></b></i><span>${Math.round(v)}</span></div>`;
+function ofertas(e,t,ficar){return`<div class="bloco"><h2>${t}</h2>${e.ofertas.length?`<div class="ofs">${e.ofertas.map(([n,f,l,a,q])=>`<button ${A({tipo:'clube',v:n})}>${brasao(corC(e,n),n,1)}<b>${esc(n)}</b><span>${l}, força ${f}</span>${a?`<small>Convite: ${esc(a)}</small>`:''}${q.length?`<small>Já joga lá: ${q.map(esc).join(', ')}</small>`:''}</button>`).join('')}${ficar?`<button ${A({tipo:'ficar'})}>${brasao(corC(e,e.meu.clube),e.meu.clube,1)}<b>Ficar</b><span>${esc(e.meu.clube)}</span><small>+6 de moral</small></button>`:''}</div>`:`<p style="margin-top:9px;font-weight:700">${e.meu&&e.meu.clube?'Seu clube: '+esc(e.meu.clube)+'. ':''}Esperando os outros decidirem…</p>`}</div>`}
+// O estádio: a mesma cena para o chute, o passe e a defesa
+const torcida=Array.from({length:150},(_,i)=>`<circle cx="${(i*37)%800+(i%5)*3}" cy="${14+(i*53)%74}" r="7" fill="${['#ffce3a','#5fdc9b','#fff','#8fd6ff','#d9d2ff'][i%5]}"/>`).join('');
+const estadio=(e,p)=>{const g=corC(e,p.casa),f=corC(e,p.fora);return`<div class="estadio" data-e="${p.id}"><svg viewBox="0 0 800 330" aria-hidden="true"><rect width="800" height="330" fill="#0a4a5c"/><g class="tor">${torcida}</g><rect y="92" width="800" height="26" fill="#06303c"/><path d="M0 118h800v212H0z" fill="#35b06c"/><path d="M0 118h800v30H0zM0 186h800v44H0zM0 278h800v52H0z" fill="#2da562"/><path d="M150 236 220 118h360l70 118z" fill="none" stroke="#fff" stroke-width="5"/><g class="rede"><path d="M250 210V52h300v158" fill="#ffffff22" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="${Array.from({length:11},(_,i)=>`M${275+i*25} 57v150`).join('')}${Array.from({length:6},(_,i)=>`M255 ${77+i*24}h290`).join('')}" stroke="#fff" stroke-width="1.6" opacity=".6"/></g><g class="gk"><path d="M376 206q-3-50 24-50t24 50z" fill="#ffce3a" stroke="#06303c" stroke-width="4"/><path d="M380 172 350 146M420 172l30-26" stroke="#ffce3a" stroke-width="13" stroke-linecap="round"/><circle cx="346" cy="142" r="8" fill="#fff" stroke="#06303c" stroke-width="3"/><circle cx="454" cy="142" r="8" fill="#fff" stroke="#06303c" stroke-width="3"/><circle cx="400" cy="140" r="17" fill="#d99a66" stroke="#06303c" stroke-width="4"/></g><g class="zg"><path d="M224 250q-2-50 22-50t22 50z" fill="${f}" stroke="#06303c" stroke-width="4"/><circle cx="246" cy="184" r="16" fill="#a8693f" stroke="#06303c" stroke-width="4"/></g><g class="co"><path d="M560 262q-2-52 23-52t23 52z" fill="${g}" stroke="#06303c" stroke-width="4"/><circle cx="583" cy="193" r="17" fill="#f2c094" stroke="#06303c" stroke-width="4"/></g><g class="bo"><circle r="13" cx="400" cy="286" fill="#fff" stroke="#06303c" stroke-width="4"/><path d="M400 279l6 5-2 7h-8l-2-7z" fill="#06303c"/></g></svg></div>`};
+const RI=['Boa chance','Arriscado','Muito difícil'];
+function partida(e,p,meu){const t=n=>`<div class="t">${brasao(corC(e,n),n)}<span>${esc(n)}</span></div>`,ge=e.gente;let b='';
+ if(p.vez&&p.estado==='escolha'){const z=p.vez,nomes=e.meu.pos==='Goleiro'?ATG:ATR;if(mirando&&z.resp==null)b=`<p class="sit">${esc(z.ops[mirando.v][0])}: acerte o meio!</p><div class="mira"><div class="faixa"><i></i></div><button data-chuta="1">Agora!</button></div>`;else b=`<div class="cr"><i data-cr="${p.id}"></i></div><p class="sit">${esc(z.t)}</p><div class="ops">${z.ops.map(([o,at,r,m,q],i)=>`<button ${m&&z.resp==null?`data-mira="${i}"`:A({tipo:'lance',v:i})} class="${z.resp===i?'sim':''}" ${z.resp!=null&&z.resp!==i?'disabled':''}><span>${esc(o)} <small>${nomes[at]} ${e.meu.at[at]}${m?', com mira':''}</small></span><span class="risco r${q}">${RI[q]}</span></button>`).join('')}</div>`}
+ else if(p.res)b=`<p class="sit">${esc(p.res.r)}</p><p style="font-weight:700;margin-top:6px">${esc(p.res.t)}, com ${p.res.ch}% de chance</p>`;
+ else b=`<p class="sit">${p.estado==='intro'?esc(p.titulo):p.estado==='fim'?(p.pen?`Decidido nos pênaltis: ${p.pen[0]} x ${p.pen[1]}`:'Fim de jogo'):'O lance está sendo decidido…'}</p>`;
+ const notas=`<ul class="lin">${p.gente.map(([i,l,n,g,a,ok])=>{const q=ge.find(x=>x.id===i);return q?`<li><b>Nota ${v1(n)}</b><span>${esc(q.nome)}, ${esc(l?p.fora:p.casa)}${g?', '+PLURAL(g,'gol','gols'):''}${a?', '+PLURAL(a,'assistência','assistências'):''}${ok?'':', pensando…'}</span></li>`:''}).join('')}</ul>`;
+ return[[`pl${p.id}`,`<div class="plac">${t(p.casa)}<div class="n">${p.g[0]} x ${p.g[1]}<small>${p.estado==='fim'?'Fim':p.estado==='intro'?esc(p.titulo.split(',')[0]):p.min+'′, lance '+Math.min(p.n,p.k+(p.estado==='escolha'?1:0))+' de '+p.n}</small></div>${t(p.fora)}</div>`],meu?[`es${p.id}`,estadio(e,p)]:null,[`bx${p.id}`,`<div class="baixo">${b}${notas}</div>`]].filter(Boolean)}
+function semana(e){const s=e.semana,m=e.meu;if(!s)return'<div class="bloco"><h2>Semana de treino</h2></div>';return`<div class="bloco pilha"><div><h2>Semana de treino</h2>${m.lesao?`<p style="font-weight:700;margin-top:7px">Você está machucado: fica fora ${m.lesao>1?'dos próximos '+m.lesao+' jogos decisivos':'do próximo jogo decisivo'}. A semana é de fisioterapia.</p>`:''}</div>${med('Energia',m.ene)}${med('Moral',m.mor)}<div class="tres">${[['pesado','Treinar pesado','Muita experiência, menos 20 de energia'],['leve','Treinar leve','Alguma experiência, menos 6 de energia'],['descanso','Descansar','Mais 30 de energia']].map(([k,t,d])=>`<button ${A({tipo:'treino',v:k})} class="${s.treino===k?'sim':''}">${t}<small>${d}</small></button>`).join('')}</div></div><div class="bloco"><h3>Fora de campo</h3><p class="sit" style="margin-top:7px">${esc(s.vida!=null?s.resp:s.t)}</p>${s.vida!=null?ef(s.ef):`<div class="ops">${s.ops.map((o,i)=>`<button ${A({tipo:'vida',v:i})}>${esc(o)}</button>`).join('')}</div>`}</div>${m.pts?`<button data-aba="eu">Você tem ${PLURAL(m.pts,'ponto','pontos')} para evoluir</button>`:''}`}
+function perfil(e){const m=e.meu;if(!m)return'<div class="bloco">Você ainda não tem um jogador.</div>';const n=m.pos==='Goleiro'?ATG:ATR,am=e.gente.filter(p=>p.id!==e.eu.id&&e.turma[p.id]&&e.turma[p.id].clube&&e.turma[p.id].clube!==m.clube),pd=['semana','giro','pre'].includes(e.fase);
+ return`<div class="bloco"><div class="perfil">${figu(m,e.eu.nome,corC(e,m.clube),1)}<div><h2>${PLURAL(m.pts,'ponto','pontos')} para evoluir</h2><div class="medidor" style="margin:9px 0 13px"><span>Próximo ponto</span><i><b style="width:${m.xp}%"></b></i><span>${m.xp}%</span></div><div class="atr">${m.at.map((a,i)=>`<div><span>${n[i]}</span><i><b style="width:${a}%"></b></i><span>${a}</span><button ${A({tipo:'evoluir',v:i})} ${!m.custos[i]||m.pts<m.custos[i]?'disabled':''} aria-label="Evoluir ${n[i]}">${m.custos[i]?'+1 ('+m.custos[i]+')':'Máx.'}</button></div>`).join('')}</div></div></div><div class="nums"><div><b>${m.idade}</b>anos</div><div><b>${m.car[0]}</b>jogos</div><div><b>${m.car[1]}</b>gols</div><div><b>${m.car[2]}</b>assist.</div><div><b>${Math.round(m.fam)}</b>fama</div><div><b>${Math.round(m.mor)}</b>moral</div><div><b>${grana(m.din)}</b>no bolso</div><div><b>${m.legado}</b>legado</div></div>${m.premios.length?`<div class="tac">${m.premios.map(([t,q])=>`<span>${q>1?q+'x ':''}${t}</span>`).join('')}</div>`:''}</div>
+ ${m.clube?`<div class="bloco"><h3>Conversar com a diretoria</h3><p style="margin-top:5px">${pd?(m.mor>=60?'Sua moral está alta. Dá para pedir uma coisa de cada por temporada.':'Com 60 de moral, eles escutam você. Hoje você tem '+Math.round(m.mor)+'.'):'A diretoria atende entre os jogos.'}</p><div class="ops"><button ${A({tipo:'pedir',v:'reforco'})} ${!pd||m.mor<60||m.pediu.includes('reforco')?'disabled':''}>Pedir um reforço<small>${m.reforco?'Contratado!':'Deixa o time mais forte'}</small></button><button ${A({tipo:'pedir',v:'sair'})} ${!pd||m.pediu.includes('sair')?'disabled':''}>Pedir para sair<small>Mais propostas no mercado, menos 8 de moral</small></button>${am.map(p=>`<button ${A({tipo:'pedir',v:'amigo',id:p.id})} ${!pd||m.mor<60||m.pediu.includes('amigo')?'disabled':''}>Chamar ${esc(p.nome)}<small>Sai de ${esc(e.turma[p.id].clube)} para jogar com você</small></button>`).join('')}</div></div>`:''}
+ ${m.hist.length?`<div class="bloco"><h3>Temporadas</h3><div style="overflow-x:auto"><table class="tab"><tr><th>Ano</th><th>Clube</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>OVR</th></tr>${m.hist.map(h=>`<tr><td>${h[0]}</td><td>${esc(h[1])}</td><td>${h[2]}</td><td>${h[3]}</td><td>${h[4]}</td><td>${v1(h[5])}</td><td>${h[6]}</td></tr>`).join('')}</table></div></div>`:''}`}
+function tabela(e,curta){return Object.entries(e.tabs).map(([l,t])=>{const am={};for(const p of e.gente){const c=e.turma[p.id];if(c&&c.clube)(am[c.clube]??=[]).push(p.nome)}const q=l==='Brasil'?6:l==='França'||l==='Portugal'?3:4;return`<div class="bloco"><h3>${l==='Brasil'?'Brasileirão':'Campeonato: '+l}</h3><table class="tab"><tr><th></th><th>Clube</th><th>P</th><th>J</th><th>SG</th></tr>${t.map((x,i)=>[x,i]).filter(([x,i])=>!curta||i<8||am[x[0]]).map(([x,i])=>`<tr class="${e.meu&&x[0]===e.meu.clube?'eu':am[x[0]]?'am':''} ${i===q-1?'corte':''}"><td>${i+1}</td><td>${brasao(corC(e,x[0]),x[0])}${esc(x[0])}${am[x[0]]?` <small>(${am[x[0]].map(esc).join(', ')})</small>`:''}</td><td>${x[1]}</td><td>${x[2]+x[3]+x[4]}</td><td>${x[5]-x[6]}</td></tr>`).join('')}</table></div>`}).join('')||'<div class="bloco"><h3>Tabela</h3><p>O campeonato ainda não começou.</p></div>'}
+const rank=e=>e.gente.filter(p=>e.turma[p.id]).sort((a,b)=>e.turma[b.id].legado-e.turma[a.id].legado);
+const turma=e=>`<div class="bloco"><h3>A turma</h3><div class="turma">${rank(e).map(p=>{const c=e.turma[p.id];return`<div><span class="mini">${figu(c,p.nome,corC(e,c.clube))}</span><span>${esc(p.nome)}${c.lesao?' (machucado)':''}<small>${esc(c.clube||'Sem clube')}. ${PLURAL(c.g,'gol','gols')}, ${c.a} assist., nota ${v1(c.n)}</small><small>${c.legado} de legado${c.tacas?', '+PLURAL(c.tacas,'taça','taças'):''}${c.bolas?', '+PLURAL(c.bolas,'Bola de Ouro','Bolas de Ouro'):''}</small></span><span class="ovr">${c.ov}</span></div>`}).join('')||'<p>Ninguém criou jogador ainda.</p>'}</div></div>`;
+const noticias=e=>`<div class="bloco"><h3>Notícias</h3><div class="not">${e.noticias.map(([a,t])=>`<p>${esc(t)}</p>`).join('')||'<p>O mundo do futebol espera por vocês.</p>'}</div></div>`;
+const historia=e=>`<div class="bloco"><h2>Álbum da turma</h2><div class="album">${rank(e).map(p=>`<div>${figu(e.turma[p.id],p.nome,corC(e,e.turma[p.id].clube),1)}</div>`).join('')}</div></div>${e.lendas.length?`<div class="bloco"><h2>Hall da Fama</h2><div class="album">${e.lendas.map(x=>`<div>${figu({...x.c,ov:x.ov},x.nome,corC(e,x.c.clube),1)}<p>${x.legado} de legado<br>${x.c.car.g} gols em ${x.c.anos+1} temporadas</p></div>`).join('')}</div></div>`:''}<div class="bloco"><h2>Campeões</h2><ul class="lin">${e.campeoes.map(([a,t,c,n])=>`<li><b>${a}</b><span>${esc(t==='Brasil'?'Brasileirão':t)}: ${esc(c)}${n.length?' ('+n.map(esc).join(', ')+')':''}</span></li>`).join('')||'<li>A primeira taça ainda está em disputa.</li>'}</ul></div>${e.dono?'<button data-h="encerrar" class="leve">Encerrar a liga e ver o ranking final</button>':''}`;
+function agora_(e){const f=e.fase,m=e.meu,L=[];if(e.eu&&!m)return[['cria',criar(e)]];if(e.eu&&m&&!m.clube&&e.ofertas.length)return[['pen',ofertas(e,'Três clubes querem você na base')]];
+ if(f==='criar'||f==='peneira')return[['esp',`<div class="bloco"><h2>${f==='criar'?'Os craques estão nascendo':'Hora da peneira'}</h2><p style="margin-top:8px;font-weight:600">Esperando os outros…</p></div>`]];
+ if(f==='pre')return[['pre',m&&m.clube?`<div class="bloco"><h2>Pré-temporada</h2>${e.eu.feito?'<p style="margin-top:8px;font-weight:700">Tudo pronto. A bola vai rolar!</p>':`<div class="ops">${[['Treinar a parte técnica','+1 em finalização, drible e passe'],['Treinar a parte física','+1 em defesa, velocidade e físico'],['Férias em família','+14 de moral'],['Turnê de amistosos','+9 de fama e 50 mil no bolso']].map(([t,d],i)=>`<button ${A({tipo:'pre',v:i})}>${t}<small>${d}</small></button>`).join('')}</div>`}</div>`:'<div class="bloco"><h2>Pré-temporada</h2></div>']];
+ if(f==='semana')return[['sem',`<div class="pilha">${semana(e)}</div>`]];
+ if(f==='partida'){const eu=e.eu&&e.eu.id,ps=[...e.partidas].sort((a,b)=>b.gente.some(g=>g[0]===eu)-a.gente.some(g=>g[0]===eu));return ps.flatMap((p,i)=>partida(e,p,i===0))}
+ if(f==='giro')return[['gi',`<div class="bloco"><h2>Fim da etapa ${e.parte}</h2><ul class="lin">${e.res.map(([a,x,y,b,g])=>`<li><b>${x} x ${y}</b><span>${esc(a)} contra ${esc(b)}. ${g.map(([n,t,gg,s])=>`${esc(n)}: nota ${v1(t)}${gg?', '+PLURAL(gg,'gol','gols'):''}${s?', '+PLURAL(s,'assistência','assistências'):''}`).join('. ')}</span></li>`).join('')||'<li>Os machucados viram o jogo da arquibancada.</li>'}</ul></div>`],['gt',tabela(e,1)]];
+ if(f==='premios'){const r=e.resumo;return[['pr',`${r?`<div class="bloco"><h2>Sua temporada de ${r.ano}</h2><div class="nums"><div><b>${r.j}</b>jogos</div><div><b>${r.g}</b>gols</div><div><b>${r.a}</b>assist.</div><div><b>${v1(r.n)}</b>nota</div></div><p style="font-weight:700">Overall: ${r.ov0} no começo, ${r.ov} agora.</p>${r.copa.map(([c,q,o])=>`<p>${esc(q)} chegou até aqui na ${esc(c)}: ${esc(o)}.</p>`).join('')}${r.premios.length?`<div class="tac" style="margin-top:10px">${r.premios.map(x=>`<span>${x}</span>`).join('')}</div>`:''}</div>`:''}`],['pb',`<div class="bloco"><h2>Bola de Ouro</h2><div class="bola">${e.bola.map(([n,c,q],i)=>`<div class="${q?'nosso':''}"><span>${i+1}</span><span>${esc(n)}</span><span>${esc(c)}</span></div>`).join('')}</div></div>`],['pp',`<div class="bloco"><h2>Prêmios do ano</h2><div class="prem">${e.premios.filter(x=>x[0]!=='Bola de Ouro').map(([t,n,d,q])=>`<div class="${q?'nosso':''}"><small>${esc(t)}</small><b>${esc(n)}</b>${d?`<small>${esc(d)}</small>`:''}</div>`).join('')}</div></div>`]]}
+ if(f==='mercado')return[['me',(m?ofertas(e,'Mercado da bola',1)+(m.idade>=30?`<button class="leve" style="margin-top:12px" ${A({tipo:'aposentar'})}>Pendurar as chuteiras aos ${m.idade}</button>`:''):'<div class="bloco"><h2>Mercado da bola</h2></div>')]];return L}
+function lance(e,p){const s=document.querySelector(`[data-e="${p.id}"]`);if(!s)return;const r=p.res;if(!r)return;const q=x=>s.querySelector('.'+x),bo=q('bo'),gk=q('gk'),lado=Math.random()<.5?-1:1,anda=(el,l,d,o={})=>{if(!el)return;const g=mexe(el,l.map(([x,y,z=1,t,rot=0])=>({transform:`translate(${x}px,${y}px) scale(${z}) rotate(${rot}deg)`,...(t!=null?{offset:t}:{})})),d,{fill:'both',easing:'ease-out',...o});return g};for(const el of s.querySelectorAll('g'))el.style.transformBox='fill-box',el.style.transformOrigin='50% 60%';
+ const grito=t=>{const g=document.createElement('div');g.className='grito';g.textContent=t;s.append(g);mexe(g,[{transform:'scale(.2)'},{transform:'scale(1.12)',offset:.3},{transform:'scale(1)',opacity:1,offset:.8},{transform:'scale(1.05)',opacity:0}],2100);setTimeout(()=>g.remove(),2080)};
+ const gol=r.gol||(r.rende==='ass'&&r.ok&&/[Gg]ol/.test(r.r)),alvo=[lado*108,-196,.62];
+ const fest=()=>{grito('GOOOL!');treme(s,7);mexe(q('rede'),[{transform:'scale(1)'},{transform:'scale(1.05,1.03)'},{transform:'scale(1)'}],600);mexe(q('tor'),[0,-7,0,-7,0,-7,0].map(y=>({transform:`translateY(${y}px)`})),1300);estoura(s,60);toca(523,659,784,1047)};
+ if(r.rende==='gol'){anda(bo,r.ok?[[0,0],[lado*66,-150,.75,.6],alvo]:/goleiro/.test(r.r)?[[0,0],[lado*58,-134,.7]]:/rede|trave|Trave/.test(r.r)?[[0,0],[lado*146,-170,.65,.6],[lado*220,-60,.9]]:[[0,0],[lado*190,-268,.45]],850);anda(gk,[[0,0],[(r.ok?-lado:lado)*64,-14,1,1,(r.ok?-lado:lado)*48]],620,{delay:220});if(r.ok)setTimeout(fest,820);else setTimeout(()=>toca(220,185),800)}
+ else if(r.rende==='ass'){anda(q('co'),[[0,0],[-60,-24]],700);anda(bo,r.ok?[[-190,0],[126,-70,.85,.5],gol?[-90,-190,.6]:[-160,-150,.6]]:[[-190,0],[-120,-60,.9]],1300);if(gol){anda(gk,[[0,0],[60,-8,1,1,46]],500,{delay:800});setTimeout(fest,1300)}else setTimeout(()=>toca(247,220),1000)}
+ else if(r.rende==='def'){const tomou=/[Gg]ol/.test(r.r)&&!r.ok;anda(bo,tomou?[[0,0],alvo]:r.ok?[[0,0],[lado*56,-138,.72,.55],[lado*260,-30,1]]:[[0,0],[lado*175,-230,.5]],1050);anda(gk,[[0,0],[(tomou?-lado:lado)*60,-12,1,1,(tomou?-lado:lado)*48]],500,{delay:160});if(r.ok)setTimeout(()=>{grito('SALVOU!');toca(440,660,880);estoura(s,26,.6)},620);else if(tomou)setTimeout(()=>{treme(s,5);toca(196,147)},900)}
+ else{anda(bo,[[-150,0],[0,-20,.95,.4],[150,0]],1200);if(r.ok)toca(440,523)}}
+return{ritmo:600,abre:`<div class="capa"><div><h1>Carreira Futebol</h1><p>Da peneira à Bola de Ouro. Cada amigo vive a própria carreira, e de vez em quando vocês se encontram em campo.</p></div><div class="figs">${figu({pos:'Zagueiro',num:3,visual:[6,0,3],ov:78,clube:'Da base'},'VOCÊ','#5fdc9b')}${figu({pos:'Atacante',num:10,visual:[2,0,2],ov:99,clube:'Bola de Ouro'},'LENDA','#ffce3a',1)}${figu({pos:'Goleiro',num:1,visual:[5,2,0],ov:86,clube:'Paredão'},'AMIGO','#8f7bff')}</div></div>`,
+desenha(e){document.body.dataset.aba=aba;const f=e.fase,ab=[['jogo','Jogo'],['eu','Meu craque'],['tab','Tabela'],['tur','Turma'],['his','Álbum e história']].filter(([k])=>k!=='eu'||e.meu),T=[['topo2',`<h2>Temporada ${e.ano}</h2><p>${f==='partida'?esc(e.partidas[0]?e.partidas[0].titulo:''):e.parte<e.partes?`Etapa ${e.parte+(f==='giro'?0:1)} de ${e.partes}`:'Reta final'}${e.torneio?'. Ano de '+esc(e.torneio==='copa continental'?'Copa América e Eurocopa':e.torneio):''}</p>`],['abas',ab.map(([k,t])=>`<button data-aba="${k}" class="${aba===k?'sim':''}">${t}${k==='eu'&&e.meu&&e.meu.pts?' ('+e.meu.pts+')':''}</button>`).join('')]];
+ if(aba==='jogo'){T.push(['cen','','pilha'],['lado',turma(e)+noticias(e),'pilha'])}else T.push(['cen','','pilha'],['lado',aba==='tab'?turma(e):noticias(e),'pilha']);return T},
+efeito(e,a,mudou,novos){const cen=B('cen');if(cen){const L=aba==='jogo'?agora_(e):[[aba,aba==='eu'?perfil(e):aba==='tab'?tabela(e):aba==='tur'?turma(e):historia(e)]];const tem=new Map([...cen.children].map(x=>[x.dataset.k,x]));let u=null;for(const[k,h]of L){let el=tem.get(k);if(!el){el=document.createElement('div');el.dataset.k=k;if(/^(pl|es|bx)/.test(k))el.className='jogo'}tem.delete(k);const foco=document.activeElement&&document.activeElement.id==='num'&&el.contains(document.activeElement);if(!foco)poe(el,h);const l=u?u.nextSibling:cen.firstChild;if(l!==el)cen.insertBefore(el,l);u=el}for(const x of tem.values())x.remove()}
+ if(e.fase!=='partida')mirando=null;if(e.fase==='partida')for(const p of e.partidas){const v=visto[p.id];visto[p.id]=p.estado;if(v&&v!==p.estado){if(p.estado==='mostra')lance(e,p);else if(p.estado==='escolha'&&p.vez){mirando=null;toca(523,392,523)}else if(p.estado==='fim'&&p.vez===undefined&&e.eu){const g=p.gente.find(x=>x[0]===e.eu.id);if(g&&p.venceu===g[1]){canhoes(2);toca(523,659,784)}}if(p.estado!=='escolha')mirando=null}}
+ const virou=ultFase&&ultFase!==e.fase;ultFase=e.fase;if(virou){if(e.fase==='premios'){sobe(document.querySelectorAll('.prem div,.bola div'),90);toca(392,523,659);if(e.resumo&&e.resumo.premios.length)setTimeout(()=>canhoes(3),700)}else if(e.fase!=='partida')sobe(document.querySelectorAll('.ofs button,.ops button,.tres button'),60)}
+ if(a&&a.meu&&e.meu&&e.meu.ov>a.meu.ov&&aba==='eu'){estoura(document.querySelector('.perfil .figu'),40);toca(659,880)}},
+tique(e,r){if(e.fase!=='partida')return;const dt=e.pausado?0:(performance.now()-chega)/1000;for(const p of e.partidas){const b=document.querySelector(`[data-cr="${p.id}"]`);if(b)b.style.transform=`scaleX(${Math.max(0,(p.resta-dt)/p.dura)})`}},
+vitoria:e=>e.podio[0].nome+' é a maior lenda!',extra(e){return e.turma?`<div class="album" style="width:min(760px,92vw)">${rank(e).slice(0,5).map(p=>figu(e.turma[p.id],p.nome,corC(e,e.turma[p.id].clube),1)).join('')}</div>`:''}};§§§)
+
+'''
+
 
 PAGINA_SALA = r'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sala de jogos</title><style>
 @font-face{font-family:Letreiro;src:url(data:font/woff2;base64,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) format("woff2")}
@@ -24892,18 +28240,19 @@ input{width:100%;border:2px solid #56609e;border-radius:10px;background:#0c1130;
 .raio{animation:raio 2.2s infinite}@keyframes raio{0%,45%{opacity:0;transform:translate(-26px,16px)}50%{opacity:1}72%{opacity:1;transform:translate(30px,-16px)}76%,100%{opacity:0;transform:translate(30px,-16px)}}
 .bola{offset-path:path("M28 104 C44 22 92 14 107 62 L107 98");offset-rotate:0deg;animation:arco 2.3s infinite cubic-bezier(.4,.1,.7,1)}@keyframes arco{0%,12%{offset-distance:0}80%{offset-distance:100%;opacity:1}88%,100%{offset-distance:100%;opacity:0}}
 .barra{transform-origin:50% 100%;animation:cresce 3.4s infinite both}.barra.b{animation-delay:.18s}.barra.c{animation-delay:.36s}.barra.d{animation-delay:.54s}@keyframes cresce{0%{transform:scaleY(.12)}45%,85%{transform:none}100%{transform:scaleY(.12)}}
+.bola2{offset-path:path("M118 100 C100 70 70 40 44 60");offset-rotate:0deg;animation:arco 2.3s infinite cubic-bezier(.4,.1,.7,1)}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.raio,.q1,.q2,.q3,.q4{opacity:1}}
 body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:26px clamp(18px,3.4vw,54px) 0}
 header{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;flex-wrap:wrap}header p{color:var(--suave);margin-top:8px;max-width:46ch}
 #convite{background:var(--parede);border-radius:14px;padding:14px 16px;width:min(430px,100%)}#convite div{display:flex;gap:10px;align-items:center;margin-top:6px}#convite code{font:700 15px/1.3 Albert,sans-serif;overflow-wrap:anywhere;flex:1;color:var(--ficha)}
-#maquinas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,26px);align-self:end;max-width:1500px;width:100%;margin:22px auto 0;position:relative}
+#maquinas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,26px);align-self:end;max-width:1500px;width:100%;margin:22px auto 0;row-gap:30px;position:relative}
 #maquinas p{font-size:15px;line-height:1.35;margin-top:10px;color:var(--luz)}#maquinas small{color:var(--suave);font-size:14px}.parou{display:block;color:var(--ficha);font-weight:700;font-size:15px;margin-top:6px}
 .lugar{display:flex;flex-direction:column;text-align:center}
 footer{margin:22px calc(-1*clamp(18px,3.4vw,54px)) 0;padding:16px clamp(18px,3.4vw,54px);background:var(--parede);display:flex;gap:16px 26px;align-items:center;flex-wrap:wrap}
 #gente{flex:1;min-width:220px}#eu{display:flex;gap:8px;align-items:center}#eu input{width:170px;padding:9px 12px}#eu button{padding:10px 14px}#saves{display:flex;gap:8px}#saves button{background:#2a3470;color:var(--luz);padding:10px 14px}#mais{background:var(--ficha)}
 dialog{border:0;border-radius:16px;background:var(--luz);color:var(--tinta);padding:26px;width:min(430px,92vw)}dialog::backdrop{background:#080b20c9}dialog h2{font:400 26px/1.1 Letreiro,Impact,sans-serif;margin:0 0 8px}dialog form{display:grid;gap:9px;margin-top:18px}dialog button{background:var(--tinta);color:var(--luz)}dialog .forte{background:var(--ficha);color:var(--tinta)}dialog .leve{background:none;color:var(--tinta)}
 @media(max-width:900px){#maquinas{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:640px){#maquinas{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}#eu{width:100%}#eu input{flex:1;width:auto;min-width:0}#eu label{white-space:nowrap}}
-@media(min-width:901px) and (max-height:800px){.movel{padding-top:0;height:min(42vh,21vw)}body{padding-top:18px}}
+@media(min-width:901px) and (max-height:800px){.movel{padding-top:0;height:min(37vh,20vw)}body{padding-top:18px}}
 </style></head><body>
 <header><div><h1>Escolha o jogo</h1><p>Clique em uma máquina e todo mundo entra nela junto. Seus amigos votam pelo celular.</p></div>
 <section id="convite"><b id="tConvite">Criando o link dos seus amigos…</b><div><code id="link"></code><button id="copia" hidden>Copiar</button></div></section></header>
@@ -24919,7 +28268,13 @@ const JOGOS={
  multi:{l:['LEILÃO','MULTIVERSO'],nome:'Leilão Multiverso',cor:'#35d9c4',d:'Marvel, DC, animes e Power Rangers no mesmo leilão.',n:'Até 8 pessoas'},
  poke:{l:['LEILÃO','POKÉMON'],nome:'Leilão Pokémon',cor:'#a9e34f',d:'Monte o time e escolha os golpes nas batalhas.',n:'Até 8 pessoas'},
  nba:{l:['LEILÃO','NBA'],nome:'Leilão NBA',cor:'#ff9f45',d:'Mais de mil jogadores, temporada e playoffs.',n:'Até 8 pessoas'},
- carreira:{l:['CARREIRA','NBA'],nome:'Carreira NBA',cor:'#58b4ff',d:'Do draft ao overall 99, por quantas temporadas quiser.',n:'Até 10 pessoas'}};
+ carreira:{l:['CARREIRA','NBA'],nome:'Carreira NBA',cor:'#58b4ff',d:'Do draft ao overall 99, por quantas temporadas quiser.',n:'Até 10 pessoas'},
+ craque:{l:['CARREIRA','FUTEBOL'],nome:'Carreira Futebol',cor:'#5be3ff',d:'Da base até a Bola de Ouro, com lances decisivos e transferências.',n:'Até 10 pessoas'},
+ tecnico:{l:['TÉCNICO','MALUCO'],nome:'Técnico Maluco',cor:'#98a4ff',d:'Você no banco: decida rápido quando tudo dá errado.',n:'Até 8 pessoas'},
+ torneio:{l:['TORNEIO','DE ANIME'],nome:'Torneio de Anime',cor:'#eceeff',d:'Crie seu lutador, aprenda poderes e vença o torneio.',n:'Até 8 pessoas'},
+ ilha:{l:['ÚLTIMO','SOBREVIVENTE'],nome:'Último Sobrevivente',cor:'#4fce8a',d:'Explore, faça alianças, traia. Só um sai vivo da ilha.',n:'Até 12 pessoas'},
+ magnata:{l:['MAGNATA'],nome:'Magnata',cor:'#e9cf7c',d:'Compre empresas, negocie e deixe os amigos sem dinheiro.',n:'Até 8 pessoas'},
+ turma:{l:['QUEM DA','TURMA?'],nome:'Quem da Turma?',cor:'#f7a3de',d:'Votem em segredo e virem manchete de jornal.',n:'Até 12 pessoas'}};
 // Cada cena cabe em uma tela de 140 por 118
 const CENAS={
  quiz:c=>['A','B','C','D'].map((x,i)=>`<g class="q${i+1}" transform="translate(${12+(i%2)*60} ${14+(i>>1)*48})"><rect width="56" height="42" rx="7" fill="${c}"/><text x="28" y="31" font-size="26" text-anchor="middle" fill="#111737">${x}</text></g>`).join(''),
@@ -24928,9 +28283,16 @@ const CENAS={
  poke:c=>`<rect x="10" y="12" width="52" height="7" rx="3.5" fill="#fff" opacity=".25"/><rect x="10" y="12" width="36" height="7" rx="3.5" fill="${c}"/><rect x="78" y="99" width="52" height="7" rx="3.5" fill="#fff" opacity=".25"/><rect x="78" y="99" width="45" height="7" rx="3.5" fill="${c}"/><ellipse cx="36" cy="106" rx="25" ry="6" fill="#0005"/><ellipse cx="102" cy="58" rx="21" ry="5" fill="#0005"/><g class="bicho"><path d="M18 74 14 54l15 8M54 74l5-20-15 8" fill="#58b4ff"/><circle cx="36" cy="82" r="22" fill="#58b4ff"/><circle cx="44" cy="77" r="4" fill="#111737"/><circle cx="31" cy="77" r="4" fill="#111737"/></g><g class="bicho b"><path d="M102 14l8 13H94z" fill="#ffb63d"/><circle cx="102" cy="40" r="17" fill="#ffb63d"/><circle cx="96" cy="37" r="3.2" fill="#111737"/><circle cx="106" cy="37" r="3.2" fill="#111737"/></g><path class="raio" d="M74 46 62 64h9l-6 14 17-20h-9l6-12z" fill="#fff"/>`,
  nba:c=>`<rect x="92" y="24" width="38" height="34" rx="3" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M130 24v86" stroke="#fff" stroke-width="5" opacity=".6"/><path d="M95 62l5 24M107 62v26M119 62l-5 24" stroke="#fff" stroke-width="2" opacity=".75"/><path d="M92 62h30" stroke="${c}" stroke-width="5" stroke-linecap="round"/><g class="bola"><circle r="11" fill="${c}" stroke="#111737" stroke-width="1.6"/><path d="M-11 0H11M0-11V11M-8-8Q0 0-8 8M8-8Q0 0 8 8" fill="none" stroke="#111737" stroke-width="1.6"/></g><path d="M10 110h120" stroke="#fff" stroke-width="3" opacity=".4"/>`,
  carreira:c=>`<rect x="10" y="12" width="54" height="94" rx="6" fill="${c}"/><circle cx="37" cy="42" r="13" fill="#7a4d2c"/><path d="M15 88q3-28 22-28t22 28z" fill="#fff"/><text x="37" y="84" font-size="17" text-anchor="middle" fill="#111737">1</text><text x="102" y="38" font-size="30" text-anchor="middle" fill="#fff">99</text>${[30,40,48,58].map((h,i)=>`<rect class="barra ${'abcd'[i]}" x="${76+i*14}" y="${106-h}" width="10" height="${h}" rx="2" fill="${i>2?'#ffd45c':c}"/>`).join('')}`};
+Object.assign(CENAS,{
+ craque:c=>`<path d="M8 34h70v72H8z" fill="none" stroke="#fff" stroke-width="4"/><path d="M8 52h70M8 70h70M8 88h70M22 34v72M36 34v72M50 34v72M64 34v72" stroke="#fff" stroke-width="1.3" opacity=".5"/><g class="bola2"><circle r="11" fill="#fff" stroke="#111737" stroke-width="1.6"/><path d="M0-5 5-1 3 5H-3L-5-1z" fill="#111737"/></g><path d="M104 20l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#ffd45c"/><path d="M6 109h128" stroke="${c}" stroke-width="3"/>`,
+ tecnico:c=>`<rect x="14" y="14" width="112" height="90" rx="6" fill="${c}"/><rect x="21" y="21" width="98" height="76" fill="#1f7a4d"/><path d="M70 21v76M21 59h98" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="70" cy="59" r="13" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><g stroke="#fff" stroke-width="4" stroke-linecap="round"><path class="q1" d="M32 34l9 9M41 34l-9 9"/><path class="q3" d="M34 78l9 9M43 78l-9 9"/></g><circle class="q2" cx="104" cy="38" r="6" fill="none" stroke="#ffd45c" stroke-width="4"/><path class="q4" d="M48 40q24-8 44 38l-11-3m11 3 2-11" fill="none" stroke="#ffd45c" stroke-width="4" stroke-linecap="round"/>`,
+ torneio:c=>`<g stroke="#fff" stroke-width="2" opacity=".35">${Array.from({length:16},(_,i)=>{const a=i*.3927;return`<path d="M${70+36*Math.cos(a)} ${59+36*Math.sin(a)}L${70+90*Math.cos(a)} ${59+90*Math.sin(a)}"/>`}).join('')}</g><g class="bicho"><path d="M20 62 12 40l14 8 2-20 12 16 12-14 0 20 13-5-9 19z" fill="#5be3ff"/><path d="M25 58q14-10 28 0v14q-14 17-28 0z" fill="#ffd9b0"/><path d="M31 65l6 2M49 65l-6 2" stroke="#111737" stroke-width="3"/><path d="M17 108q4-26 22-26t22 26z" fill="#4a63ff"/></g><g class="bicho b"><path d="M80 60 74 34l16 10 9-20 8 18 17-9-6 27z" fill="#ffd45c"/><path d="M85 58q14-10 28 0v14q-14 17-28 0z" fill="#c98d5c"/><path d="M91 65l6 2M109 65l-6 2" stroke="#111737" stroke-width="3"/><path d="M79 108q4-26 22-26t22 26z" fill="#a68bff"/></g><path class="raio" d="M74 46 62 64h9l-6 14 17-20h-9l6-12z" fill="#fff"/>`,
+ ilha:c=>`<circle cx="106" cy="30" r="13" fill="#ffd45c"/><path d="M0 92q18-9 35 0t35 0 35 0 35 0v26H0z" fill="#3a8fe0"/><path d="M22 96q48-34 96 0z" fill="#f0d79a"/><path d="M66 82q-3-24 6-42" fill="none" stroke="#a8713f" stroke-width="7" stroke-linecap="round"/><g class="bicho" fill="${c}"><path d="M72 40q-26-14-38 6 20-6 38-6zM72 40q24-16 40 2-20-4-40-2zM72 40q-10-22-28-22 16 8 28 22zM72 40q8-22 26-24-14 8-26 24z"/></g>`,
+ magnata:c=>`${[[12,48,24],[40,26,26],[70,58,22],[96,36,30]].map(([x,y,w],i)=>`<g class="barra ${'abcd'[i]}"><rect x="${x}" y="${y}" width="${w}" height="${108-y}" fill="${i%2?'#5be3ff':c}"/>${Array.from({length:Math.floor((100-y)/14)},(_,k)=>`<path d="M${x+5} ${y+9+k*14}h${w-10}" stroke="#111737" stroke-width="5" stroke-dasharray="5 4"/>`).join('')}</g>`).join('')}<path d="M4 109h132" stroke="#fff" stroke-width="3"/>`,
+ turma:c=>`<path d="M12 16h64a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H36L22 70V58h-10a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8z" fill="${c}"/><text x="44" y="48" font-size="30" text-anchor="middle" fill="#111737">?</text>${[[30,'#5be3ff'],[70,'#ffd45c'],[110,'#a9e34f']].map(([x,k],i)=>`<g class="bicho${i%2?' b':''}"><circle cx="${x}" cy="84" r="11" fill="${k}"/><path d="M${x-17} 114q2-18 17-18t17 18z" fill="${k}"/></g>`).join('')}<path class="q2" d="M110 40v22M101 52l9 11 9-11" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`});
 function maquina(k){const j=JOGOS[k],c=j.cor;return `<span class="movel"><svg viewBox="0 0 200 326" aria-hidden="true" font-family="Letreiro,Impact,sans-serif"><ellipse cx="100" cy="312" rx="92" ry="12" fill="#0006"/><g class="corpo"><path class="luzes" d="M22 312h156l14 12H8z" fill="${c}"/>
 <path d="M20 8h160l8 62-12 20v70l16 26v124H8V186l16-26V90L12 70z" fill="#2a3470"/><path d="M20 8 12 70l12 20v70L8 186v124h9V189l16-27V88L21 69l7-61zM180 8l8 62-12 20v70l16 26v124h-9V189l-16-27V88l12-19-7-61z" fill="${c}"/>
-<path d="M28 13h144l6 50H22z" fill="${c}"/><g fill="#111737" text-anchor="middle"><text x="100" y="34" font-size="${j.l[0].length>7?18:20}">${j.l[0]}</text><text x="100" y="56" font-size="${j.l[1].length>9?18:20}">${j.l[1]}</text></g>
+<path d="M28 13h144l6 50H22z" fill="${c}"/><g fill="#111737" text-anchor="middle">${j.l[1]?`<text x="100" y="34" font-size="${j.l[0].length>7?18:20}">${j.l[0]}</text><text x="100" y="56" font-size="${j.l[1].length>10?15:j.l[1].length>9?18:20}">${j.l[1]}</text>`:`<text x="100" y="48" font-size="25">${j.l[0]}</text>`}</g>
 <rect x="24" y="68" width="152" height="8" fill="#0004"/><rect class="vidro" x="28" y="76" width="144" height="122" rx="9" fill="#0a0e28"/><svg x="30" y="78" width="140" height="118" viewBox="0 0 140 118"><g class="cena">${CENAS[k](c)}</g></svg><path d="M36 84h40L46 190H36z" fill="#fff" opacity=".05"/>
 <path d="M20 202h160l12 30H8z" fill="#3a4690"/><path d="M52 218v-13" stroke="#dfe2ff" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="202" r="8" fill="${c}"/>${[110,132,154].map((x,i)=>`<ellipse cx="${x}" cy="${219-i%2*6}" rx="8" ry="5.5" fill="${i===1?'#fff':c}"/>`).join('')}
 <rect x="66" y="246" width="68" height="50" rx="5" fill="#1c2452"/><rect x="78" y="258" width="4" height="18" rx="2" fill="#ffd45c"/><rect x="98" y="258" width="4" height="18" rx="2" fill="#ffd45c"/><rect x="92" y="282" width="28" height="7" rx="3" fill="#0a0e28"/></g></svg></span>`}
@@ -24996,12 +28358,13 @@ input{width:100%;border:2px solid #56609e;border-radius:10px;background:#0c1130;
 .raio{animation:raio 2.2s infinite}@keyframes raio{0%,45%{opacity:0;transform:translate(-26px,16px)}50%{opacity:1}72%{opacity:1;transform:translate(30px,-16px)}76%,100%{opacity:0;transform:translate(30px,-16px)}}
 .bola{offset-path:path("M28 104 C44 22 92 14 107 62 L107 98");offset-rotate:0deg;animation:arco 2.3s infinite cubic-bezier(.4,.1,.7,1)}@keyframes arco{0%,12%{offset-distance:0}80%{offset-distance:100%;opacity:1}88%,100%{offset-distance:100%;opacity:0}}
 .barra{transform-origin:50% 100%;animation:cresce 3.4s infinite both}.barra.b{animation-delay:.18s}.barra.c{animation-delay:.36s}.barra.d{animation-delay:.54s}@keyframes cresce{0%{transform:scaleY(.12)}45%,85%{transform:none}100%{transform:scaleY(.12)}}
+.bola2{offset-path:path("M118 100 C100 70 70 40 44 60");offset-rotate:0deg;animation:arco 2.3s infinite cubic-bezier(.4,.1,.7,1)}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.raio,.q1,.q2,.q3,.q4{opacity:1}}
 body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:26px clamp(18px,3.4vw,54px) 0;gap:24px}header p{color:var(--suave);margin-top:8px;max-width:48ch}
 #caixa{background:var(--parede);border-radius:16px;padding:22px;width:min(460px,100%);display:grid;gap:12px;align-self:start}#caixa h2{font:400 24px/1.1 Letreiro,Impact,sans-serif;margin:0}#caixa button{width:100%;padding:14px}.forte{background:var(--ficha)}.outro{background:#2a3470;color:var(--luz)}
 #entra{display:flex;gap:8px}#entra button{width:auto!important}#cod{text-transform:uppercase;letter-spacing:.12em}#erro{color:var(--ficha);font-weight:700;min-height:1.4em}
 #fila{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,26px);max-width:1100px;width:100%;margin:0 auto;align-self:end}@media(max-width:640px){body{padding-bottom:28px}#caixa{width:100%}#fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}}
-</style></head><body><header><h1>Sala de jogos</h1><p>Seis jogos para a turma toda, cada um na sua casa.</p></header>
+</style></head><body><header><h1>Sala de jogos</h1><p>Doze jogos para a turma toda, cada um na sua casa.</p></header>
 <section id="caixa"></section><div id="fila"></div>
 <script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
@@ -25011,7 +28374,13 @@ const JOGOS={
  multi:{l:['LEILÃO','MULTIVERSO'],nome:'Leilão Multiverso',cor:'#35d9c4',d:'Marvel, DC, animes e Power Rangers no mesmo leilão.',n:'Até 8 pessoas'},
  poke:{l:['LEILÃO','POKÉMON'],nome:'Leilão Pokémon',cor:'#a9e34f',d:'Monte o time e escolha os golpes nas batalhas.',n:'Até 8 pessoas'},
  nba:{l:['LEILÃO','NBA'],nome:'Leilão NBA',cor:'#ff9f45',d:'Mais de mil jogadores, temporada e playoffs.',n:'Até 8 pessoas'},
- carreira:{l:['CARREIRA','NBA'],nome:'Carreira NBA',cor:'#58b4ff',d:'Do draft ao overall 99, por quantas temporadas quiser.',n:'Até 10 pessoas'}};
+ carreira:{l:['CARREIRA','NBA'],nome:'Carreira NBA',cor:'#58b4ff',d:'Do draft ao overall 99, por quantas temporadas quiser.',n:'Até 10 pessoas'},
+ craque:{l:['CARREIRA','FUTEBOL'],nome:'Carreira Futebol',cor:'#5be3ff',d:'Da base até a Bola de Ouro, com lances decisivos e transferências.',n:'Até 10 pessoas'},
+ tecnico:{l:['TÉCNICO','MALUCO'],nome:'Técnico Maluco',cor:'#98a4ff',d:'Você no banco: decida rápido quando tudo dá errado.',n:'Até 8 pessoas'},
+ torneio:{l:['TORNEIO','DE ANIME'],nome:'Torneio de Anime',cor:'#eceeff',d:'Crie seu lutador, aprenda poderes e vença o torneio.',n:'Até 8 pessoas'},
+ ilha:{l:['ÚLTIMO','SOBREVIVENTE'],nome:'Último Sobrevivente',cor:'#4fce8a',d:'Explore, faça alianças, traia. Só um sai vivo da ilha.',n:'Até 12 pessoas'},
+ magnata:{l:['MAGNATA'],nome:'Magnata',cor:'#e9cf7c',d:'Compre empresas, negocie e deixe os amigos sem dinheiro.',n:'Até 8 pessoas'},
+ turma:{l:['QUEM DA','TURMA?'],nome:'Quem da Turma?',cor:'#f7a3de',d:'Votem em segredo e virem manchete de jornal.',n:'Até 12 pessoas'}};
 // Cada cena cabe em uma tela de 140 por 118
 const CENAS={
  quiz:c=>['A','B','C','D'].map((x,i)=>`<g class="q${i+1}" transform="translate(${12+(i%2)*60} ${14+(i>>1)*48})"><rect width="56" height="42" rx="7" fill="${c}"/><text x="28" y="31" font-size="26" text-anchor="middle" fill="#111737">${x}</text></g>`).join(''),
@@ -25020,9 +28389,16 @@ const CENAS={
  poke:c=>`<rect x="10" y="12" width="52" height="7" rx="3.5" fill="#fff" opacity=".25"/><rect x="10" y="12" width="36" height="7" rx="3.5" fill="${c}"/><rect x="78" y="99" width="52" height="7" rx="3.5" fill="#fff" opacity=".25"/><rect x="78" y="99" width="45" height="7" rx="3.5" fill="${c}"/><ellipse cx="36" cy="106" rx="25" ry="6" fill="#0005"/><ellipse cx="102" cy="58" rx="21" ry="5" fill="#0005"/><g class="bicho"><path d="M18 74 14 54l15 8M54 74l5-20-15 8" fill="#58b4ff"/><circle cx="36" cy="82" r="22" fill="#58b4ff"/><circle cx="44" cy="77" r="4" fill="#111737"/><circle cx="31" cy="77" r="4" fill="#111737"/></g><g class="bicho b"><path d="M102 14l8 13H94z" fill="#ffb63d"/><circle cx="102" cy="40" r="17" fill="#ffb63d"/><circle cx="96" cy="37" r="3.2" fill="#111737"/><circle cx="106" cy="37" r="3.2" fill="#111737"/></g><path class="raio" d="M74 46 62 64h9l-6 14 17-20h-9l6-12z" fill="#fff"/>`,
  nba:c=>`<rect x="92" y="24" width="38" height="34" rx="3" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M130 24v86" stroke="#fff" stroke-width="5" opacity=".6"/><path d="M95 62l5 24M107 62v26M119 62l-5 24" stroke="#fff" stroke-width="2" opacity=".75"/><path d="M92 62h30" stroke="${c}" stroke-width="5" stroke-linecap="round"/><g class="bola"><circle r="11" fill="${c}" stroke="#111737" stroke-width="1.6"/><path d="M-11 0H11M0-11V11M-8-8Q0 0-8 8M8-8Q0 0 8 8" fill="none" stroke="#111737" stroke-width="1.6"/></g><path d="M10 110h120" stroke="#fff" stroke-width="3" opacity=".4"/>`,
  carreira:c=>`<rect x="10" y="12" width="54" height="94" rx="6" fill="${c}"/><circle cx="37" cy="42" r="13" fill="#7a4d2c"/><path d="M15 88q3-28 22-28t22 28z" fill="#fff"/><text x="37" y="84" font-size="17" text-anchor="middle" fill="#111737">1</text><text x="102" y="38" font-size="30" text-anchor="middle" fill="#fff">99</text>${[30,40,48,58].map((h,i)=>`<rect class="barra ${'abcd'[i]}" x="${76+i*14}" y="${106-h}" width="10" height="${h}" rx="2" fill="${i>2?'#ffd45c':c}"/>`).join('')}`};
+Object.assign(CENAS,{
+ craque:c=>`<path d="M8 34h70v72H8z" fill="none" stroke="#fff" stroke-width="4"/><path d="M8 52h70M8 70h70M8 88h70M22 34v72M36 34v72M50 34v72M64 34v72" stroke="#fff" stroke-width="1.3" opacity=".5"/><g class="bola2"><circle r="11" fill="#fff" stroke="#111737" stroke-width="1.6"/><path d="M0-5 5-1 3 5H-3L-5-1z" fill="#111737"/></g><path d="M104 20l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#ffd45c"/><path d="M6 109h128" stroke="${c}" stroke-width="3"/>`,
+ tecnico:c=>`<rect x="14" y="14" width="112" height="90" rx="6" fill="${c}"/><rect x="21" y="21" width="98" height="76" fill="#1f7a4d"/><path d="M70 21v76M21 59h98" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="70" cy="59" r="13" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><g stroke="#fff" stroke-width="4" stroke-linecap="round"><path class="q1" d="M32 34l9 9M41 34l-9 9"/><path class="q3" d="M34 78l9 9M43 78l-9 9"/></g><circle class="q2" cx="104" cy="38" r="6" fill="none" stroke="#ffd45c" stroke-width="4"/><path class="q4" d="M48 40q24-8 44 38l-11-3m11 3 2-11" fill="none" stroke="#ffd45c" stroke-width="4" stroke-linecap="round"/>`,
+ torneio:c=>`<g stroke="#fff" stroke-width="2" opacity=".35">${Array.from({length:16},(_,i)=>{const a=i*.3927;return`<path d="M${70+36*Math.cos(a)} ${59+36*Math.sin(a)}L${70+90*Math.cos(a)} ${59+90*Math.sin(a)}"/>`}).join('')}</g><g class="bicho"><path d="M20 62 12 40l14 8 2-20 12 16 12-14 0 20 13-5-9 19z" fill="#5be3ff"/><path d="M25 58q14-10 28 0v14q-14 17-28 0z" fill="#ffd9b0"/><path d="M31 65l6 2M49 65l-6 2" stroke="#111737" stroke-width="3"/><path d="M17 108q4-26 22-26t22 26z" fill="#4a63ff"/></g><g class="bicho b"><path d="M80 60 74 34l16 10 9-20 8 18 17-9-6 27z" fill="#ffd45c"/><path d="M85 58q14-10 28 0v14q-14 17-28 0z" fill="#c98d5c"/><path d="M91 65l6 2M109 65l-6 2" stroke="#111737" stroke-width="3"/><path d="M79 108q4-26 22-26t22 26z" fill="#a68bff"/></g><path class="raio" d="M74 46 62 64h9l-6 14 17-20h-9l6-12z" fill="#fff"/>`,
+ ilha:c=>`<circle cx="106" cy="30" r="13" fill="#ffd45c"/><path d="M0 92q18-9 35 0t35 0 35 0 35 0v26H0z" fill="#3a8fe0"/><path d="M22 96q48-34 96 0z" fill="#f0d79a"/><path d="M66 82q-3-24 6-42" fill="none" stroke="#a8713f" stroke-width="7" stroke-linecap="round"/><g class="bicho" fill="${c}"><path d="M72 40q-26-14-38 6 20-6 38-6zM72 40q24-16 40 2-20-4-40-2zM72 40q-10-22-28-22 16 8 28 22zM72 40q8-22 26-24-14 8-26 24z"/></g>`,
+ magnata:c=>`${[[12,48,24],[40,26,26],[70,58,22],[96,36,30]].map(([x,y,w],i)=>`<g class="barra ${'abcd'[i]}"><rect x="${x}" y="${y}" width="${w}" height="${108-y}" fill="${i%2?'#5be3ff':c}"/>${Array.from({length:Math.floor((100-y)/14)},(_,k)=>`<path d="M${x+5} ${y+9+k*14}h${w-10}" stroke="#111737" stroke-width="5" stroke-dasharray="5 4"/>`).join('')}</g>`).join('')}<path d="M4 109h132" stroke="#fff" stroke-width="3"/>`,
+ turma:c=>`<path d="M12 16h64a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H36L22 70V58h-10a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8z" fill="${c}"/><text x="44" y="48" font-size="30" text-anchor="middle" fill="#111737">?</text>${[[30,'#5be3ff'],[70,'#ffd45c'],[110,'#a9e34f']].map(([x,k],i)=>`<g class="bicho${i%2?' b':''}"><circle cx="${x}" cy="84" r="11" fill="${k}"/><path d="M${x-17} 114q2-18 17-18t17 18z" fill="${k}"/></g>`).join('')}<path class="q2" d="M110 40v22M101 52l9 11 9-11" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`});
 function maquina(k){const j=JOGOS[k],c=j.cor;return `<span class="movel"><svg viewBox="0 0 200 326" aria-hidden="true" font-family="Letreiro,Impact,sans-serif"><ellipse cx="100" cy="312" rx="92" ry="12" fill="#0006"/><g class="corpo"><path class="luzes" d="M22 312h156l14 12H8z" fill="${c}"/>
 <path d="M20 8h160l8 62-12 20v70l16 26v124H8V186l16-26V90L12 70z" fill="#2a3470"/><path d="M20 8 12 70l12 20v70L8 186v124h9V189l16-27V88L21 69l7-61zM180 8l8 62-12 20v70l16 26v124h-9V189l-16-27V88l12-19-7-61z" fill="${c}"/>
-<path d="M28 13h144l6 50H22z" fill="${c}"/><g fill="#111737" text-anchor="middle"><text x="100" y="34" font-size="${j.l[0].length>7?18:20}">${j.l[0]}</text><text x="100" y="56" font-size="${j.l[1].length>9?18:20}">${j.l[1]}</text></g>
+<path d="M28 13h144l6 50H22z" fill="${c}"/><g fill="#111737" text-anchor="middle">${j.l[1]?`<text x="100" y="34" font-size="${j.l[0].length>7?18:20}">${j.l[0]}</text><text x="100" y="56" font-size="${j.l[1].length>10?15:j.l[1].length>9?18:20}">${j.l[1]}</text>`:`<text x="100" y="48" font-size="25">${j.l[0]}</text>`}</g>
 <rect x="24" y="68" width="152" height="8" fill="#0004"/><rect class="vidro" x="28" y="76" width="144" height="122" rx="9" fill="#0a0e28"/><svg x="30" y="78" width="140" height="118" viewBox="0 0 140 118"><g class="cena">${CENAS[k](c)}</g></svg><path d="M36 84h40L46 190H36z" fill="#fff" opacity=".05"/>
 <path d="M20 202h160l12 30H8z" fill="#3a4690"/><path d="M52 218v-13" stroke="#dfe2ff" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="202" r="8" fill="${c}"/>${[110,132,154].map((x,i)=>`<ellipse cx="${x}" cy="${219-i%2*6}" rx="8" ry="5.5" fill="${i===1?'#fff':c}"/>`).join('')}
 <rect x="66" y="246" width="68" height="50" rx="5" fill="#1c2452"/><rect x="78" y="258" width="4" height="18" rx="2" fill="#ffd45c"/><rect x="98" y="258" width="4" height="18" rx="2" fill="#ffd45c"/><rect x="92" y="282" width="28" height="7" rx="3" fill="#0a0e28"/></g></svg></span>`}
@@ -25076,6 +28452,7 @@ input{width:100%;border:2px solid #56609e;border-radius:10px;background:#0c1130;
 .raio{animation:raio 2.2s infinite}@keyframes raio{0%,45%{opacity:0;transform:translate(-26px,16px)}50%{opacity:1}72%{opacity:1;transform:translate(30px,-16px)}76%,100%{opacity:0;transform:translate(30px,-16px)}}
 .bola{offset-path:path("M28 104 C44 22 92 14 107 62 L107 98");offset-rotate:0deg;animation:arco 2.3s infinite cubic-bezier(.4,.1,.7,1)}@keyframes arco{0%,12%{offset-distance:0}80%{offset-distance:100%;opacity:1}88%,100%{offset-distance:100%;opacity:0}}
 .barra{transform-origin:50% 100%;animation:cresce 3.4s infinite both}.barra.b{animation-delay:.18s}.barra.c{animation-delay:.36s}.barra.d{animation-delay:.54s}@keyframes cresce{0%{transform:scaleY(.12)}45%,85%{transform:none}100%{transform:scaleY(.12)}}
+.bola2{offset-path:path("M118 100 C100 70 70 40 44 60");offset-rotate:0deg;animation:arco 2.3s infinite cubic-bezier(.4,.1,.7,1)}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.raio,.q1,.q2,.q3,.q4{opacity:1}}
 body{padding:22px 16px 30px;max-width:620px;margin:0 auto}header p{color:var(--suave);margin-top:8px}
 #nomeia{background:var(--parede);border-radius:14px;padding:18px;margin-top:22px;display:grid;gap:10px}#nomeia button{background:var(--ficha);padding:14px}#erro{color:var(--ficha);font-weight:700;min-height:1.4em}
@@ -25093,7 +28470,13 @@ const JOGOS={
  multi:{l:['LEILÃO','MULTIVERSO'],nome:'Leilão Multiverso',cor:'#35d9c4',d:'Marvel, DC, animes e Power Rangers no mesmo leilão.',n:'Até 8 pessoas'},
  poke:{l:['LEILÃO','POKÉMON'],nome:'Leilão Pokémon',cor:'#a9e34f',d:'Monte o time e escolha os golpes nas batalhas.',n:'Até 8 pessoas'},
  nba:{l:['LEILÃO','NBA'],nome:'Leilão NBA',cor:'#ff9f45',d:'Mais de mil jogadores, temporada e playoffs.',n:'Até 8 pessoas'},
- carreira:{l:['CARREIRA','NBA'],nome:'Carreira NBA',cor:'#58b4ff',d:'Do draft ao overall 99, por quantas temporadas quiser.',n:'Até 10 pessoas'}};
+ carreira:{l:['CARREIRA','NBA'],nome:'Carreira NBA',cor:'#58b4ff',d:'Do draft ao overall 99, por quantas temporadas quiser.',n:'Até 10 pessoas'},
+ craque:{l:['CARREIRA','FUTEBOL'],nome:'Carreira Futebol',cor:'#5be3ff',d:'Da base até a Bola de Ouro, com lances decisivos e transferências.',n:'Até 10 pessoas'},
+ tecnico:{l:['TÉCNICO','MALUCO'],nome:'Técnico Maluco',cor:'#98a4ff',d:'Você no banco: decida rápido quando tudo dá errado.',n:'Até 8 pessoas'},
+ torneio:{l:['TORNEIO','DE ANIME'],nome:'Torneio de Anime',cor:'#eceeff',d:'Crie seu lutador, aprenda poderes e vença o torneio.',n:'Até 8 pessoas'},
+ ilha:{l:['ÚLTIMO','SOBREVIVENTE'],nome:'Último Sobrevivente',cor:'#4fce8a',d:'Explore, faça alianças, traia. Só um sai vivo da ilha.',n:'Até 12 pessoas'},
+ magnata:{l:['MAGNATA'],nome:'Magnata',cor:'#e9cf7c',d:'Compre empresas, negocie e deixe os amigos sem dinheiro.',n:'Até 8 pessoas'},
+ turma:{l:['QUEM DA','TURMA?'],nome:'Quem da Turma?',cor:'#f7a3de',d:'Votem em segredo e virem manchete de jornal.',n:'Até 12 pessoas'}};
 // Cada cena cabe em uma tela de 140 por 118
 const CENAS={
  quiz:c=>['A','B','C','D'].map((x,i)=>`<g class="q${i+1}" transform="translate(${12+(i%2)*60} ${14+(i>>1)*48})"><rect width="56" height="42" rx="7" fill="${c}"/><text x="28" y="31" font-size="26" text-anchor="middle" fill="#111737">${x}</text></g>`).join(''),
@@ -25102,9 +28485,16 @@ const CENAS={
  poke:c=>`<rect x="10" y="12" width="52" height="7" rx="3.5" fill="#fff" opacity=".25"/><rect x="10" y="12" width="36" height="7" rx="3.5" fill="${c}"/><rect x="78" y="99" width="52" height="7" rx="3.5" fill="#fff" opacity=".25"/><rect x="78" y="99" width="45" height="7" rx="3.5" fill="${c}"/><ellipse cx="36" cy="106" rx="25" ry="6" fill="#0005"/><ellipse cx="102" cy="58" rx="21" ry="5" fill="#0005"/><g class="bicho"><path d="M18 74 14 54l15 8M54 74l5-20-15 8" fill="#58b4ff"/><circle cx="36" cy="82" r="22" fill="#58b4ff"/><circle cx="44" cy="77" r="4" fill="#111737"/><circle cx="31" cy="77" r="4" fill="#111737"/></g><g class="bicho b"><path d="M102 14l8 13H94z" fill="#ffb63d"/><circle cx="102" cy="40" r="17" fill="#ffb63d"/><circle cx="96" cy="37" r="3.2" fill="#111737"/><circle cx="106" cy="37" r="3.2" fill="#111737"/></g><path class="raio" d="M74 46 62 64h9l-6 14 17-20h-9l6-12z" fill="#fff"/>`,
  nba:c=>`<rect x="92" y="24" width="38" height="34" rx="3" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M130 24v86" stroke="#fff" stroke-width="5" opacity=".6"/><path d="M95 62l5 24M107 62v26M119 62l-5 24" stroke="#fff" stroke-width="2" opacity=".75"/><path d="M92 62h30" stroke="${c}" stroke-width="5" stroke-linecap="round"/><g class="bola"><circle r="11" fill="${c}" stroke="#111737" stroke-width="1.6"/><path d="M-11 0H11M0-11V11M-8-8Q0 0-8 8M8-8Q0 0 8 8" fill="none" stroke="#111737" stroke-width="1.6"/></g><path d="M10 110h120" stroke="#fff" stroke-width="3" opacity=".4"/>`,
  carreira:c=>`<rect x="10" y="12" width="54" height="94" rx="6" fill="${c}"/><circle cx="37" cy="42" r="13" fill="#7a4d2c"/><path d="M15 88q3-28 22-28t22 28z" fill="#fff"/><text x="37" y="84" font-size="17" text-anchor="middle" fill="#111737">1</text><text x="102" y="38" font-size="30" text-anchor="middle" fill="#fff">99</text>${[30,40,48,58].map((h,i)=>`<rect class="barra ${'abcd'[i]}" x="${76+i*14}" y="${106-h}" width="10" height="${h}" rx="2" fill="${i>2?'#ffd45c':c}"/>`).join('')}`};
+Object.assign(CENAS,{
+ craque:c=>`<path d="M8 34h70v72H8z" fill="none" stroke="#fff" stroke-width="4"/><path d="M8 52h70M8 70h70M8 88h70M22 34v72M36 34v72M50 34v72M64 34v72" stroke="#fff" stroke-width="1.3" opacity=".5"/><g class="bola2"><circle r="11" fill="#fff" stroke="#111737" stroke-width="1.6"/><path d="M0-5 5-1 3 5H-3L-5-1z" fill="#111737"/></g><path d="M104 20l5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z" fill="#ffd45c"/><path d="M6 109h128" stroke="${c}" stroke-width="3"/>`,
+ tecnico:c=>`<rect x="14" y="14" width="112" height="90" rx="6" fill="${c}"/><rect x="21" y="21" width="98" height="76" fill="#1f7a4d"/><path d="M70 21v76M21 59h98" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="70" cy="59" r="13" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><g stroke="#fff" stroke-width="4" stroke-linecap="round"><path class="q1" d="M32 34l9 9M41 34l-9 9"/><path class="q3" d="M34 78l9 9M43 78l-9 9"/></g><circle class="q2" cx="104" cy="38" r="6" fill="none" stroke="#ffd45c" stroke-width="4"/><path class="q4" d="M48 40q24-8 44 38l-11-3m11 3 2-11" fill="none" stroke="#ffd45c" stroke-width="4" stroke-linecap="round"/>`,
+ torneio:c=>`<g stroke="#fff" stroke-width="2" opacity=".35">${Array.from({length:16},(_,i)=>{const a=i*.3927;return`<path d="M${70+36*Math.cos(a)} ${59+36*Math.sin(a)}L${70+90*Math.cos(a)} ${59+90*Math.sin(a)}"/>`}).join('')}</g><g class="bicho"><path d="M20 62 12 40l14 8 2-20 12 16 12-14 0 20 13-5-9 19z" fill="#5be3ff"/><path d="M25 58q14-10 28 0v14q-14 17-28 0z" fill="#ffd9b0"/><path d="M31 65l6 2M49 65l-6 2" stroke="#111737" stroke-width="3"/><path d="M17 108q4-26 22-26t22 26z" fill="#4a63ff"/></g><g class="bicho b"><path d="M80 60 74 34l16 10 9-20 8 18 17-9-6 27z" fill="#ffd45c"/><path d="M85 58q14-10 28 0v14q-14 17-28 0z" fill="#c98d5c"/><path d="M91 65l6 2M109 65l-6 2" stroke="#111737" stroke-width="3"/><path d="M79 108q4-26 22-26t22 26z" fill="#a68bff"/></g><path class="raio" d="M74 46 62 64h9l-6 14 17-20h-9l6-12z" fill="#fff"/>`,
+ ilha:c=>`<circle cx="106" cy="30" r="13" fill="#ffd45c"/><path d="M0 92q18-9 35 0t35 0 35 0 35 0v26H0z" fill="#3a8fe0"/><path d="M22 96q48-34 96 0z" fill="#f0d79a"/><path d="M66 82q-3-24 6-42" fill="none" stroke="#a8713f" stroke-width="7" stroke-linecap="round"/><g class="bicho" fill="${c}"><path d="M72 40q-26-14-38 6 20-6 38-6zM72 40q24-16 40 2-20-4-40-2zM72 40q-10-22-28-22 16 8 28 22zM72 40q8-22 26-24-14 8-26 24z"/></g>`,
+ magnata:c=>`${[[12,48,24],[40,26,26],[70,58,22],[96,36,30]].map(([x,y,w],i)=>`<g class="barra ${'abcd'[i]}"><rect x="${x}" y="${y}" width="${w}" height="${108-y}" fill="${i%2?'#5be3ff':c}"/>${Array.from({length:Math.floor((100-y)/14)},(_,k)=>`<path d="M${x+5} ${y+9+k*14}h${w-10}" stroke="#111737" stroke-width="5" stroke-dasharray="5 4"/>`).join('')}</g>`).join('')}<path d="M4 109h132" stroke="#fff" stroke-width="3"/>`,
+ turma:c=>`<path d="M12 16h64a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H36L22 70V58h-10a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8z" fill="${c}"/><text x="44" y="48" font-size="30" text-anchor="middle" fill="#111737">?</text>${[[30,'#5be3ff'],[70,'#ffd45c'],[110,'#a9e34f']].map(([x,k],i)=>`<g class="bicho${i%2?' b':''}"><circle cx="${x}" cy="84" r="11" fill="${k}"/><path d="M${x-17} 114q2-18 17-18t17 18z" fill="${k}"/></g>`).join('')}<path class="q2" d="M110 40v22M101 52l9 11 9-11" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`});
 function maquina(k){const j=JOGOS[k],c=j.cor;return `<span class="movel"><svg viewBox="0 0 200 326" aria-hidden="true" font-family="Letreiro,Impact,sans-serif"><ellipse cx="100" cy="312" rx="92" ry="12" fill="#0006"/><g class="corpo"><path class="luzes" d="M22 312h156l14 12H8z" fill="${c}"/>
 <path d="M20 8h160l8 62-12 20v70l16 26v124H8V186l16-26V90L12 70z" fill="#2a3470"/><path d="M20 8 12 70l12 20v70L8 186v124h9V189l16-27V88L21 69l7-61zM180 8l8 62-12 20v70l16 26v124h-9V189l-16-27V88l12-19-7-61z" fill="${c}"/>
-<path d="M28 13h144l6 50H22z" fill="${c}"/><g fill="#111737" text-anchor="middle"><text x="100" y="34" font-size="${j.l[0].length>7?18:20}">${j.l[0]}</text><text x="100" y="56" font-size="${j.l[1].length>9?18:20}">${j.l[1]}</text></g>
+<path d="M28 13h144l6 50H22z" fill="${c}"/><g fill="#111737" text-anchor="middle">${j.l[1]?`<text x="100" y="34" font-size="${j.l[0].length>7?18:20}">${j.l[0]}</text><text x="100" y="56" font-size="${j.l[1].length>10?15:j.l[1].length>9?18:20}">${j.l[1]}</text>`:`<text x="100" y="48" font-size="25">${j.l[0]}</text>`}</g>
 <rect x="24" y="68" width="152" height="8" fill="#0004"/><rect class="vidro" x="28" y="76" width="144" height="122" rx="9" fill="#0a0e28"/><svg x="30" y="78" width="140" height="118" viewBox="0 0 140 118"><g class="cena">${CENAS[k](c)}</g></svg><path d="M36 84h40L46 190H36z" fill="#fff" opacity=".05"/>
 <path d="M20 202h160l12 30H8z" fill="#3a4690"/><path d="M52 218v-13" stroke="#dfe2ff" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="202" r="8" fill="${c}"/>${[110,132,154].map((x,i)=>`<ellipse cx="${x}" cy="${219-i%2*6}" rx="8" ry="5.5" fill="${i===1?'#fff':c}"/>`).join('')}
 <rect x="66" y="246" width="68" height="50" rx="5" fill="#1c2452"/><rect x="78" y="258" width="4" height="18" rx="2" fill="#ffd45c"/><rect x="98" y="258" width="4" height="18" rx="2" fill="#ffd45c"/><rect x="92" y="282" width="28" height="7" rx="3" fill="#0a0e28"/></g></svg></span>`}
@@ -25159,7 +28549,9 @@ addEventListener('DOMContentLoaded',()=>{if(BASE)document.querySelectorAll('#que
 })})()</script>'''
 
 NOMES = {"quiz": "Quiz do MCU", "marvel": "Leilão Marvel", "multi": "Leilão Multiverso", "poke": "Leilão Pokémon",
-         "nba": "Leilão NBA", "carreira": "Carreira NBA"}
+         "nba": "Leilão NBA", "carreira": "Carreira NBA", "turma": "Quem da Turma?", "ilha": "Último Sobrevivente",
+         "magnata": "Magnata", "torneio": "Torneio de Anime", "tecnico": "Técnico Maluco", "craque": "Carreira Futebol"}
+NOVOS = ("turma", "ilha", "magnata", "torneio", "tecnico", "craque")  # estes dividem a mesma base
 NO_AR = bool(os.environ.get("PORT"))          # está em uma hospedagem?
 SEGREDO = (os.environ.get("SEGREDO") or secrets.token_hex(32)).encode()  # prova quem é o dono de cada sala, mesmo depois de o site reiniciar
 LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"    # sem as que se confundem
@@ -25206,7 +28598,8 @@ class Relogio:
 
 def compilado(nome):
     if nome not in prontos:
-        prontos[nome] = compile(JOGOS[nome].replace("§§§", "'" * 3), nome + ".py", "exec")
+        codigo = JOGOS["base"] + "\n\n" + JOGOS[nome] if nome in NOVOS else JOGOS[nome]
+        prontos[nome] = compile(codigo.replace("§§§", "'" * 3), nome + ".py", "exec")
     return prontos[nome]
 
 
