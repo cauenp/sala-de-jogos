@@ -1,9 +1,10 @@
 # Sala de jogos
 
-Treze jogos para jogar sozinho, contra robôs, ou com os amigos, cada um na sua casa:
+Catorze jogos para jogar sozinho, contra robôs, ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
+- Desenho e Mímica, com desenho ao vivo e um boneco para fazer mímica
 - Leilão Marvel, Leilão Multiverso, Leilão Pokémon e Leilão NBA
 - Carreira NBA e Carreira Futebol
 - Técnico Maluco
