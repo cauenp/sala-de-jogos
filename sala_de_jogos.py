@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import os
+import random
 import re
 import secrets
 import tempfile
@@ -27735,7 +27736,7 @@ function blocos(lista){const p=$('palco'),tem=new Map([...p.children].map(x=>[x.
 const B=n=>document.querySelector(`#palco>[data-b="${n}"]`);
 function recebe(x){if(e&&x.n<e.n)return;antes=e;e=x;chega=performance.now();mostra()}
 function mostra(){const f=e.fase,sala=f==='sala',fim=f==='fim';document.body.dataset.fase=f;$('sala').hidden=!sala;$('palco').hidden=sala||fim;$('fim').hidden=!fim;$('topo').hidden=sala||fim;document.querySelector('#topo .ctl').hidden=!e.dono;$('pausa').hidden=!e.pausado;document.querySelector('#pausa .so').hidden=!e.dono;document.querySelector('#topo [data-h=pausar]').textContent=e.pausado?'Continuar':'Pausar';
-  if(sala){$('entra').hidden=!!e.eu;$('quantos').textContent=e.gente.length?PLURAL(e.gente.length,'pessoa na sala','pessoas na sala'):'Ninguém entrou ainda';poe($('gente'),e.gente.map(p=>`<span class="pes">${av(p)}${esc(p.nome)}${e.dono?`<button data-h="tirar" data-id="${p.id}" aria-label="Tirar ${esc(p.nome)}">Tirar</button>`:''}</span>`).join(''));
+  if(sala){$('entra').hidden=!!e.eu;$('quantos').textContent=window.SOZINHO&&e.eu?'Quem vai jogar':e.gente.length?PLURAL(e.gente.length,'pessoa na sala','pessoas na sala'):'Ninguém entrou ainda';poe($('gente'),e.gente.map(p=>`<span class="pes">${av(p)}${esc(p.nome)}${e.dono?`<button data-h="tirar" data-id="${p.id}" aria-label="Tirar ${esc(p.nome)}">Tirar</button>`:''}</span>`).join(''));
     $('aviso').textContent=e.dono?(e.gente.length<e.minimo?`Precisa de pelo menos ${e.minimo}. Vale robô.`:''):e.eu?'Tudo certo! Espere começar.':'';$('convida').hidden=!(e.dono&&e.link);$('link').textContent=e.link||'';$('hostB').hidden=!e.dono;$('hostB').style.display=e.dono?'grid':'none';$('comeca').disabled=e.gente.length<e.minimo;
     if(e.lista&&!$('ops').firstChild)$('ops').innerHTML=Object.entries(e.lista).map(([k,[t,v]])=>`<label style="display:block;margin-bottom:9px">${t}<select name="${k}">${v.map(([a,b])=>`<option value="${a}"${a===e.opcoes[k]?' selected':''}>${b}</option>`).join('')}</select></label>`).join('')}
   else if(fim){if(!antes||antes.fase!=='fim'||!$('podio').firstChild){const p=e.podio;$('campeao').textContent=JOGO.vitoria?JOGO.vitoria(e):p[0].nome+' venceu!';$('podio').innerHTML=[1,0,2].filter(i=>p[i]).map(i=>`<div${p.length<3?' style="order:0"':''}>${av(p[i],1)}<b>${esc(p[i].nome)}</b><small>${esc(p[i].txt)}</small><i>${i+1}</i></div>`).join('');$('resto').innerHTML=p.slice(3).map((x,i)=>`<li><b>${i+4}</b>${av(x)}<span>${esc(x.nome)}</span><span>${esc(x.txt)}</span></li>`).join('');sobe($('podio').children,220);canhoes(5);$('podio3').hidden=false;t3=performance.now();requestAnimationFrame(gira3);toca(523,659,784,1047)}$('denovo').hidden=!e.dono;$('espera').hidden=e.dono;poe($('extra'),JOGO.extra?JOGO.extra(e):'')}
@@ -32654,10 +32655,10 @@ let chave=le('sala-chave');
 const pede=async(rota,d={})=>{const r=await fetch(BASE+'/central/'+rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chave,...d})});return[r.status,await r.json()]};
 // A máquina escolhida abre em círculo até tomar a tela. O jogo abre com a mesma capa e só então aparece
 function capa(l,cor){try{const e=Math.min(2,devicePixelRatio||1),f=Math.min(76,Math.max(30,innerWidth*.07)),v=document.createElement('canvas');v.width=Math.min(innerWidth,900)*e;v.height=f*1.1*l.length*e+16;const c=v.getContext('2d');c.font=`400 ${f*e}px Letreiro,Impact,sans-serif`;c.textAlign='center';c.fillStyle='#111737';l.forEach((t,i)=>c.fillText(t,v.width/2,f*e*(.86+i*1.05)));sessionStorage.setItem('capa',JSON.stringify({cor,img:v.toDataURL(),w:v.width/e}))}catch{}}
-function entraNo(k){if(indo)return;indo=true;const v=document.querySelector(`[data-k="${k}"] .vidro`),r=v&&v.getBoundingClientRect(),x=r&&r.width?r.left+r.width/2:innerWidth/2,y=r&&r.width?r.top+r.height/2:innerHeight/2,z=document.createElement('div'),j=JOGOS[k];z.className='zoom';z.style.background=j.cor;z.innerHTML=`<span>${j.l.join('<br>')}</span>`;document.body.append(z);capa(j.l,j.cor);const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!calmo&&z.animate)z.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20}px at ${x}px ${y}px)`}],{duration:520,easing:'cubic-bezier(.6,0,.2,1)',fill:'both'});setTimeout(()=>location.reload(),calmo?200:780)}
+function entraNo(k,url){if(indo)return;indo=true;const v=document.querySelector(`[data-k="${k}"] .vidro`),r=v&&v.getBoundingClientRect(),x=r&&r.width?r.left+r.width/2:innerWidth/2,y=r&&r.width?r.top+r.height/2:innerHeight/2,z=document.createElement('div'),j=JOGOS[k];z.className='zoom';z.style.background=j.cor;z.innerHTML=`<span>${j.l.join('<br>')}</span>`;document.body.append(z);capa(j.l,j.cor);const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!calmo&&z.animate)z.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20}px at ${x}px ${y}px)`}],{duration:520,easing:'cubic-bezier(.6,0,.2,1)',fill:'both'});setTimeout(()=>url?location.href=url:location.reload(),calmo?200:780)}
 // Só mexe nas fichas que mudaram, para as outras não caírem de novo
 function fichas(el,nomes){const tem=new Map([...el.children].map(x=>[x.dataset.n,x]));for(const[n,x]of tem)if(!nomes.includes(n))x.remove();for(const n of nomes)if(!tem.has(n)){const s=document.createElement('span');s.className='ficha';s.dataset.n=s.textContent=n;el.append(s)}}
-let E=null,quer=null;
+let E=null,quer=null,pedido=JOGOS[location.hash.slice(1)]?location.hash.slice(1):null;if(pedido)history.replaceState(null,'',location.pathname);
 $('maquinas').innerHTML=Object.keys(JOGOS).map((k,i)=>`<div class="lugar" style="--i:${i}"><button class="maquina" data-k="${k}" aria-label="Abrir ${JOGOS[k].nome}">${maquina(k)}</button><div class="fichas"></div><p>${JOGOS[k].d}<br><small>${JOGOS[k].n}</small></p><span class="parou" hidden>Ficou no meio</span></div>`).join('');
 tipos($('tipos'));ligaMaquinas(document.querySelectorAll('.maquina'));$('meu').value=le('sala-nome')||'';
 async function abre(k,zero=false){const[c]=await pede('escolher',{jogo:k,zero});if(c===200)entraNo(k)}
@@ -32673,7 +32674,7 @@ $('sobe').onclick=()=>$('arq').click();$('arq').onchange=async()=>{const f=$('ar
 let confirma=null;$('troca').onclose=()=>{const f=confirma;confirma=null;if($('troca').returnValue==='sim')abreSave(f)};
 async function abreSave(f){const[c]=await pede('restaurar',{save:await f.text()}).catch(()=>[0]);dizia('sobe',c===200?'Save aberto':'Esse arquivo não serve');busca()}
 if(BASE){guarda('minha-sala',BASE.slice(1));let marca=null;setInterval(async()=>{try{const[,r]=await pede('guardar',{marca});if(r.save){marca=r.marca;guarda('salva-'+BASE.slice(1),r.save)}}catch{}},20000)}
-async function busca(){try{const[c,e]=await pede('estado');if(indo)return;if(c>399)return location.reload();E=e;if(e.ativo)return entraNo(e.ativo);
+async function busca(){try{const[c,e]=await pede('estado');if(indo)return;if(c>399)return location.reload();E=e;if(e.ativo)return entraNo(e.ativo);if(pedido){const k=pedido;pedido=null;escolhe(k)}
   $('tConvite').textContent=e.link?'Mande este link para seus amigos':e.tunel==='baixando'?'Preparando o link. Na primeira vez demora mais.':e.tunel==='falhou'?'Não consegui criar o link. Confira a internet e abra o programa de novo.':'Criando o link dos seus amigos…';$('link').textContent=e.link||'';$('copia').hidden=!e.link;
   let votos=0;for(const l of document.querySelectorAll('.lugar')){const k=l.querySelector('.maquina').dataset.k;fichas(l.querySelector('.fichas'),e.votos[k]);votos+=e.votos[k].length;l.querySelector('.maquina').classList.toggle('sim',!!e.votos[k].length);l.querySelector('.parou').hidden=!e.andando.includes(k)}
   $('mais').hidden=!votos;povo($('gente'),e.gente,'Ninguém entrou ainda. Mande o link!')}catch{$('gente').innerHTML=`<span class="vazio">${BASE?'Sem conexão. Tentando de novo…':'O programa foi fechado. Abra de novo para continuar.'}</span>`}}
@@ -32728,12 +32729,15 @@ input{width:100%;border:2px solid #56609e;border-radius:10px;background:#0c1130;
 .maquina,.fila>*{perspective:900px}.movel{transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,1.1,.4,1)}.movel::before,.movel::after{content:"";position:absolute;top:3.500%;height:91.500%;width:22%;border-radius:3px;display:none}.movel::before{left:6.500%;transform-origin:0 50%;transform:rotateY(90deg);background:linear-gradient(90deg,#3b4796,#222b66)}.movel::after{right:6.500%;transform-origin:100% 50%;transform:rotateY(-90deg);background:linear-gradient(270deg,#3b4796,#222b66)}
 .viva .movel::before,.viva .movel::after,.maquina:hover .movel::before,.maquina:hover .movel::after{display:block}.viva .movel{animation:vira3 2.600s ease-in-out}@keyframes vira3{0%,100%{transform:none}28%{transform:rotateY(-27deg)}68%{transform:rotateY(25deg)}}
 @media(hover:hover){.maquina:hover .movel{animation:none;transform:rotateY(-21deg) rotateX(3deg)}}@media(prefers-reduced-motion:reduce){.viva .movel{animation:none}}
-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;padding:26px clamp(18px,3.4vw,54px) 0;gap:24px}header h1{font-size:clamp(40px,7vw,92px)}header p{color:var(--suave);margin-top:10px;max-width:48ch;font-size:19px}
-#caixa{background:#1d2656;box-shadow:0 0 0 2px #4a56ab;border-radius:20px;padding:22px;width:min(460px,100%);display:grid;gap:12px;align-self:start}#caixa h2{font:400 24px/1.1 Letreiro,Impact,sans-serif;margin:0}#caixa button{width:100%;padding:14px}.forte{background:var(--ficha)}.outro{background:#2a3470;color:var(--luz)}
-#meio{display:flex;gap:28px clamp(28px,5vw,80px);align-items:center;flex-wrap:wrap}#passos{list-style:none;counter-reset:p;margin:0;padding:0;display:grid;gap:18px;flex:1;min-width:min(300px,100%)}#passos li{counter-increment:p;display:grid;grid-template-columns:48px 1fr;column-gap:15px;align-items:center;animation:chega .5s calc(var(--i,0)*90ms + .15s) cubic-bezier(.2,1.25,.4,1) backwards}#passos li:nth-child(2){--i:1}#passos li:nth-child(3){--i:2}#passos li::before{content:counter(p);grid-row:1/3;width:48px;height:48px;border-radius:14px;display:grid;place-content:center;font:400 23px/1 Letreiro,Impact,sans-serif;color:var(--tinta);background:var(--ficha)}#passos li:nth-child(2)::before{background:#5be3ff}#passos li:nth-child(3)::before{background:#a9e34f}#passos b{font-size:19px;align-self:end}#passos span{color:var(--suave);align-self:start;max-width:44ch}#entra{display:flex;gap:8px}#entra button{width:auto!important}#cod{text-transform:uppercase;letter-spacing:.12em}#erro{color:var(--ficha);font-weight:700;min-height:1.4em}
-#fila{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,26px);max-width:1100px;width:100%;margin:0 auto;align-self:end}@media(max-width:640px){body{padding-bottom:28px}#caixa{width:100%}#fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}}
-</style></head><body><header><h1>Sala de jogos</h1><p>Treze jogos para a turma toda, cada um na sua casa.</p></header>
-<div id="meio"><section id="caixa"></section><ol id="passos"><li><b>Crie a sala</b><span>Ela é sua: quem cria escolhe os jogos.</span></li><li><b>Mande o link</b><span>Cada amigo entra de casa, pelo celular ou computador.</span></li><li><b>Escolham a máquina</b><span>Todo mundo entra no jogo junto, e o progresso fica salvo.</span></li></ol></div><div id="fila"></div>
+body{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;padding:26px clamp(18px,3.4vw,54px) 34px;gap:22px}header h1{font-size:clamp(40px,7vw,86px)}header p{color:var(--suave);margin-top:8px;max-width:48ch;font-size:19px}
+#modos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:100%;max-width:1100px}#modos.um{grid-template-columns:minmax(0,520px)}.modo{background:#1d2656;box-shadow:0 0 0 2px #4a56ab;border-radius:20px;padding:20px 22px;display:grid;gap:12px;align-content:start}.modo h2{font:400 25px/1.1 Letreiro,Impact,sans-serif;margin:0}.modo>p{color:var(--suave)}.modo button{width:100%;padding:14px}#so{box-shadow:0 0 0 2px var(--ficha)}
+.forte{background:var(--ficha)}.outro{background:#2a3470;color:var(--luz)}.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#entra{display:flex;gap:8px}#entra button{width:auto}#cod{text-transform:uppercase;letter-spacing:.12em}.erro{color:var(--ficha);font-weight:700}.erro:empty{display:none}#modos .erro{grid-column:1/-1}
+#fila{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:26px clamp(8px,1.4vw,22px);max-width:1360px;width:100%;margin:6px auto 0;scroll-margin-top:16px}#fila>div{position:relative}.parou{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--ficha);color:var(--tinta);font-weight:700;font-size:14px;line-height:1.15;padding:6px 11px;border-radius:99px;white-space:nowrap;pointer-events:none}
+dialog{border:0;border-radius:18px;background:var(--luz);color:var(--tinta);padding:24px;width:min(420px,92vw)}dialog::backdrop{background:#080b20c9}dialog h2{font:400 28px/1.1 Letreiro,Impact,sans-serif;margin:0 0 6px}dialog form{display:grid;gap:10px;margin-top:16px}dialog input{background:#fff;color:var(--tinta);border-color:#9aa3d6;margin-top:4px}dialog button{background:var(--tinta);color:var(--luz);padding:14px}dialog .forte{background:var(--ficha);color:var(--tinta)}dialog .leve{background:none;color:var(--tinta);padding:8px}dialog label{font-weight:700}dialog .erro{color:#5a3bc4}dialog[open]{animation:chega .32s cubic-bezier(.2,1.25,.4,1)}
+@media(max-width:900px){#fila{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:640px){body{padding-top:20px;gap:18px}header p{font-size:17px}#modos{grid-template-columns:minmax(0,1fr);gap:14px}.modo{padding:17px 16px}#fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}}
+</style></head><body><header><h1>Sala de jogos</h1><p>Treze jogos para jogar sozinho ou com a turma.</p></header>
+<div id="modos"></div><div id="fila" class="fila"></div>
+<dialog id="ficha"><h2 id="fT"></h2><p id="fD"></p><form method="dialog"><label>Seu nome<input id="meu" maxlength="14" autocomplete="off"></label><button class="forte" id="bSegue" type="button">Continuar de onde parei</button><button class="forte" id="bSo" type="button">Jogar sozinho</button><button id="bTurma" type="button">Jogar com amigos</button><p class="erro" id="fE" role="alert"></p><button class="leve" value="">Fechar</button></form></dialog>
 <script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const JOGOS={
@@ -32787,18 +32791,37 @@ let chave=le('sala-chave');
 const pede=async(rota,d={})=>{const r=await fetch(BASE+'/central/'+rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chave,...d})});return[r.status,await r.json()]};
 // A máquina escolhida abre em círculo até tomar a tela. O jogo abre com a mesma capa e só então aparece
 function capa(l,cor){try{const e=Math.min(2,devicePixelRatio||1),f=Math.min(76,Math.max(30,innerWidth*.07)),v=document.createElement('canvas');v.width=Math.min(innerWidth,900)*e;v.height=f*1.1*l.length*e+16;const c=v.getContext('2d');c.font=`400 ${f*e}px Letreiro,Impact,sans-serif`;c.textAlign='center';c.fillStyle='#111737';l.forEach((t,i)=>c.fillText(t,v.width/2,f*e*(.86+i*1.05)));sessionStorage.setItem('capa',JSON.stringify({cor,img:v.toDataURL(),w:v.width/e}))}catch{}}
-function entraNo(k){if(indo)return;indo=true;const v=document.querySelector(`[data-k="${k}"] .vidro`),r=v&&v.getBoundingClientRect(),x=r&&r.width?r.left+r.width/2:innerWidth/2,y=r&&r.width?r.top+r.height/2:innerHeight/2,z=document.createElement('div'),j=JOGOS[k];z.className='zoom';z.style.background=j.cor;z.innerHTML=`<span>${j.l.join('<br>')}</span>`;document.body.append(z);capa(j.l,j.cor);const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!calmo&&z.animate)z.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20}px at ${x}px ${y}px)`}],{duration:520,easing:'cubic-bezier(.6,0,.2,1)',fill:'both'});setTimeout(()=>location.reload(),calmo?200:780)}
+function entraNo(k,url){if(indo)return;indo=true;const v=document.querySelector(`[data-k="${k}"] .vidro`),r=v&&v.getBoundingClientRect(),x=r&&r.width?r.left+r.width/2:innerWidth/2,y=r&&r.width?r.top+r.height/2:innerHeight/2,z=document.createElement('div'),j=JOGOS[k];z.className='zoom';z.style.background=j.cor;z.innerHTML=`<span>${j.l.join('<br>')}</span>`;document.body.append(z);capa(j.l,j.cor);const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!calmo&&z.animate)z.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20}px at ${x}px ${y}px)`}],{duration:520,easing:'cubic-bezier(.6,0,.2,1)',fill:'both'});setTimeout(()=>url?location.href=url:location.reload(),calmo?200:780)}
 // Só mexe nas fichas que mudaram, para as outras não caírem de novo
 function fichas(el,nomes){const tem=new Map([...el.children].map(x=>[x.dataset.n,x]));for(const[n,x]of tem)if(!nomes.includes(n))x.remove();for(const n of nomes)if(!tem.has(n)){const s=document.createElement('span');s.className='ficha';s.dataset.n=s.textContent=n;el.append(s)}}
-const SALA='%SALA%',MINHA='%MINHA%',tua=le('minha-sala');
-$('fila').className='fila';$('fila').innerHTML=Object.keys(JOGOS).map((k,i)=>`<div style="--i:${i}">${maquina(k)}</div>`).join('');ligaMaquinas($('fila').children);
-async function cria(d){$('erro').textContent='';try{const r=await fetch('/criar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),x=await r.json();if(r.ok){guarda('minha-sala',x.sala);location.href='/'+x.sala}else $('erro').textContent=x.erro}catch{$('erro').textContent='Não consegui falar com o site. Tente de novo.'}}
-const volta=c=>cria({sala:c,save:le('salva-'+c),volta:true});
-if(SALA&&MINHA){$('caixa').innerHTML='<h2>Abrindo a sua sala…</h2><p>Os jogos voltam como estavam.</p><p id="erro" role="alert"></p>';volta(SALA)}
-else if(SALA){$('caixa').innerHTML=`<h2>A sala está fechada</h2><p>Quando quem criou abrir, você entra sozinho. Pode deixar esta tela aberta.</p><button class="outro" id="ini">Ir para o começo</button><p id="erro"></p>`;$('ini').onclick=()=>location.href='/';setInterval(async()=>{try{const r=await fetch('/'+SALA+'/central/estado',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"chave":null}'});if(r.ok)location.reload()}catch{}},4000)}
-else{$('caixa').innerHTML=(tua?`<button class="forte" id="volta">Voltar para a sua sala, ${esc(tua)}</button>`:'')+`<button class="${tua?'outro':'forte'}" id="nova">Criar uma sala</button><button class="outro" id="sobe">Abrir um save</button><input type="file" id="arq" accept=".json,application/json" hidden><form id="entra"><input id="cod" maxlength="5" placeholder="Código da sala" aria-label="Código da sala" autocomplete="off"><button>Entrar</button></form><p id="erro" role="alert"></p>`;
-  if(tua)$('volta').onclick=()=>location.href='/'+tua;$('nova').onclick=()=>cria({});$('sobe').onclick=()=>$('arq').click();$('arq').onchange=async()=>{const f=$('arq').files[0];if(f)cria({save:await f.text()})};
-  $('entra').onsubmit=e=>{e.preventDefault();const c=$('cod').value.trim().toUpperCase();if(/^[A-Z0-9]{5}$/.test(c))location.href='/'+c;else $('erro').textContent='O código tem 5 letras ou números.'}}
+const SALA='%SALA%',MINHA='%MINHA%',tua=le('minha-sala'),FALHOU='Não consegui falar com o site. Tente de novo.';let aberto=null,ocupado=false;
+let meio=[];try{meio=JSON.parse(le('so-andando'))||[]}catch{}
+const erra=t=>{for(const x of document.querySelectorAll('.erro'))x.textContent=t};
+const posta=async(rota,d)=>{const r=await fetch(rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),x=await r.json();if(!r.ok)throw Object.assign(new Error(x.erro),{dela:1});return x};
+// Pediu uma máquina, mas a sala ficou em outra e não tem ninguém lá? Ela para, e a sala abre na que ele pediu
+async function larga(c,k){try{const b='/'+c+'/central/',e=await posta(b+'estado',{chave:null});if(e.ativo&&e.ativo!==k&&!e.visita)await posta(b+'escolher',{jogo:null})}catch{}}
+async function cria(d,k){if(ocupado)return;ocupado=true;erra('');try{const x=await posta('/criar',d);guarda('minha-sala',x.sala);if(k)await larga(x.sala,k);location.href='/'+x.sala+(k?'#'+k:'')}catch(e){erra(e.dela?e.message:FALHOU);ocupado=false}}
+const volta=(c,k)=>cria({sala:c,save:le('salva-'+c),volta:true},k);
+// Sozinho: o site abre o jogo na hora, com robôs. O andamento fica guardado neste navegador
+async function sozinho(k,zero=false){const c=le('meu-so'),d={sala:c,jogo:k,zero};let x=await posta('/sozinho',d);if(x.falta)x=await posta('/sozinho',{...d,nova:true,save:le('salva-'+c)}).catch(e=>{if(!e.dela)throw e;return posta('/sozinho',{...d,nova:true})});guarda('meu-so',x.sala);guarda('so-jogo',k);return x.sala}
+async function joga(zero){if(ocupado)return;ocupado=true;erra('');const k=aberto,b=$(zero||!meio.includes(k)?'bSo':'bSegue'),t=b.textContent;b.textContent='Abrindo…';guarda('sala-nome',$('meu').value.trim()||'Jogador');try{const c=await sozinho(k,zero);$('ficha').close();entraNo(k,'/'+c+(k==='carreira'&&innerWidth<1100?'/jogar':''))}catch(e){erra(e.dela?e.message:FALHOU);ocupado=false}b.textContent=t}
+if(SALA&&MINHA&&le('meu-so')===SALA){document.querySelector('header p').textContent='Abrindo o seu jogo, do ponto em que parou.';const k=le('so-jogo');if(JOGOS[k])sozinho(k).then(()=>location.reload()).catch(()=>location.href='/');else location.href='/'}
+else if(SALA&&MINHA){$('modos').className='um';$('modos').innerHTML='<section class="modo"><h2>Abrindo a sua sala…</h2><p>Os jogos voltam como estavam.</p><p class="erro" role="alert"></p></section>';volta(SALA)}
+else if(SALA){$('modos').className='um';$('modos').innerHTML=`<section class="modo"><h2>A sala está fechada</h2><p>Quando quem criou abrir, você entra sozinho. Pode deixar esta tela aberta.</p><button class="outro" id="ini">Ir para o começo</button></section>`;$('ini').onclick=()=>location.href='/';setInterval(async()=>{try{const r=await fetch('/'+SALA+'/central/estado',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"chave":null}'});if(r.ok)location.reload()}catch{}},4000)}
+else{const ult=le('so-jogo'),segue=meio.includes(ult)?ult:meio[0];
+  $('modos').innerHTML=`<section class="modo" id="so"><h2>Sozinho</h2><p>Toque em uma máquina e já comece, contra robôs. Sem sala e sem código.</p>${JOGOS[segue]?`<button class="forte" id="seguir">Continuar ${JOGOS[segue].nome}</button>`:''}<button class="${JOGOS[segue]?'outro':'forte'}" id="ver">Escolher um jogo</button></section><section class="modo"><h2>Com amigos</h2><p>Crie a sala, mande o link e escolham a máquina juntos.</p>${tua?`<button class="outro" id="volta">Voltar para a sua sala, ${esc(tua)}</button>`:''}<div class="par"><button class="outro" id="nova">Criar uma sala</button><button class="outro" id="sobe">Abrir um save</button></div><input type="file" id="arq" accept=".json,application/json" hidden><form id="entra"><input id="cod" maxlength="5" placeholder="Código da sala" aria-label="Código da sala" autocomplete="off"><button>Entrar</button></form></section><p class="erro" role="alert"></p>`;
+  $('fila').innerHTML=Object.keys(JOGOS).map((k,i)=>`<div style="--i:${i}"><button class="maquina" data-k="${k}" aria-label="Abrir ${JOGOS[k].nome}">${maquina(k)}</button>${meio.includes(k)?'<span class="parou">Ficou no meio</span>':''}</div>`).join('');ligaMaquinas(document.querySelectorAll('.maquina'));
+  const abre=k=>{aberto=k;const so=k!=='turma',parou=so&&meio.includes(k);erra('');$('fT').textContent=JOGOS[k].nome;$('fD').textContent=JOGOS[k].d+(so?'':' Este é só com amigos, porque as perguntas são sobre vocês.');$('meu').value=le('sala-nome')||'';$('bSegue').hidden=!parou;$('bSo').hidden=!so;$('bSo').textContent=parou?'Começar do zero':'Jogar sozinho';$('bSo').className=parou?'':'forte';$('bTurma').className=so?'':'forte';$('ficha').showModal();if(matchMedia('(hover:hover)').matches&&!$('meu').value)$('meu').focus();else(parou?$('bSegue'):so?$('bSo'):$('bTurma')).focus()};
+  $('fila').onclick=e=>{const b=e.target.closest('.maquina');if(b&&!indo)abre(b.dataset.k)};
+  $('bSegue').onclick=()=>joga(false);$('bSo').onclick=()=>joga(meio.includes(aberto));$('bTurma').onclick=()=>{const n=$('meu').value.trim();if(n)guarda('sala-nome',n);tua?volta(tua,aberto):cria({},aberto)};
+  document.querySelector('#ficha form').onsubmit=e=>{if(e.submitter&&e.submitter.value===''&&e.submitter.className==='leve')return;e.preventDefault()};$('meu').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();(!$('bSegue').hidden?$('bSegue'):!$('bSo').hidden?$('bSo'):$('bTurma')).click()}};
+  $('ficha').onclick=e=>{if(e.target===$('ficha'))$('ficha').close()};
+  if($('seguir'))$('seguir').onclick=()=>{aberto=segue;$('meu').value=le('sala-nome')||'';$('seguir').textContent='Abrindo…';joga(false).then(()=>$('seguir').textContent='Continuar '+JOGOS[segue].nome)};
+  $('ver').onclick=()=>$('fila').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  if(tua)$('volta').onclick=()=>location.href='/'+tua;$('nova').onclick=()=>cria({});$('sobe').onclick=()=>$('arq').click();
+  $('arq').onchange=async()=>{const f=$('arq').files[0];$('arq').value='';if(!f)return;const s=await f.text();let so=false;try{so=JSON.parse(s).sozinho===true}catch{}if(!so)return cria({save:s});try{const x=await posta('/sozinho',{sala:le('meu-so'),save:s,nova:true});guarda('meu-so',x.sala);guarda('salva-'+x.sala,s);guarda('so-andando',JSON.stringify(x.andando));location.reload()}catch(e){erra(e.dela?e.message:FALHOU)}};
+  $('entra').onsubmit=e=>{e.preventDefault();const c=$('cod').value.trim().toUpperCase();if(/^[A-Z0-9]{5}$/.test(c))location.href='/'+c;else erra('O código tem 5 letras ou números.')};
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
 </script></body></html>
 '''
 
@@ -32910,7 +32933,7 @@ let chave=le('sala-chave');
 const pede=async(rota,d={})=>{const r=await fetch(BASE+'/central/'+rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chave,...d})});return[r.status,await r.json()]};
 // A máquina escolhida abre em círculo até tomar a tela. O jogo abre com a mesma capa e só então aparece
 function capa(l,cor){try{const e=Math.min(2,devicePixelRatio||1),f=Math.min(76,Math.max(30,innerWidth*.07)),v=document.createElement('canvas');v.width=Math.min(innerWidth,900)*e;v.height=f*1.1*l.length*e+16;const c=v.getContext('2d');c.font=`400 ${f*e}px Letreiro,Impact,sans-serif`;c.textAlign='center';c.fillStyle='#111737';l.forEach((t,i)=>c.fillText(t,v.width/2,f*e*(.86+i*1.05)));sessionStorage.setItem('capa',JSON.stringify({cor,img:v.toDataURL(),w:v.width/e}))}catch{}}
-function entraNo(k){if(indo)return;indo=true;const v=document.querySelector(`[data-k="${k}"] .vidro`),r=v&&v.getBoundingClientRect(),x=r&&r.width?r.left+r.width/2:innerWidth/2,y=r&&r.width?r.top+r.height/2:innerHeight/2,z=document.createElement('div'),j=JOGOS[k];z.className='zoom';z.style.background=j.cor;z.innerHTML=`<span>${j.l.join('<br>')}</span>`;document.body.append(z);capa(j.l,j.cor);const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!calmo&&z.animate)z.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20}px at ${x}px ${y}px)`}],{duration:520,easing:'cubic-bezier(.6,0,.2,1)',fill:'both'});setTimeout(()=>location.reload(),calmo?200:780)}
+function entraNo(k,url){if(indo)return;indo=true;const v=document.querySelector(`[data-k="${k}"] .vidro`),r=v&&v.getBoundingClientRect(),x=r&&r.width?r.left+r.width/2:innerWidth/2,y=r&&r.width?r.top+r.height/2:innerHeight/2,z=document.createElement('div'),j=JOGOS[k];z.className='zoom';z.style.background=j.cor;z.innerHTML=`<span>${j.l.join('<br>')}</span>`;document.body.append(z);capa(j.l,j.cor);const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;if(!calmo&&z.animate)z.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+20}px at ${x}px ${y}px)`}],{duration:520,easing:'cubic-bezier(.6,0,.2,1)',fill:'both'});setTimeout(()=>url?location.href=url:location.reload(),calmo?200:780)}
 // Só mexe nas fichas que mudaram, para as outras não caírem de novo
 function fichas(el,nomes){const tem=new Map([...el.children].map(x=>[x.dataset.n,x]));for(const[n,x]of tem)if(!nomes.includes(n))x.remove();for(const n of nomes)if(!tem.has(n)){const s=document.createElement('span');s.className='ficha';s.dataset.n=s.textContent=n;el.append(s)}}
 $('maquinas').innerHTML=Object.keys(JOGOS).map((k,i)=>`<div class="lugar" style="--i:${i}"><button class="maquina" data-k="${k}" aria-pressed="false" aria-label="Votar em ${JOGOS[k].nome}">${maquina(k)}<small>${JOGOS[k].d}</small></button><div class="fichas"></div></div>`).join('');
@@ -32935,35 +32958,65 @@ if(CAPA){const d=document.createElement('div'),i=new Image();d.style.cssText='po
   addEventListener('load',()=>(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(sai,120)));setTimeout(sai,1600)}
 // Se o aparelho não dá conta, os desenhos ficam um pouco menores e o jogo continua liso
 try{let e=Math.min(2,window.devicePixelRatio||1),ruins=0,ant=0;if(e>1.35){Object.defineProperty(window,'devicePixelRatio',{configurable:true,get:()=>e});requestAnimationFrame(function mede(t){const d=t-ant;ant=t;if(d>27&&d<400)ruins++;else ruins=Math.max(0,ruins-.4);if(ruins>50){e=Math.max(1.35,e*.8);ruins=0}if(e>1.35)requestAnimationFrame(mede)})}}catch{}
-const BASE='%BASE%',JOGO='%JOGO%',VEZ=%VEZ%,pega=window.fetch.bind(window),le=k=>{try{return localStorage.getItem(k)}catch{return null}},guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const BASE='%BASE%',JOGO='%JOGO%',VEZ=%VEZ%,SO=%SO%,DENTRO=SO&&window.top!==window,pega=window.fetch.bind(window),le=k=>{try{return localStorage.getItem(k)}catch{return null}},guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const LEILAO=!['quiz','carreira'].includes(JOGO);let fora=false,volta0=0;
 const abre=window.open.bind(window);window.open=(u,...r)=>abre(u==='/jogar'?BASE+u:u,...r);
-let indo=false;const troca=()=>{if(!indo){indo=true;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#111737';document.documentElement.append(d);if(d.animate)d.animate([{transform:'translateY(102%)'},{transform:'none'}],{duration:300,easing:'cubic-bezier(.6,0,.2,1)'});setTimeout(()=>location.reload(),310)}return new Promise(()=>{})};
+let indo=false;const troca=()=>{if(!indo&&!DENTRO){indo=true;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#111737';document.documentElement.append(d);if(d.animate)d.animate([{transform:'translateY(102%)'},{transform:'none'}],{duration:300,easing:'cubic-bezier(.6,0,.2,1)'});setTimeout(()=>location.reload(),310)}return new Promise(()=>{})};
 // Todo pedido do jogo diz de que vez ele é. Se a turma já mudou de jogo, a tela muda junto
-window.fetch=async(u,o)=>{if(typeof u!=='string'||!u.startsWith('/api/'))return pega(u,o);const r=await pega(BASE+u+'?vez='+VEZ,o);if(r.status===410)return troca();if(LEILAO&&u==='/api/estado')r.clone().json().then(x=>fora=!x.eu).catch(()=>{});return r};
+window.fetch=async(u,o)=>{if(typeof u!=='string'||!u.startsWith('/api/'))return pega(u,o);const r=await pega(BASE+u+'?vez='+VEZ,o);if(r.status===410)return troca();if(SO&&r.ok)r.clone().json().then(x=>dispatchEvent(new CustomEvent('estado-so',{detail:x}))).catch(()=>{});if(LEILAO&&u==='/api/estado')r.clone().json().then(x=>fora=!x.eu).catch(()=>{});return r};
 const central=(rota,d={})=>pega(BASE+'/central/'+rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chave:le('sala-chave'),...d})}).then(r=>r.json());
-let e=null;const olha=async()=>{try{e=await central('estado');if(e.vez!==VEZ)troca()}catch{}};
+let e=null;const olha=async()=>{try{e=await central('estado');if(SO&&e.andando){guarda('meu-so',BASE.slice(1));guarda('so-jogo',JOGO);guarda('so-andando',JSON.stringify(e.andando))}if(e.vez!==VEZ)troca()}catch{}};
 // Na internet, o andamento de tudo também fica guardado no navegador de quem criou a sala
-if(BASE){let marca=null;setInterval(async()=>{if(!e||!e.daqui)return;try{const r=await central('guardar',{marca});if(r.save){marca=r.marca;guarda('salva-'+BASE.slice(1),r.save)}}catch{}},20000)}
+// Sozinho, o jogo para quando a pessoa sai da tela e volta a andar quando ela volta
+if(SO&&!DENTRO){const avisa=()=>{const d=JSON.stringify({v:document.hidden});if(!document.hidden||!navigator.sendBeacon||!navigator.sendBeacon(BASE+'/central/quieta',new Blob([d],{type:'application/json'})))pega(BASE+'/central/quieta',{method:'POST',headers:{'Content-Type':'application/json'},body:d}).catch(()=>{})};document.addEventListener('visibilitychange',avisa);if(document.hidden)avisa()}
+if(BASE&&!DENTRO){let marca=null;setInterval(async()=>{if(!e||!e.daqui)return;try{const r=await central('guardar',{marca});if(r.save){marca=r.marca;guarda('salva-'+BASE.slice(1),r.save)}}catch{}},20000)}
 // Nos leilões, a ficha do jogador da vez balança em 3D e acompanha o mouse
 if(['marvel','multi','poke','nba'].includes(JOGO)&&!matchMedia('(prefers-reduced-motion:reduce)').matches)addEventListener('DOMContentLoaded',()=>{const c=document.getElementById('carta');if(!c)return;const s=document.createElement('style');s.textContent='@keyframes carta3{0%,100%{rotate:.12 1 0 -5.5deg}50%{rotate:-.12 1 0 5.5deg}}#carta{animation:carta3 7s ease-in-out infinite;will-change:rotate}';document.head.append(s);c.parentNode.style.perspective='1000px';let u=0;addEventListener('pointermove',v=>{if(v.pointerType!=='mouse'||v.timeStamp-u<24)return;u=v.timeStamp;const r=c.getBoundingClientRect();if(!r.width)return;const x=Math.max(-1,Math.min(1,(v.clientX-r.left-r.width/2)/innerWidth*1.6)),y=Math.max(-1,Math.min(1,(v.clientY-r.top-r.height/2)/innerHeight*1.4)),a=Math.hypot(x,y);c.style.animation='none';c.style.transition='rotate .18s ease-out';c.style.rotate=a?`${-y/a} ${x/a} 0 ${a*10}deg`:'none'},{passive:true})});
 addEventListener('DOMContentLoaded',()=>{if(BASE)document.querySelectorAll('#queda').forEach(q=>q.textContent='Sem conexão com o site. Tentando de novo…');
   // Quem já disse o nome na sala entra direto no jogo
   const form=document.querySelector('#entra,#fEntra'),nome=document.getElementById('nome'),erro=()=>(document.querySelector('#erroNome,#aviso,#erro')||{}).textContent||'';let mexeu=false,vezes=0;
   if(form&&nome){nome.addEventListener('input',()=>mexeu=true);form.addEventListener('submit',()=>{const n=nome.value.trim();if(n)guarda('sala-nome',n)},true);
-    setInterval(()=>{const meu=le('sala-nome');if(!meu||mexeu||document.hidden&&vezes)return;
+    const tenta=()=>{const meu=le('sala-nome');if(!meu||mexeu||document.hidden&&vezes)return;
       // No meio do leilão a entrada fica escondida, mas quem já jogava pode voltar
       if(!form.offsetParent){if(!fora||Date.now()-volta0<6000)return;volta0=Date.now();nome.value=meu;return form.requestSubmit()}
       const volta=[...document.querySelectorAll('#voltam button')].find(b=>(b.querySelector('span')?.firstChild?.textContent||'').trim().toLowerCase()===meu.toLowerCase());if(volta)return volta.click();
-      if(vezes>7&&!erro().includes('começou'))return;vezes++;nome.value=meu;form.requestSubmit()},1300)}
+      if(vezes>7&&!erro().includes('começou'))return;vezes++;nome.value=meu;form.requestSubmit()};setInterval(tenta,1300);if(SO)for(const t of[80,500])setTimeout(tenta,t)}
   olha();setInterval(olha,3000);
   // No computador da sala, um botão para trocar de jogo
-  const espera=setInterval(()=>{if(!e)return;clearInterval(espera);if(!e.daqui||location.pathname===BASE+'/jogar')return;
+  const espera=setInterval(()=>{if(!e)return;clearInterval(espera);if(!e.daqui||DENTRO||!SO&&location.pathname===BASE+'/jogar')return;
     const caixa=document.createElement('div'),s=caixa.attachShadow({mode:'open'});
-    s.innerHTML=`<style>:host{position:fixed;left:14px;bottom:14px;z-index:58;font:600 15px/1.35 system-ui,sans-serif}button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:9px 14px;background:#f3f1ff;color:#141a38}button:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}#abre{opacity:.82;box-shadow:0 2px 0 #0007}#abre:hover{opacity:1}div{background:#141a38;color:#f3f1ff;padding:16px;border-radius:12px;width:270px;box-shadow:0 0 0 2px #f3f1ff}p{margin:0 0 12px}.sim{background:#ffd45c;margin-right:8px}#baixa{display:block;width:100%;margin-top:10px;background:#2a3470;color:#f3f1ff}[hidden]{display:none!important}</style><button id="abre">Trocar de jogo</button><div id="c" hidden><p>Levar todo mundo para a escolha de jogos? Este aqui fica parado e dá para continuar depois.</p><button class="sim" id="voltaSala">Trocar de jogo</button><button class="nao">Ficar</button><button id="baixa">Baixar save</button></div>`;
+    s.innerHTML=`<style>:host{position:fixed;left:14px;bottom:14px;z-index:58;font:600 15px/1.35 system-ui,sans-serif}button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:9px 14px;background:#f3f1ff;color:#141a38}button:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}#abre{opacity:.82;box-shadow:0 2px 0 #0007}#abre:hover{opacity:1}div{background:#141a38;color:#f3f1ff;padding:16px;border-radius:12px;width:270px;box-shadow:0 0 0 2px #f3f1ff}p{margin:0 0 12px}.sim{background:#ffd45c;margin-right:8px}${SO&&JOGO==='carreira'&&location.pathname.endsWith('/jogar')?':host{left:auto;right:14px;bottom:auto;top:12px;z-index:59}':''}#baixa{display:block;width:100%;margin-top:10px;background:#2a3470;color:#f3f1ff}[hidden]{display:none!important}</style><button id="abre">${SO?'Sair':'Trocar de jogo'}</button><div id="c" hidden><p>${SO?'Voltar para a página inicial? O jogo fica parado e dá para continuar depois.':'Levar todo mundo para a escolha de jogos? Este aqui fica parado e dá para continuar depois.'}</p><button class="sim" id="voltaSala">${SO?'Sair do jogo':'Trocar de jogo'}</button><button class="nao">Ficar</button><button id="baixa">Baixar save</button></div>`;
     document.body.append(caixa);if(innerWidth<700)document.body.style.paddingBottom='76px';const $=q=>s.querySelector(q),mostra=v=>{$('#c').hidden=!v;$('#abre').hidden=v;$(v?'.sim':'#abre').focus()};
-    $('#abre').onclick=()=>mostra(true);$('#baixa').onclick=async()=>{const r=await central('guardar');if(!r.save){$('#baixa').textContent='Ainda não tem nada para salvar';return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.save],{type:'application/json'}));a.download='save_dos_jogos_'+new Date().toISOString().slice(0,10)+'.json';a.click();$('#baixa').textContent='Save baixado'};$('.nao').onclick=()=>mostra(false);$('.sim').onclick=()=>central('escolher',{jogo:null}).then(troca).catch(()=>{})},200)
+    $('#abre').onclick=()=>mostra(true);$('#baixa').onclick=async()=>{const r=await central('guardar');if(!r.save){$('#baixa').textContent='Ainda não tem nada para salvar';return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.save],{type:'application/json'}));a.download='save_dos_jogos_'+new Date().toISOString().slice(0,10)+'.json';a.click();$('#baixa').textContent='Save baixado'};$('.nao').onclick=()=>mostra(false);$('.sim').onclick=SO?async()=>{indo=true;$('.sim').textContent='Guardando…';try{const r=await central('guardar');if(r.save)guarda('salva-'+BASE.slice(1),r.save);const x=await central('escolher',{jogo:null});guarda('so-andando',JSON.stringify(x.andando))}catch{}location.href='/'}:()=>central('escolher',{jogo:null}).then(troca).catch(()=>{})},200)
 })})()</script>'''
+
+# Entra junto com a ligação quando a pessoa joga sozinha: tira os convites e coloca os botões de começar que faltam
+SOZINHO = r'''<style>#convite,#convida,#bLink,.so-esconde{display:none!important}
+#soCx{position:relative;z-index:3;max-width:560px;margin:18px auto 0;padding:18px;border-radius:18px;background:var(--painel);display:grid;gap:12px;text-align:left}#soCx h2{margin:0}#soCx label{display:block;font-weight:700}#soCx select{display:block;width:100%;min-height:48px;margin-top:5px;padding:0 12px;border-radius:12px;border:2px solid var(--borda,#6b55b8);background:var(--fundo);color:#fff;font:inherit}#soCx .forte{width:100%}#soProx{position:fixed;z-index:57;bottom:14px;left:50%;transform:translateX(-50%);min-width:260px}#soProx[hidden]{display:none}#tela{padding-bottom:96px}
+/* O botão de começar fica sempre à mão, sem rolar a tela */
+#comeca{position:sticky;bottom:14px;z-index:4}@media(max-width:760px){#comeca,#soProx{position:fixed;left:92px;right:14px;bottom:14px;z-index:57;width:auto;min-width:0;transform:none;margin:0}html:not(.dentro) #topoD{padding-right:66px}}#soCx.liga{width:calc(100% - 28px)}</style>
+<script>window.SOZINHO=true;if(window.top!==window)document.documentElement.classList.add('dentro');(()=>{const JOGO='%JOGO%',manda=d=>fetch('/api/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),el=i=>document.getElementById(i);
+const lista=(nome,titulo,ops,tem)=>`<label>${titulo}<select name="${nome}">${ops.map(([v,t])=>`<option value="${v}"${v===tem?' selected':''}>${t}</option>`).join('')}</select></label>`;
+const caixa=(depois,titulo,campos,botao,acao)=>{const f=document.createElement('form');f.id='soCx';f.innerHTML=`${titulo?`<h2>${titulo}</h2>`:''}${campos}<button class="forte">${botao}</button>`;f.onsubmit=v=>{v.preventDefault();const b=f.querySelector('.forte');b.disabled=true;setTimeout(()=>b.disabled=false,1500);manda({acao,...Object.fromEntries([...new FormData(f)].map(([k,x])=>[k,+x]))}).catch(()=>{})};depois(f);return f};
+addEventListener('DOMContentLoaded',()=>{
+  // Nos leilões, sai o que fala de esperar os amigos
+  if(['marvel','multi','poke','nba'].includes(JOGO)){el('espera')?.classList.add('so-esconde');for(const h of document.querySelectorAll('h2'))if(h.textContent==='Na sala')h.textContent='Quem vai jogar';if(el('robo'))el('robo').textContent='Adicionar robô'}
+  // O quiz não tem apresentador: a própria pessoa começa e passa as perguntas
+  if(JOGO==='quiz'){const tela=el('tela'),c=caixa(f=>tela.append(f),'',lista('qtd','Perguntas',[[10,'10, bem rápido'],[15,'15'],[20,'20'],[30,'30']],15)+lista('nivel','Dificuldade',[[0,'Misturada'],[1,'Fácil'],[2,'Média'],[3,'Difícil']],0)+lista('tempo','Tempo para responder',[[10,'10 segundos'],[20,'20 segundos'],[30,'30 segundos'],[0,'Sem limite']],20),'Começar','comecar');
+    const p=document.createElement('button');p.id='soProx';p.className='forte';p.textContent='Próxima pergunta';p.hidden=true;p.onclick=()=>{p.hidden=true;manda({acao:'proxima'}).catch(()=>{})};el('lista').after(p);c.hidden=true;let k=-1;
+    addEventListener('estado-so',v=>{const x=v.detail;if(!x.fase)return;const sala=x.fase==='sala',fim=x.fase==='fim';c.hidden=!(sala||fim);c.querySelector('button').textContent=fim?'Jogar de novo':'Começar';el('espera').classList.toggle('so-esconde',sala);if(sala&&!tela.querySelector('#soT')){const h=document.createElement('div');h.id='soT';h.innerHTML='<h1 style="margin-top:26px">Quiz do MCU</h1><p style="margin:8px 0 0;font-size:19px">Responda antes dos robôs. Quanto mais rápido, mais pontos.</p>';tela.insertBefore(h,c)}const h=el('soT');if(h)h.hidden=!sala;const r=x.fase==='revelada';if(r&&k!==x.k){k=x.k;p.textContent=x.k+1<x.total?'Próxima pergunta':'Ver o resultado';p.hidden=false}else if(!r){p.hidden=true;k=-1}})}
+  // Na Carreira NBA, quem criou o jogador também dá a largada
+  if(JOGO==='carreira'&&el('jogo')){const c=caixa(f=>el('jogo').before(f),'Sua liga',lista('decisivos','Jogos decisivos por temporada',[[4,'4, temporada rápida'],[7,'7, um por mês'],[15,'15, para quem quer mais']],7)+lista('tempo','Tempo para cada escolha',[[15,'15 segundos'],[25,'25 segundos'],[40,'40 segundos'],[90,'90 segundos']],25),'Ir para o draft','comecar');c.hidden=true;c.className='liga';
+    addEventListener('estado-so',v=>{const x=v.detail;if(!x.fase||!('eu'in x))return;const espera=x.fase==='sala'&&!!x.eu?.visual;c.hidden=!espera;el('jogo').classList.toggle('so-esconde',espera);el('abas')?.classList.toggle('so-esconde',espera);try{window.top.liga?.(x.fase!=='sala')}catch{}})}
+})})()</script>'''
+
+# Na Carreira NBA de uma pessoa só, o computador mostra a TV da liga ao lado do jogador
+PAGINA_LIGA_SO = r'''<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carreira NBA</title><style>
+body{margin:0;background:#0e1730;height:100vh;height:100dvh;display:flex;overflow:hidden}iframe{border:0;height:100%;display:block;min-width:0}#tv{display:none;flex:1}#eu{width:100%}.dois #tv{display:block}.dois #eu{width:460px;flex:none;box-shadow:0 0 0 4px #ffc23d}
+</style></head><body><iframe id="tv" title="TV da liga"></iframe><iframe id="eu" title="Seu jogador"></iframe><script>
+const BASE='/'+location.pathname.split('/')[1],$=i=>document.getElementById(i),largo=()=>innerWidth>=1100;
+if(!largo())location.replace(BASE+'/jogar');else{$('eu').src=BASE+'/jogar';let comecou=false;const arruma=()=>{const v=comecou&&largo();if(v&&!$('tv').src)$('tv').src=BASE+'/tv';document.body.classList.toggle('dois',v)};window.liga=v=>{if(v!==comecou){comecou=v;arruma()}};addEventListener('resize',arruma)}
+</script></body></html>'''
 
 NOMES = {"quiz": "Quiz do MCU", "marvel": "Leilão Marvel", "multi": "Leilão Multiverso", "poke": "Leilão Pokémon",
          "ultima": "Última Carta", "nba": "Leilão NBA", "carreira": "Carreira NBA", "turma": "Quem da Turma?", "ilha": "Último Sobrevivente",
@@ -32973,6 +33026,9 @@ NO_AR = bool(os.environ.get("PORT"))          # está em uma hospedagem?
 SEGREDO = (os.environ.get("SEGREDO") or secrets.token_hex(32)).encode()  # prova quem é o dono de cada sala, mesmo depois de o site reiniciar
 LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"    # sem as que se confundem
 MAX_SALAS, MAX_PESSOAS, MAIOR_SAVE = 25, 40, 3_000_000
+# Quantos robôs entram quando a pessoa joga sozinha. O Quem da Turma? fica de fora, porque as perguntas são sobre os amigos
+SO_ROBOS = {"quiz": 3, "marvel": 3, "multi": 3, "poke": 3, "ultima": 3, "nba": 3, "carreira": 3, "ilha": 7, "magnata": 3, "torneio": 5, "tecnico": 3, "craque": 3}
+MAX_SO, SO_PARADO = 40, 900                   # partidas de uma pessoa só ao mesmo tempo, e quando fechar as esquecidas (o save fica no navegador)
 PASTA = tempfile.mkdtemp(prefix="salas_") if NO_AR else os.path.dirname(os.path.abspath(__file__))
 trava = threading.RLock()
 salas = {}      # código -> sala
@@ -33007,7 +33063,7 @@ class Relogio:
     def sleep(self, segundos):
         if self.fechou:
             raise SystemExit  # a sala acabou: encerra o relógio deste jogo
-        time.sleep(segundos)
+        time.sleep(segundos if self.conta[1] is None or self.conta[2] is not None else max(segundos, .4))  # parado, ele cansa menos o servidor
 
     def __getattr__(self, nome):
         return getattr(time, nome)
@@ -33089,11 +33145,45 @@ def le_save(texto):
     return d, json.loads(conteudo)
 
 
+def quiz_sozinho(sala, m):
+    """No quiz de uma pessoa só, os robôs respondem e as perguntas andam sem apresentador."""
+    while True:
+        m.time.sleep(.2)
+        with m.trava:
+            jogo = m.jogo
+            if sala.abertos.get("quiz") is not m or sala.ativo != "quiz" or sala.descansa(m) or jogo["fase"] in ("sala", "fim"):
+                continue
+            agora = m.time.monotonic()
+            if jogo["fase"] == "aberta":
+                passou, dadas = agora - jogo["inicio"], jogo["respostas"]
+                pergunta, alternativas = jogo["ordem"][jogo["k"]]
+                ja_foi = all(j["id"] in dadas for j in m.jogadores.values() if not j.get("robo"))
+                for j in m.jogadores.values():
+                    if not j.get("robo") or j["id"] in dadas:
+                        continue
+                    if (j.get("pensa") or [None])[0] != jogo["inicio"]:
+                        j["pensa"] = [jogo["inicio"], random.uniform(.16, .7) * (jogo["tempo"] or 24)]
+                    if ja_foi:  # ninguém fica esperando robô
+                        j["pensa"][1] = min(j["pensa"][1], passou + random.uniform(.3, 1.1))
+                    if passou >= j["pensa"][1]:
+                        sabe = random.random() < j["sabe"] - .16 * (m.PERGUNTAS[pergunta][0] - 1)
+                        dadas[j["id"]] = random.choice([i for i, a in enumerate(alternativas) if (a == 0) == sabe])
+                        jogo["tempos"][j["id"]] = passou
+                m.confere_prazo()
+            if jogo["fase"] == "fechada":
+                m.revela()
+                jogo["desde"] = agora
+            elif jogo["fase"] == "revelada" and agora - jogo.setdefault("desde", agora) > 9:
+                m.acao_apresentador({"acao": "proxima"})
+
+
 class Sala:
     """Uma turma: quem está, em que jogo, e o andamento de cada jogo."""
 
-    def __init__(self, codigo=""):
+    def __init__(self, codigo="", so=False):
         self.codigo, self.dono = codigo, prova(codigo)
+        self.so, self.quieta = so, False  # é de uma pessoa só? ela saiu da tela?
+        self.visita = 0  # última vez que um amigo pediu alguma coisa
         self.trava = threading.RLock()
         self.ativo, self.vez, self.uso = None, int(time.time()), time.monotonic()
         self.abertos = {}   # nome curto -> módulo do jogo
@@ -33120,26 +33210,63 @@ class Sala:
 
         def trata_e_reconhece(pedido, d):
             """Quem caiu ou voltou outro dia entra com o mesmo nome e continua de onde estava."""
+            if self.so and pedido.path == "/api/entrar":
+                eu = next((senha for senha, j in m.jogadores.items() if not j.get("robo")), None)
+                if eu:
+                    return {"senha": eu}, 200
+                resposta = trata(pedido, d)
+                if resposta[1] == 200:
+                    self.poe_robos(nome, m)
+                return resposta
             if isinstance(d.get("senha"), str) and d["senha"] in m.jogadores:
                 m.vistos[d["senha"]] = time.monotonic()
             if pedido.path == "/api/entrar" and isinstance(d.get("nome"), str):
-                nome = " ".join(d["nome"].split()).lower()
+                quem = " ".join(d["nome"].split()).lower()
                 for senha, j in m.jogadores.items():
-                    if j["nome"].lower() == nome and not j.get("robo") and time.monotonic() - m.vistos.get(senha, -99) > 10:
+                    if j["nome"].lower() == quem and not j.get("robo") and time.monotonic() - m.vistos.get(senha, -99) > 10:
                         m.vistos[senha] = time.monotonic()
                         return {"senha": senha}, 200
             return trata(pedido, d)
         m.Atendente.trata = trata_e_reconhece
         m.originais = {p: getattr(m, p) for p in ("PAGINA", "PAGINA_APRESENTADOR", "PAGINA_TELAO", "PAGINA_JOGADOR") if hasattr(m, p)}
+        if self.so and nome == "quiz":
+            m.originais["PAGINA_APRESENTADOR"] = m.PAGINA_JOGADOR
+            threading.Thread(target=quiz_sozinho, args=(self, m), daemon=True).start()
+        elif self.so and nome == "carreira":
+            m.originais.update(PAGINA_TV=m.PAGINA_TELAO, PAGINA_TELAO=PAGINA_LIGA_SO)
         if nome == "quiz":
             m.le_memoria()
         else:
             (m.zera_tudo if nome == "carreira" else m.zera)()
             original = m.anda
             # Só anda o jogo que está aberto na sala. Os outros esperam, parados
-            m.anda = lambda *a: original(*a) if self.abertos.get(nome) is m and self.ativo == nome else None
+            m.anda = lambda *a: original(*a) if self.abertos.get(nome) is m and self.ativo == nome and not self.descansa(m) else None
             threading.Thread(target=m.relogio, daemon=True).start()
         self.abertos[nome] = m
+
+    def poe_robos(self, nome, m):
+        """Quem joga sozinho enfrenta robôs."""
+        for i in range(SO_ROBOS[nome] - sum(bool(j.get("robo")) for j in m.jogadores.values())):
+            if nome == "quiz":
+                m.jogadores[secrets.token_hex(12)] = {"id": secrets.token_hex(4), "nome": ("Robô Bia", "Robô Zé", "Robô Tuca")[i % 3], "pontos": 0, "acertos": 0,
+                                                      "robo": True, "sabe": (.95, .8, .65)[i % 3]}
+            elif nome in NOVOS:
+                m.entra_robo()
+            else:
+                (m.acao_host if nome == "carreira" else m.acao_da_sala)({"acao": "robo"})
+
+    def descansa(self, m):
+        """Jogando sozinho, o jogo espera quando a pessoa sai da tela."""
+        if not self.so or not self.quieta and time.monotonic() - self.uso < 8:
+            return False
+        if m.time.conta[1] is None or m.time.conta[2] is not None:
+            m.time.para()
+        return True
+
+    def acorda(self):
+        m = self.abertos.get(self.ativo)
+        if m and not self.quieta and m.time.conta[1] is not None and m.time.conta[2] is None:
+            m.time.anda(.6)
 
     def escolhe(self, nome, do_zero=False):
         """Troca o jogo da sala. Com nome vazio, volta para a escolha."""
@@ -33150,7 +33277,8 @@ class Sala:
                 self.abre_jogo(nome)
             self.abertos[nome].time.anda(4 if self.andando(nome) else 0)
             # Cada tela sabe de que jogo e de que vez ela é. Quando muda, ela troca sozinha
-            codigo = LIGACAO.replace("%JOGO%", nome).replace("%VEZ%", str(self.vez + 1)).replace("%BASE%", self.base())
+            codigo = LIGACAO + (SOZINHO if self.so else "")
+            codigo = codigo.replace("%JOGO%", nome).replace("%VEZ%", str(self.vez + 1)).replace("%BASE%", self.base()).replace("%SO%", "true" if self.so else "false")
             for pagina, texto in self.abertos[nome].originais.items():
                 setattr(self.abertos[nome], pagina, sem_esperar_letras(texto).replace("<head>", "<head>" + codigo, 1))
         self.vez += 1
@@ -33179,11 +33307,15 @@ class Sala:
         if chave in self.pessoas:
             e["eu"] = {"nome": self.pessoas[chave]["nome"], "voto": self.pessoas[chave]["voto"]}
         if manda:
-            e.update(andando=[n for n in NOMES if self.andando(n)], link=self.tunel["link"], tunel=self.tunel["situacao"], daqui=True)
+            e.update(andando=[n for n in NOMES if self.andando(n)], link=self.tunel["link"], tunel=self.tunel["situacao"], daqui=True, visita=time.monotonic() - self.visita < 15)
         return e
 
     def trata(self, rota, d, manda):
         chave = d.get("chave") if isinstance(d.get("chave"), str) else None
+        if self.so and rota == "quieta":
+            self.quieta = d.get("v") is True
+            self.acorda()
+            return {"ok": True}, 200
         if rota in ("escolher", "guardar", "restaurar") and not manda:
             return {"erro": "Só quem criou a sala pode fazer isso."}, 403
         if rota == "escolher":
@@ -33240,7 +33372,7 @@ class Sala:
         if nova == marca or not jogos and not liga:
             return {"nada": True}
         dados = base64.b64encode(zlib.compress(json.dumps({"jogos": jogos, "liga": liga}, ensure_ascii=False).encode(), 6)).decode()
-        return {"marca": nova, "save": json.dumps({"tipo": "sala_de_jogos", "versao": 1, "sala": self.codigo, "dono": self.dono if self.codigo else "",
+        return {"marca": nova, "save": json.dumps({"tipo": "sala_de_jogos", "versao": 1, "sala": self.codigo, "sozinho": self.so, "dono": self.dono if self.codigo else "",
                                                     "dia": time.strftime("%d/%m/%Y"), "dados": dados})}
 
     def abre_save(self, conteudo):
@@ -33287,11 +33419,11 @@ class Sala:
 
 
 def limpa_salas():
-    """Fecha as salas que ninguém usa há um dia."""
+    """Fecha as salas que ninguém usa há um dia, e as partidas de uma pessoa só depois de 15 minutos."""
     while True:
         time.sleep(60)
         with trava:
-            for c in [c for c, s in salas.items() if time.monotonic() - s.uso > 86400]:
+            for c in [c for c, s in salas.items() if time.monotonic() - s.uso > (SO_PARADO if s.so else 86400)]:
                 salas.pop(c).fecha()
 
 
@@ -33340,6 +33472,10 @@ class Atendente(BaseHTTPRequestHandler):
             self.manda = not (self.headers.get("Cf-Connecting-Ip") or self.headers.get("Cf-Ray")) and self.client_address[0] == "127.0.0.1" \
                 and self.headers.get("Host", "").split(":")[0] in ("localhost", "127.0.0.1")
         self.sala.uso = time.monotonic()
+        if not self.manda:
+            self.sala.visita = self.sala.uso
+        if self.sala.so:
+            self.sala.acorda()
         return True
 
     def tela_velha(self):
@@ -33357,7 +33493,7 @@ class Atendente(BaseHTTPRequestHandler):
         if self.path == "/saude":
             return self.envia({"ok": True})
         if not self.acha_sala():
-            if self.path == "/favicon.ico" or self.path.count("/") > 1:
+            if self.path == "/favicon.ico" or self.path.count("/") > 1 and not re.fullmatch(r"/[A-Za-z0-9]{5}/jogar", self.path):
                 return self.envia({"erro": "Não encontrado"}, 404)
             codigo = self.path[1:].split("/")[0].upper()
             codigo = codigo if re.fullmatch(r"[A-Z0-9]{5}", codigo) else ""
@@ -33367,6 +33503,13 @@ class Atendente(BaseHTTPRequestHandler):
             return self.envia({"erro": "O jogo mudou."}, 410)
         s = self.sala
         m = s.abertos.get(s.ativo) if s.ativo else None
+        if s.so and not self.path.startswith("/api/"):
+            if not self.manda or not m:  # não tem sala para mostrar: volta para a página inicial
+                return self.envia("<meta http-equiv=refresh content='0;url=/'>", tipo="text/html")
+            s.quieta = False
+            s.acorda()
+            if self.path == "/tv" and s.ativo == "carreira":
+                return self.envia(m.PAGINA_TV, tipo="text/html")
         if self.path == "/jogar" and not (m and hasattr(m, "PAGINA_JOGADOR")):
             volta = f"<meta http-equiv=refresh content='0;url={s.base() or '/'}'>"
             self.envia(volta if m else PAGINA_AMIGO.replace("%BASE%", s.base()), tipo="text/html")
@@ -33379,10 +33522,12 @@ class Atendente(BaseHTTPRequestHandler):
             self.envia({"erro": "Não encontrado"}, 404)
 
     def do_POST(self):
-        if NO_AR and self.path == "/criar":
-            return self.cria()
+        if NO_AR and self.path in ("/criar", "/sozinho"):
+            return self.cria(self.path == "/sozinho")
         if not self.acha_sala():
             return self.envia({"erro": "Essa sala não existe mais."}, 404 if self.path.count("/") < 2 else 410)
+        if self.sala.so and not self.manda:
+            return self.envia({"erro": "Essa partida é de outra pessoa."}, 403)
         if not self.path.startswith("/central/"):
             m = self.sala.abertos.get(self.sala.ativo) if self.sala.ativo else None
             if self.tela_velha() or not m:
@@ -33402,14 +33547,17 @@ class Atendente(BaseHTTPRequestHandler):
             resposta, codigo = {"erro": "Pedido inválido"}, 400
         self.envia(resposta, codigo)
 
-    def cria(self):
-        """Abre uma sala nova, ou reabre uma antiga com o mesmo link, e marca o navegador de quem manda nela."""
+    def cria(self, so=False):
+        """Abre uma sala nova, ou reabre uma antiga com o mesmo link, e marca o navegador de quem manda nela.
+        Sozinho, abre direto o jogo pedido, com robôs, e a pessoa nem vê que existe uma sala."""
         try:
             tamanho = int(self.headers.get("Content-Length", 0))
             if not 0 < tamanho <= MAIOR_SAVE or self.headers.get("Content-Type") != "application/json":
                 raise ValueError
             d = json.loads(self.rfile.read(tamanho))
-            codigo, conteudo = d.get("sala"), None
+            codigo, conteudo, jogo = d.get("sala"), None, d.get("jogo")
+            if so and jogo is not None and jogo not in SO_ROBOS:
+                raise ValueError
             if not (isinstance(codigo, str) and re.fullmatch(r"[A-Z0-9]{5}", codigo) and self.tem_prova(codigo)):
                 codigo = None
             if d.get("save"):
@@ -33423,24 +33571,30 @@ class Atendente(BaseHTTPRequestHandler):
         with trava:
             for q in [q for q, v in criadas.items() if agora - v[-1] > 600]:
                 del criadas[q]
-            antes = [x for x in criadas.get(quem, []) if agora - x < 600]
-            if len(antes) >= 10:
-                return self.envia({"erro": "Você abriu muitas salas. Espere uns minutos."}, 429)
-            criadas[quem] = antes + [agora]
             s = salas.get(codigo) if codigo else None
+            if s and s.so != so:  # a sala dos amigos e a partida sozinho não se misturam
+                codigo = s = None
             nova = not s
+            if so and nova and codigo and not d.get("nova"):
+                return self.envia({"falta": True})  # já fechou: o navegador manda o save dele para reabrir
+            antes = [x for x in criadas.get(quem, []) if agora - x < 600]
+            if len(antes) >= (20 if so else 10) and (nova or not so):
+                return self.envia({"erro": "Você abriu muitas salas. Espere uns minutos."}, 429)
+            if nova or not so:
+                criadas[quem] = antes + [agora]
             if nova:
-                if len(salas) >= MAX_SALAS:
-                    parada = min(salas.values(), key=lambda x: x.uso)
-                    if agora - parada.uso < 300:
+                iguais = [x for x in salas.values() if x.so == so]
+                if len(iguais) >= (MAX_SO if so else MAX_SALAS):
+                    parada = min(iguais, key=lambda x: x.uso)
+                    if agora - parada.uso < (60 if so else 300):
                         return self.envia({"erro": "O site está cheio agora. Tente daqui a pouco."}, 503)
                     salas.pop(parada.codigo).fecha()
                 while not codigo or codigo in salas:
                     codigo = "".join(secrets.choice(LETRAS) for _ in range(5))
-                s = Sala(codigo)
+                s = Sala(codigo, so)
         seguro = self.headers.get("X-Forwarded-Proto", "http").split(",")[0] == "https"
         casa = re.sub(r"[^A-Za-z0-9.:-]", "", self.headers.get("Host", ""))
-        s.tunel.update(link=f"http{'s' if seguro else ''}://{casa}/{codigo}", situacao="pronto")
+        s.tunel.update(link=None if so else f"http{'s' if seguro else ''}://{casa}/{codigo}", situacao="pronto")
         if conteudo and (nova or not d.get("volta")):  # quem só está voltando não mexe em uma sala que já está aberta
             try:
                 with s.trava:
@@ -33450,9 +33604,16 @@ class Atendente(BaseHTTPRequestHandler):
                     s.fecha()
                 return self.envia({"erro": "Esse save está com problema e não abriu."}, 400)
         with trava:
-            salas.setdefault(codigo, s)
+            s = salas.setdefault(codigo, s)
+        s.uso = time.monotonic()
+        if so and jogo:
+            with s.trava:
+                m = s.abertos.get(jogo)
+                zero = d.get("zero") is True or bool(m) and m.jogo.get("fase") == "fim"  # partida que já acabou começa outra
+                if s.ativo != jogo or zero:
+                    s.escolhe(jogo, zero)
         self.biscoito = f"dono_{codigo}={s.dono}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax" + ("; Secure" if seguro else "")
-        self.envia({"sala": codigo})
+        self.envia({"sala": codigo, "andando": [n for n in NOMES if s.andando(n)]} if so else {"sala": codigo})
 
 
 class Servidor(ThreadingHTTPServer):
