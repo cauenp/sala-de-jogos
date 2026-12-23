@@ -4,7 +4,7 @@ Catorze jogos para jogar sozinho, contra robôs, ou com os amigos, cada um na su
 
 - Quiz do MCU
 - Última Carta, com oito modos
-- Desenho e Mímica, com desenho ao vivo e um boneco para fazer mímica
+- Desenho e Mímica (presencial: a turma no mesmo lugar, com um celular só)
 - Leilão Marvel, Leilão Multiverso, Leilão Pokémon e Leilão NBA
 - Carreira NBA e Carreira Futebol
 - Técnico Maluco
@@ -16,6 +16,8 @@ Catorze jogos para jogar sozinho, contra robôs, ou com os amigos, cada um na su
 **Sozinho:** toque em uma máquina e comece, sem sala nem código. O jogo pausa quando você sai e continua de onde parou.
 
 **Com amigos:** crie a sala, mande o link e escolham a máquina juntos.
+
+**No mesmo lugar:** abra o Desenho e Mímica na página inicial, monte de 2 a 4 times e passem o celular de mão em mão.
 
 Projeto de fã, sem ligação com as marcas citadas.
 
