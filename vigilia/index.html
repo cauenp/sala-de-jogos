@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16282f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Última Vigília</title><meta name="claude:search" content="Jogo 3D low poly de sobrevivência zumbi em terceira pessoa. Mundo aberto com o estado de São Paulo em miniatura: fome, sede, cansaço, carros, armas com peças, base própria, alianças e cinco chefes. Tem também o modo Cinco noites, com abrigo e ondas. Teclado, controle ou joystick na tela do celular."><meta name="description" content="Sobreviva em um estado de São Paulo tomado por zumbis: procure comida, dirija, monte sua base e enfrente os chefes, sozinho ou com os amigos."><link rel="stylesheet" href="estilo.css?v=28dff442ab"></head>
+<body data-tela="inicio">
+<canvas id="tela3d" aria-hidden="true"></canvas><div id="hud" hidden></div>
+<button id="bPausa" aria-label="Pausa e opções"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+
+<main>
+<section id="inicio" class="quadro"><h1>Última Vigília</h1><p class="lema">De dia, a rua é de vocês. À noite, é deles.</p>
+  <label for="nome">Seu nome</label><input id="nome" maxlength="14" autocomplete="off" placeholder="Como te chamam"><div class="cores" id="cores" role="radiogroup" aria-label="Sua cor"></div>
+  <div class="modos" role="radiogroup" aria-label="Que jogo"><button type="button" role="radio" data-modo="aberto"><b>Mundo aberto</b><span>São Paulo inteiro, carros, base própria e chefes</span></button><button type="button" role="radio" data-modo="noites"><b>Cinco noites</b><span>Uma rua, um abrigo e ondas de zumbis</span></button></div>
+  <button class="forte" id="bCriar">Criar grupo</button><div class="par"><button id="bEntrar">Entrar com código</button><button id="bLocal">Jogar local</button></div><p class="nota" id="iNota" hidden>Prévia para jogar neste aparelho. O grupo pela internet entra quando o jogo estiver hospedado.</p><p class="erro" role="alert"></p><a class="saida" id="iSite" href="/#sobrevivencia" hidden>Voltar para a Sala de Jogos</a></section>
+
+<section id="entrar" class="quadro" hidden><h2>Entrar no grupo</h2><form id="fEntrar"><div id="eNome" hidden><label for="nomeE">Seu nome</label><input id="nomeE" maxlength="14" autocomplete="off"></div><label for="cod">Código ou link</label><input id="cod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7M2P"><button class="forte" id="eVai">Entrar</button></form><p class="erro" role="alert"></p><button class="leve" data-volta="inicio">Voltar</button></section>
+
+<section id="local" class="quadro" hidden><h2>Jogar local</h2><p>Sem internet, neste aparelho.</p><button class="forte" id="lUm">Uma pessoa: <span id="lN1"></span></button>
+  <div class="caixa"><label for="nome2">Segunda pessoa</label><input id="nome2" maxlength="14" autocomplete="off" placeholder="Nome da outra pessoa"><div class="cores" id="cores2" role="radiogroup" aria-label="Cor da segunda pessoa"></div><button class="chave" id="lFogo" role="switch" aria-checked="false"><span>Fogo amigo</span><i></i></button><button id="lDois">Duas pessoas, tela dividida</button><p class="nota" id="lNota"></p>
+  <dl class="teclas"><div><dt>Primeira pessoa</dt><dd>W A S D anda, mouse olha e atira, E usa, Shift corre, Q troca a arma</dd></div><div><dt>Segunda pessoa</dt><dd>Setas andam e viram, Enter ataca, Ctrl direito usa, Shift direito corre, vírgula troca a arma. Um controle também serve.</dd></div></dl></div><button class="leve" data-volta="inicio">Voltar</button></section>
+
+<section id="mundo" class="quadro" hidden><h2>Mundo aberto</h2><p>Você contra o estado inteiro, neste aparelho. O mundo se salva sozinho.</p><button class="forte" id="mSegue">Continuar</button><button id="mNovo">Mundo novo</button><button id="mAbre">Abrir um save</button><input type="file" id="mArq" accept=".json,application/json" hidden><p class="erro" role="alert"></p>
+  <dl class="teclas" id="mTeclas"><div><dt>Andar e lutar</dt><dd>W A S D anda, Shift corre, mouse olha, clique ataca, botão direito mira, R recarrega, 1 a 4 troca a arma, E usa</dd></div><div><dt>Carro</dt><dd>W acelera, S dá ré, A e D viram, espaço freia, E sai</dd></div><div><dt>Telas</dt><dd>Tab mochila, B construir, M mapa, G aliados, Esc pausa</dd></div></dl><button class="leve" data-volta="inicio">Voltar</button></section>
+
+<section id="sala" class="quadro" hidden><h2>Seu grupo</h2><div class="codigo"><span>Código</span><b id="sCod"></b></div><div class="copia"><input id="sLink" readonly aria-label="Link do grupo"><button id="sCopia">Copiar link</button></div>
+  <div class="cab"><h3>Quem vai</h3><span id="sQtd"></span></div><ul id="sGente"></ul><div class="modos" id="sModo" role="radiogroup" aria-label="Que jogo"><button type="button" role="radio" data-modo="aberto"><b>Mundo aberto</b><span>São Paulo inteiro, carros, base própria e chefes</span></button><button type="button" role="radio" data-modo="noites"><b>Cinco noites</b><span>Uma rua, um abrigo e ondas de zumbis</span></button></div>
+  <button class="chave" id="sAli" role="switch" aria-checked="true"><span>Começar aliados<small id="sAliN"></small></span><i></i></button><button class="chave" id="sSave" role="switch" aria-checked="false" hidden><span>Continuar o mundo salvo<small id="sSaveN"></small></span><i></i></button>
+  <button class="chave" id="sFogo" role="switch" aria-checked="false"><span>Fogo amigo<small id="sFogoN"></small></span><i></i></button>
+  <button class="forte" id="sComeca">Começar</button><button class="forte" id="sPronto">Estou pronto</button><p class="nota" id="sAviso" role="status"></p><p class="erro" role="alert"></p><button class="leve" data-volta="sai">Sair do grupo</button></section>
+
+<section id="fim" class="quadro" hidden><h2 id="fT"></h2><p id="fD"></p><div class="rola"><table id="fL"></table></div><button class="forte" id="fDeNovo">Jogar de novo</button><button class="leve" data-volta="sai">Página inicial</button></section>
+
+<section id="pausa" class="quadro" hidden><h2 id="pTit">Pausa</h2><p class="nota" id="pNota"></p><button class="forte" id="pVolta">Voltar ao jogo</button><button id="oSom"></button><button id="oAuto"></button><button id="oSave" hidden>Baixar o save deste mundo</button><button class="leve" data-volta="sai">Sair da partida</button></section>
+</main>
+<div id="queda" class="faixa" role="status" hidden>Sem conexão. Tentando voltar…</div><div id="semvideo" class="faixa" role="alert" hidden>O desenho 3D parou neste aparelho. Recarregue a página ou tente outro navegador.</div>
+<script>window.SEM_SERVIDOR=window.NA_SALA=true;window.VERSAO='?v=28dff442ab'</script><script type="module" src="jogo.js?v=28dff442ab"></script></body></html>
