@@ -29725,7 +29725,145 @@ extra(e){return e.tabela?tabela(e):''}}§§§)
 
 '''
 
-JOGOS["craque"] = r'''# Clubes da temporada 2026/27 na Europa e do Brasileirão 2027. Nome | força | cor. As notas são opinião de quem fez o jogo.
+JOGOS["craque"] = r'''# Quem joga em cada clube (temporada 2026/27 na Europa, fim de 2026 no Brasil), do mais conhecido para o menos.
+# nome|posição[|idade]. A nota de cada um é conta do jogo, feita com a força do clube.
+ELENCOS = {l.split(": ")[0]: [x.split("|") for x in l.split(": ", 1)[1].split(", ")] for l in """Flamengo: Rossi|G, Arrascaeta|M, Léo Ortiz|D, Jorginho|M, Lucas Paquetá|M, Carrascal|M, Alex Sandro|D|36, Erick Pulgar|M, Varela|D, Bruno Henrique|A|36
+Palmeiras: Vitor Roque|A, Flaco López|A, Murilo|D, Ramón Sosa|A, Felipe Anderson|M, Khellven|D, Emiliano Martínez|M, Allan|M, Bruno Fuchs|D
+Cruzeiro: Kaio Jorge|A, Fabrício Bruno|D, Gerson|M, Cássio|G|39, Matheus Henrique|M, Villalba|D, Fagner|D|37, Bruno Rodrigues|A, Viña|D
+Fluminense: Lucho Acosta|M, Thiago Silva|D|42, Hulk|A|40, Martinelli|M, Fábio|G|46, Canobbio|A, Hércules|M, Savarino|A, Freytes|D, Guilherme Arana|D
+Bahia: Jean Lucas|M, Erick Pulga|A, Acevedo|M, Ronaldo|G, David Duarte|D, Kike Olivera|A, Alejo Véliz|A, Rodrigo Nestor|M, Kanu|D
+Athletico-PR: Esquivel|D, Stiven Mendoza|A, Aguirre|D, Mycael|G, Luiz Gustavo|M|39, João Cruz|M, Leozinho|A, Jadson|M, Gilberto|D
+Atlético-MG: Éverson|G, Renan Lodi|D, Cuello|A, Fred|M, Kevin Castaño|M, Thiago Borbas|A, Bernard|M, Alexsander|M, Ruan Tressoldi|D, Natanael|D
+Corinthians: Hugo Souza|G, Yuri Alberto|A, Rodrigo Garro|M, Breno Bidon|M, Matheuzinho|D, Gustavo Henrique|D, André Ramalho|D, Carrillo|M, Kaio César|A, Matheus Bidu|D
+Santos: Neymar|A|34, Gabriel Brazão|G, Everton Cebolinha|A, Gabriel Bontempo|M, Lucas Veríssimo|D, Rollheiser|A, Arthur|M, Willian Arão|M, Luan Peres|D, Rodinei|D
+São Paulo: Lucas Moura|A, Calleri|A, Rafael|G, Luciano|A, Marcos Antônio|M, Arboleda|D, Damián Bobadilla|M, Artur|A, Wendell|D, Luis Osorio|D
+Grêmio: Carlos Vinícius|A, Villasanti|M, Weverton|G|39, Amuzu|A, Gustavo Martins|D, Pavón|A, Noriega|M, Marlon|D, João Pedro|D, Kannemann|D|35
+Vasco: Andrés Gómez|A, Léo Jardim|G, Robert Renan|D, Cuiabano|D, Thiago Mendes|M, Paulo Henrique|D, Brenner|A, Lescano|M, Bruno Duarte|A, Colidio|A
+Mirassol: Reinaldo|D|37, Walter|G|39, Neto Moura|M, Alesson|A, João Victor|D, Eduardo|M, Edson Carioca|A, Denilson|M, Daniel Borges|D, Willian Machado|D
+Bragantino: Isidro Pitta|A, Juninho Capixaba|D, Tiago Volpi|G, Lucas Barbosa|A, Eric Ramires|M, Gustavo Marques|D, Wallace Yan|A, Fabinho|M, Mosquera|A, Guzmán Rodríguez|D
+Coritiba: Josué|M|36, Pedro Rocha|A, Pedro Morisco|G, Breno Lopes|A, Felipe Jonatan|D, Jacy|D, Tiago Cóser|D, Vini Paulista|M, Nicolás Fonseca|M, Tinga|D
+Vitória: Lucas Arcanjo|G, Erick|A, Matheuzinho|M, Baralhas|M, Cacá|D, Jamerson|D, Brítez|D, Emmanuel Martínez|M, Diego Tarzia|A
+Fortaleza: João Ricardo|G|38, Miritello|A, Lucas Sasha|M, Pedro Henrique|A, Bastos|D, Rodriguinho|M, Lucas Gazal|D, Pierre|M, Paulo Baya|A, Kaio Henrique|D
+Novorizontino: Jordi|G, Rômulo|M, Robson|A, Luís Oyama|M, Nicolas Careca|A, Patrick|D, Matheus Bianqui|M, Sander|D, Carlinhos|D, Reidiney|A
+Juventude: Jandrei|G, Alisson Safira|A, Mandaca|M, Rodrigo Sam|D, Messias|D, Fábio Lima|A, Raí Silva|M, Diogo Barbosa|D, Gabriel Pires|M, Gabriel Pinheiro|D
+Vila Nova: Dellatorre|A, Marquinhos Gabriel|M|36, Helton Leite|G, Janderson|A, Dudu|M, João Vieira|M, Igor Cariús|D, Douglas Mendes|D, Everton Galdino|A, Higor|D
+Arsenal: David Raya|G, Bukayo Saka|A, Bruno Guimarães|M, Martin Ødegaard|M, Viktor Gyökeres|A, Zubimendi|M, Ezri Konsa|D, Jurriën Timber|D, Piero Hincapié|D, Christos Tzolis|A
+Manchester City: Gianluigi Donnarumma|G, Rúben Dias|D, Rayan Cherki|A, Joško Gvardiol|D, Antoine Semenyo|A, Marc Guéhi|D, Elliot Anderson|M, Jérémy Doku|A, Phil Foden|M, Jack Grealish|A
+Liverpool: Virgil van Dijk|D, Alisson|G, Dominik Szoboszlai|M, Alexander Isak|A, Florian Wirtz|M, Ryan Gravenberch|M, Hugo Ekitiké|A, Cody Gakpo|A, Milos Kerkez|D, Jeremie Frimpong|D
+Chelsea: Moisés Caicedo|M, Enzo Fernández|M, Cole Palmer|M, Reece James|D, João Pedro|A, Maxence Lacroix|D, Pedro Neto|A, Robert Sánchez|G, Estêvão|A, Levi Colwill|D
+Manchester United: Youri Tielemans|M, Bryan Mbeumo|A, Matheus Cunha|A, Senne Lammens|G, Marcus Rashford|A, Benjamin Šeško|A, Lisandro Martínez|D, Matthijs de Ligt|D, Harry Maguire|D, Kobbie Mainoo|M
+Newcastle: Lewis Hall|D, Tino Livramento|D, Fabian Schär|D, Joelinton|M, Harvey Barnes|A, Nick Woltemade|A, Yoane Wissa|A, Jacob Murphy|A, Jacob Ramsey|M, Nick Pope|G
+Aston Villa: Emiliano Martínez|G, Boubacar Kamara|M, John McGinn|A, Ollie Watkins|A, Amadou Onana|M, Matty Cash|D, Pau Torres|D, Johan Manzambi|M, Emiliano Buendía|A, Ian Maatsen|D
+Tottenham: Sandro Tonali|M, Pedro Porro|D, James Maddison|M, Marcos Senesi|D, Mohammed Kudus|A, Dejan Kulusevski|M, Micky van de Ven|D, Dominic Solanke|A, Richarlison|A, Mathys Tel|A
+Brighton: Bart Verbruggen|G, Kaoru Mitoma|A, Luka Vušković|D, Carlos Baleba|M, Ferdi Kadıoğlu|D, Yankuba Minteh|A, Yasin Ayari|M, Mats Wieffer|D, Pascal Groß|M, Promise David|A
+Bournemouth: Alex Scott|M, Adrien Truffert|D, Eli Junior Kroupi|A, Marcus Tavernier|A, Tyler Adams|M, Đorđe Petrović|G, Rayan|A, Justin Kluivert|M, Evanilson|A, Bafodé Diakité|D
+Crystal Palace: Dean Henderson|G, Daniel Muñoz|D, Adam Wharton|M, Ismaïla Sarr|A, Jean-Philippe Mateta|A, Mingueza|D, Chris Richards|D, Daichi Kamada|M, Yeremy Pino|A, Anan Khalaili|A
+Nottingham Forest: Morgan Gibbs-White|M, Murillo|D, Matz Sels|G, Ousmane Diomande|D, Chris Wood|A, Neco Williams|D, Xaver Schlager|M, Nicolás Domínguez|M, Callum Hudson-Odoi|A, Arnaud Kalimuendo|A
+Everton: Jordan Pickford|G, James Garner|M, Iliman Ndiaye|A, Kiernan Dewsbury-Hall|M, James Tarkowski|D, Christian Nørgaard|M, Jarrad Branthwaite|D, Brennan Johnson|A, Vitaliy Mykolenko|D, Beto|A
+Brentford: Igor Thiago|A, Mamadou Sangaré|M, Michael Kayode|D, Caoimhín Kelleher|G, Mathias Jensen|M, Mikkel Damsgaard|M, Dango Ouattara|A, Kevin Schade|A, Nathan Collins|D, Sepp van den Berg|D
+Fulham: Antonee Robinson|D, Alex Iwobi|A, Bernd Leno|G, Sander Berge|M, Joachim Andersen|D, Kenny Tete|D, Emile Smith Rowe|M, Kevin|A, Rodrigo Muniz|A, Oscar Bobb|A
+Sunderland: Granit Xhaka|M, Robin Roefs|G, Nordi Mukiele|D, Omar Alderete|D, Noah Sadiki|M, Reinildo|D, Enzo Le Fée|M, Brian Brobbey|A, Chemsdine Talbi|A, Simon Adingra|A
+Leeds: Harry Wilson|A, Anton Stach|M, Ethan Ampadu|M, James Trafford|G, Dominic Calvert-Lewin|A, Gabriel Gudmundsson|D, Nico Elvedi|D, Noah Okafor|A, Jaka Bijol|D, Ao Tanaka|M
+Ipswich: Saša Lukić|M, Julio César Enciso|M, Daizen Maeda|A, Florentino|M, Kjell Scherpen|G, Jaden Philogene|A, Leif Davis|D, Abdul Fatawu|A, Jack Clarke|A, Dara O'Shea|D
+Coventry: Carl Rushworth|G, Matt Grimes|M, Gustavo Hamer|A, Frank Onyeka|M, Jack Rudoni|M, Milan van Ewijk|D, Ephron Mason-Clark|A, Tatsuhiro Sakamoto|A, Haji Wright|A, Bobby Thomas|D
+Hull City: Konstantinos Tzolakis|G, Hidemasa Morita|M, Nobel Mendy|D, Oli McBurnie|A, Elliot Stroud|D, Charlie Hughes|D
+Real Madrid: Thibaut Courtois|G, Jude Bellingham|M, Federico Valverde|M, Trent Alexander-Arnold|D, Aurélien Tchouaméni|M, Yan Diomande|A, Éder Militão|D, Rodrygo|A, Ibrahima Konaté|D, Arda Güler|A
+Barcelona: Rodri|M, Pedri|M, Raphinha|A, Joan García|G, Frenkie de Jong|M, Eric García|D, Jules Koundé|D, João Cancelo|D, Anthony Gordon|A, Karim Adeyemi|A
+Atlético de Madrid: Jan Oblak|G, Julián Alvarez|A, Marcos Llorente|D, Grimaldo|A, Morten Hjulmand|M, Pablo Barrios|M, Dávid Hancko|D, Álex Baena|A, Ademola Lookman|A, Cristian Romero|D
+Villarreal: Péter Gulácsi|G, Moleiro|A, Gerard Moreno|A, Nicolas Pépé|A, Carlos Romero|D, Pape Gueye|M, Ayoze|A, Santi Comesaña|M, Juan Foyth|D, Sergi Cardona|D
+Athletic Bilbao: Unai Simón|G, Nico Williams|A, Aymeric Laporte|D, Sancet|M, Vivian|D, Iñaki Williams|A, Yeray|D, Ruiz de Galarreta|M, Jauregizar|M, Berenguer|A
+Betis: Isco|M, Fornals|M, Antony|A, Abde|A, Giovani Lo Celso|M, Bartra|D, Diego Llorente|D, Natan|D, Cucho Hernández|A, Troy Parrott|A
+Real Sociedad: Oyarzabal|A, Álex Remiro|G, Takefusa Kubo|A, Guedes|A, Barrenetxea|A, Carlos Soler|M, Yangel Herrera|M, Sergio Gómez|D, Gorrotxa|M, Jon Martín|D
+Sevilla: Odysseas Vlachodimos|G, Rubén Vargas|A, Carmona|D, Chidera Ejuke|A, Juan Iglesias|D, Kike Salas|D, Lucien Agoumé|M, Alfon|A, Giorgi Kochorashvili|M, Isaac Romero|A
+Celta: Iago Aspas|A, Borja Iglesias|A, Aleix Febas|M, Marcos Alonso|D, Ilaix Moriba|M, Ionuț Andrei Radu|G, Carl Starfelt|D, Javi Galán|D, Matías Vecino|M, Williot Swedberg|A
+Valencia: Guido Rodríguez|M, Javi Guerra|M, Gayà|D, Maffeo|D, Hugo Duro|A, Luis Rioja|A, Stole Dimitrievski|G, Diego López|A, Umar Sadiq|A, Mouctar Diakhaby|D
+Espanyol: Marko Dmitrović|G, Edu Expósito|M, Puado|A, Urko González|M, Leandro Cabrera|D, Cala|M, Quilindschy Hartman|D, Pere Milla|A, Omar El Hilali|D, Kike García|A
+Rayo Vallecano: De Frutos|A, Álvaro García|A, Andrei Rațiu|D, Isi|M, Florian Lejeune|D, Augusto Batalla|G, Pathé Ciss|M, Óscar Valentín|M, Luiz Felipe|D, Sergio Camello|A
+Osasuna: Ante Budimir|A, Enzo Boyomo|D, Sergio Herrera|G, Valentin Rosier|D, Moncayola|M, Rubén García|A, Catena|D, Moi Gómez|M, Lucas Torró|M, Raúl García|A
+Getafe: David Soria|G, Martín Satriano|A, Dakonam Djené|D, Zaid Romero|D, Borja Mayoral|A, Johan Mojica|D, Christantus Uche|A, Orel Mangala|M, Enes Ünal|A, Javi Muñoz|M
+Alavés: Toni Martínez|A, Antonio Blanco|M, Sivera|G, Lucas Boyé|A, Nahuel Tenaglia|D, Jonny|D, Denis Suárez|M, Aleñá|A, Ander Guevara|M
+Elche: David Affengruber|D, Bigas|D, Valera|A, Matías Dituro|G, Marc Aguado|M, Víctor Chust|D, Facundo Buonanotte|M
+Levante: Aïssa Mandi|D, Mathew Ryan|G, Carlos Álvarez|A, Manu Sánchez|D, Iván Romero|A, Karl Edouard Etta Eyong|A, Hugo Sotelo|M, Jeremy Toljan|D, Olasagasti|M, Brugui|A
+Deportivo La Coruña: Pierre-Emerick Aubameyang|A, Angeliño|D, Leo Román|G, Yeremay|A, Mario Soriano|M, Luismi Cruz|A
+Racing Santander: Sergio Canales|A, Iván Martín|M, Iñigo Vicente|A, Andrés Martín|A, Agirrezabala|G, Gustavo Puerta|M, Villalibre|A
+Málaga: Chupe|A, Pablo Martínez|M, Alfonso Herrero|G, Larrubia|A, Calero|D
+Inter: Nicolò Barella|M, Federico Dimarco|D, Alessandro Bastoni|D, Hakan Çalhanoğlu|M, Marcus Thuram|A, Ivan Provedel|G, Manuel Akanji|D, Piotr Zieliński|M, Yoan Bonny|A, Francesco Pio Esposito|A
+Napoli: Scott McTominay|M, Kevin De Bruyne|M, Stanislav Lobotka|M, Amir Rrahmani|D, Giovanni Di Lorenzo|D, Alex Meret|G, David Neres|A, Alessandro Buongiorno|D, Matteo Politano|A, Noa Lang|A
+Juventus: Bremer|D, Kenan Yıldız|M, Manuel Locatelli|M, Khéphren Thuram|M, Pierre Kalulu|D, Michele Di Gregorio|G, Andrea Cambiaso|D, Jonathan David|A, Nico González|A, Edon Zhegrova|A
+Milan: Mike Maignan|G, Adrien Rabiot|M, Luka Modrić|M, Christian Pulisic|M, Rafael Leão|A, Mario Gila|D, Alexis Saelemaekers|D, Gonçalo Ramos|A, Christopher Nkunku|A, Fikayo Tomori|D
+Roma: Paulo Dybala|M, Mile Svilar|G, Gianluca Mancini|D, Donyell Malen|A, Evan Ndicka|D, Kouadio Manu Koné|M, Bryan Cristante|M, Mario Hermoso|D, Santiago Castro|A, Devyne Rensch|A
+Atalanta: Marco Carnesecchi|G, Éderson|M, Charles De Ketelaere|M, Marten de Roon|M, Davide Zappacosta|A, Odilon Kossounou|D, Giorgio Scalvini|D, Isak Hien|D, Nicola Zalewski|A, Giacomo Raspadori|A
+Como: Nico Paz|M, Luis Milla|M, Trevoh Chalobah|D, Emil Audero|G, Martin Baturina|M, Morata|A, Tasos Douvikas|A, Yan Couto|D, Nicolas Kühn|A, Assane Diao|A
+Lazio: Mattia Zaccagni|A, Alessio Romagnoli|D, Davide Frattesi|M, Danilho Doekhi|D, Kenneth Taylor|M, Adam Marušić|D, Nicolò Rovella|M, Boulaye Dia|A, Gustav Isaksen|A, Matteo Cancellieri|A
+Bologna: Riccardo Orsolini|A, Artem Dovbyk|A, Łukasz Skorupski|G, Lewis Ferguson|M, Juan Miranda|D, Jens Odgaard|M, Jonathan Rowe|A, Nicolò Cambiaghi|A, Nikola Moro|M, Torbjørn Heggem|D
+Fiorentina: De Gea|G, Moise Kean|A, Álex Jiménez|D, Dodô|D, Albert Guðmundsson|A, Rolando Mandragora|M, Franco Mastantuono|A, Arthur Atta|M, Nicolò Fagioli|M, João Mário|D
+Torino: Nikola Vlašić|M, Duván Zapata|A, Ché Adams|A, Giovanni Simeone|A, Saúl Coco|D, Ivan Ilić|M, Cesare Casadei|M, Ardian Ismajli|D, Pietro Comuzzo|D, Alberto Paleari|G
+Udinese: Oumar Solet|D, Nicolò Zaniolo|A, Mërgim Vojvoda|D, Maduka Okoye|G, Keinan Davis|A, Jurgen Ekkelenkamp|M, Jesper Karlström|M
+Genoa: Djibril Sow|M, Morten Frendrup|M, Leo Østigård|D, Justin Bijlow|G, Hamed Junior Traoré|A, Brooke Norton-Cuffy|D, Tommaso Baldanzi|M, Johan Vásquez|D, Lorenzo Colombo|A
+Sassuolo: Domenico Berardi|A, Armand Laurienté|A, Nemanja Matić|M, Kristian Thorstvedt|M, Ismaël Koné|M, Jay Idzes|D, Andrea Pinamonti|A, Arijanet Murić|G, Sebastian Walukiewicz|D, Josh Doig|D
+Parma: Adrián Bernabé|M, Enrico Delprato|D, Hans Nicolussi Caviglia|M, Emanuele Valeri|D, Mandela Keita|M, Abdoulaye Ndiaye|D
+Cagliari: Elia Caprile|G, Sebastiano Esposito|A, Yerry Mina|D, Adam Obert|D, Daniel Maldini|A, Michel Ndary Adopo|M, Gabriele Zappa|D
+Lecce: Wladimiro Falcone|G, Antonino Gallo|D, Lassana Coulibaly|M
+Venezia: Albion Rrahmani|A, Lorenzo Montipò|G, Gianluca Busio|M, Toma Bašić|M, Kike Pérez|M, Akor Jerome Adams|A, Thierry Correia|D, John Yeboah|A
+Monza: Matteo Pessina|M, Andrea Colpani|M, Samuele Birindelli|D, Patrick Cutrone|A, Dany Mota|A, Ricardo Mangas|D
+Frosinone: Romano Schmid|M, Florian Grillitsch|M, Giacomo Calò|M, Kevin Akpoguma|D
+Bayern de Munique: Joshua Kimmich|M, Jonathan Tah|D, Jamal Musiala|M, Konrad Laimer|D, Ismael Saibari|M, Kim Min Jae|D, Manuel Neuer|G, Bryan Zaragoza|A, Lennart Karl|A, Arijon Ibrahimović|A
+Borussia Dortmund: Nico Schlotterbeck|D, Gregor Kobel|G, Felix Nmecha|M, Serhou Guirassy|A, Waldemar Anton|D, Julian Ryerson|D, Joey Veerman|M, Marcel Sabitzer|M, Fábio Silva|A
+Bayer Leverkusen: Aleix García|M, Exequiel Palacios|M, Patrik Schick|A, Edmond Tapsoba|D, Miguel Gutiérrez|D, Ibrahim Maza|M, Facundo Medina|D, Afonso Moreira|A, Nathan Tella|A, Mark Flekken|G
+RB Leipzig: David Raum|D, Willi Orbán|D, Christoph Baumgartner|M, Nicolas Seiwald|M, Castello Lukeba|D, Maarten Vandevoordt|G, Antonio Nusa|A, Rômulo|A, Rocco Reitz|M, Johan Bakayoko|A
+Stuttgart: Deniz Undav|A, Maximilian Mittelstädt|D, Angelo Stiller|M, Julian Chabot|D, Ermedin Demirović|A, Jamie Leweling|A, Chris Führich|A, Bilal El Khannouss|M, Grischa Prömel|M, Ramon Hendriks|D
+Eintracht Frankfurt: Jonathan Burkardt|A, Ritsu Doan|A, Robin Koch|D, Raphael Onyedika|M, Can Uzun|M, Arthur Theate|D, Hugo Larsson|M, Ansgar Knauff|A, Jean-Mattéo Bahoya|A, Michael Zetterer|G
+Freiburg: Matthias Ginter|D, Noah Atubolu|G, Vincenzo Grifo|A, Philipp Lienhart|D, Jan-Niklas Beste|A, Yuito Suzuki|M, Igor Matanović|A, Maximilian Eggestein|M, Philipp Treu|D, Patrick Osterhage|M
+Hoffenheim: Oliver Baumann|G, Andrej Kramarić|M, Vladimír Coufal|D, Leon Avdullahu|M, Fisnik Asllani|A, Wouter Burger|M, Ozan Kabak|D, Patrick Wimmer|A, Tim Lemperle|A, Alexander Prass|D
+Mainz: Kaishū Sano|M, Nadiem Amiri|M, Robin Zentner|G, Anthony Caci|D, Stefan Posch|D, Paul Nebel|M, Danny da Costa|D, Benedict Hollerbach|A, Phillip Tietz|A, Sheraldo Becker|A
+Borussia Mönchengladbach: Tim Kleindienst|A, Moritz Nicolas|G, Franck Honorat|A, Kevin Diks|D, Robin Hack|A, Ko Itakura|D, Philipp Sander|D, Jens Castrop|A, Enzo Leopold|M, Kevin Stöger|M
+Werder Bremen: Jens Stage|M, Mitchell Weiser|D, Senne Lynen|M, Marco Friedl|D, Niclas Füllkrug|A, Amos Pieper|D, Samuel Mbangula|A, Marco Grüll|A, Karl Hein|G, Eren Dinkçi|M
+Union Berlin: Frederik Rønnow|G, Leopold Querfeld|D, Rani Khedira|M, Derrick Köhn|D, Christopher Trimmel|D, Andrej Ilić|A, Michel Aebischer|M, András Schäfer|M, Oliver Burke|A, Ilyas Ansah|A
+Hamburgo: Daniel Heuer Fernandes|G, Albert Sambi Lokonga|M, Nicolás Capaldo|D, Miro Muheim|D, Nicolai Remberg|M, Sebastiaan Bornauw|D, Jean-Luc Dompé|A, Albert Grønbæk|M, Terem Moffi|A
+Augsburg: Alexis Claude-Maurice|M, Chrislain Matsima|D, Finn Dahmen|G, Fabian Rieder|M, Han-Noah Massengo|M, Anton Kade|A, Jeffrey Gouweleeuw|D, Michael Gregoritsch|A, Keven Schlotterbeck|D, Robin Fellhauer|A
+Colônia: Marvin Schwäbe|G, Saïd El Mala|A, Ellyes Skhiri|M, Ragnar Ache|A, Thijs Dallinga|A, Alessio Castro-Montes|A, Tom Krauß|M, Ísak Bergmann Jóhannesson|M, Gideon Mensah|D, Sebastian Sebulonsen|D
+Schalke 04: Robin Gosens|D, Edin Džeko|A, Loris Karius|G, Kenan Karaman|M, Dejan Ljubičić|M, Soufiane El-Faouzi|M, Maximilian Wöber|D, Junior Dina Ebimbe|A, Timo Becker|D
+Elversberg: Lukas Petkov|A, Noel Futkeu|A, Luca Sirch|D, Nicolas Kristof|G
+Paderborn: Laurin Curda|A, Raphael Obermair|A, Felix Götze|D
+Paris Saint-Germain: Willian Pacho|D, Désiré Doué|A, Bradley Barcola|A, Ferran Torres|A, Warren Zaïre-Emery|M, Matvey Safonov|G, Lucas Hernández|D, Maghnes Akliouche|M, Lucas Digne|D, Senny Mayulu|M
+Marseille: Amine Gouiri|A, Pierre-Emile Højbjerg|M, Nayef Aguerd|D, Quinten Timber|M, Igor Paixão|A, Leonardo Balerdi|D, Timothy Weah|A, Emerson Palmieri|D, Geoffrey Kondogbia|M, Jeffrey de Lange|G
+Monaco: Denis Zakaria|M, Lamine Camara|M, Folarin Balogun|A, Lukáš Hrádecký|G, Alexandr Golovin|M, Jordan Teze|D, Vanderson|D, Takumi Minamino|A, Thilo Kehrer|D, Ansu Fati|A
+Lyon: Corentin Tolisso|M, Dominik Greif|G, Moussa Niakhaté|D, Loïs Openda|A, Tyler Morton|M, Pavel Šulc|M, Nicolás Tagliafico|D, Ainsley Maitland-Niles|D, Malick Fofana|A, Ernest Nuamah|A
+Lille: Ayyoub Bouaddi|M, Benjamin André|M, Berke Özer|G, Romain Perraud|D, Matias Fernandez-Pardo|A, Hákon Arnar Haraldsson|M, Alexsandro|D, Nathan Ngoy|D, Olivier Giroud|A, Hamza Igamane|A
+Lens: Florian Thauvin|A, Matthieu Udol|D, Robin Risser|G, Odsonne Édouard|A, Samson Baidoo|D, Saud Abdulhamid|D, Amadou Haidara|M, Thorgan Hazard|M, Franjo Ivanović|A, Florian Sotoca|A
+Strasbourg: Joaquín Panichelli|A, Guéla Doué|D, Filip Jörgensen|G, Ben Chilwell|D, Ismaël Doukouré|D, Martial Godo|A, Samir El Mourabet|M, Sebastian Nanasi|M, Giovanni Reyna|M, Gessime Yassine|A
+Rennes: Brice Samba|G, Adrien Thomasson|M, Estéban Lepaul|A, Valentin Rongier|M, Charlie Cresswell|D, Mahdi Camara|M, Mousa Al Tamari|A, Quentin Merlin|D, Ludovic Blas|A, Lilian Brassier|D
+Nice: Jonathan Clauss|D, Melvin Bard|D, Sofiane Diop|A, Laurent Abergel|M, Gauthier Hein|M, Axel Witsel|M, Yehvann Diouf|G, Ali Abdi|D, Mohamed-Ali Cho|A, Nathan Ngoumou|A
+Paris FC: Kevin Trapp|G, Pierre Lees-Melou|M, Lassine Sinayoko|A, Ilan Kebbal|A, Moses Simon|A, Pablo Pagis|M, Hamari Traoré|D, Maxime Lopez|M, Jonathan Ikoné|A, Moustapha Mbow|D
+Toulouse: Guillaume Restes|G, Yann Gboho|A, Aron Dønnum|A, Rasmus Nicolaisen|D, Cristian Cásseres Jr|M, Mark McKenzie|D, Santiago Hidalgo|A, Thomas Jørgensen|M, Niklas Schmidt|M, Rafik Messali|D
+Brest: Ludovic Ajorque|A, Romain Del Castillo|A, Hugo Magnetti|M, Brendan Chardonnet|D, Kenny Lala|D, Bradley Locko|D, Kamory Doumbia|M, Mama Baldé|A, Joris Chotard|M
+Lorient: Arsène Kouassi|D, Yvon Mvogo|G, Arthur Avom Ebong|M, Montassar Talbi|D, Noah Cadiou|M, Jean-Victor Makengo|M, Théo Le Bris|A, Aiyegun Tosin|A, Alec Georgen|D, Panos Katseris|A
+Auxerre: Kévin Danois|M, Romain Faivre|A, Sinaly Diomandé|D, Clément Akpa|D, Danny Namaso|A, Lamine Sy|D, Rémy Labeau Lascary|A, Josué Casimir|A, Naouirou Ahamada|M, Mamadou Diop|G
+Angers: Jordan Lefort|D, Anthony Lopes|G, Haris Belkebla|M, Ousmane Camara|D, Carlens Arcus|D, Louis Mouton|M, Yassin Belkhdim|M, Amine Sbaï|A, Prosper Peter|A, Amine El Ouazzani|A
+Le Havre: Rassoul Ndiaye|M, Mory Diaw|G, Ayumu Seko|D, Vincent Sasso|D, Elias Jelert Kristensen|D, Junior Mwanga|M, Fodé Doucouré|A, Simon Ebonog|M, Ally Samatta|A
+Troyes: Junior Diaz|D, Antoine Mille|M, Adrien Monfray|D, Dermane Karim|M, Ismaël Boura|D, Patrick Beach|G, Merwan Ifnaoui|A, Mouhamed Diop|M
+Le Mans: Djibril Sidibé|D, Billal Brahimi|A, Torrente|D, Lucas Buades|D, Louis Mafouta|A, Antoine Rabillard|A, Dame Gueye|A
+Sporting: Rodrigo Zalazar|M, Pedro Gonçalves|A, Luis Javier Suárez|A, Maximiliano Araújo|A, Rui Silva|G, Gonçalo Inácio|D, Geny Catamo|A, Zeno Debast|D, Eduardo Quaresma|D, Daniel Bragança|M
+Benfica: Vangelis Pavlidis|A, Fredrik Aursnes|M, Anatoliy Trubin|G, Rafa|M, Dodi Lukébakio|A, Andreas Schjelderup|A, Richard Ríos|M, Alexander Bah|D, Jhon Durán|A, Tomás Araújo|D
+Porto: Diogo Costa|G, Victor Froholdt|M, Jakub Kiwior|D, Jan Bednarek|D, Gabri Veiga|M, Alan Varela|M, Samu|A, Alberto Costa|D, Pepê|A, André Silva|A
+Braga: Ricardo Horta|M, Víctor Gómez|D, João Moutinho|M, Leonardo Lelo|A, Vítor Carvalho|M, Pau Víctor|A, Jonas Wind|A, Gustaf Lagerbielke|D, Diogo Travassos|D, Gabri Martínez|A
+Vitória de Guimarães: Samu|M, Beni|M, Telmo Arcanjo|A, Gustavo Silva|A, João Mendes|D, Oliwier Zych|G, Miguel Maga|D, Oumar Camara|A, Matija Mitrović|M, Óscar Rivas|D
+Famalicão: Lazar Carević|G, Sorriso|A, Gil Dias|A, Óscar Aranda|A, Mathias de Amorim|M, Rodrigo Pinheiro|D, Tom van de Looi|M, Gustavo Garcia|D, Finn van Breemen|D, Pedro Santos|A
+Gil Vicente: Santi García|M, Murilo|A, Héctor|A, Weverson|D, Facundo Agustín Cáseres|M, Samuel Portugal|G, Buatu|D, Martín Fernández Benítez|A, Bermejo|A, Zé Carlos|D
+Estoril: Jordan Holsgrove|M, Yanis Begraoui|A, João Carvalho|M, Rafik Guitane|A, Joel Robles|G, Xeka|M, Ricard|D, Ferro|D, Antef Tsoungui|D, André Lacximicant|A
+Moreirense: Dinis Pinto|D, André Ferreira|G, Maracás|D, Kiko Bondoso|A, Gilberto|D, Rodri Alonso|A, Mateja Stjepanović|M, Jimi Gower|M
+Santa Clara: Vinícius Lopes|A, Gonçalo Paciência|A, Lucas França|G, Sidney Lima|D, Matheus Nunes|D, Lucas Soares|D, Pedro Ferreira|M, Rildo|A, Brenner|A
+Rio Ave: Cezary Miszta|G, Marios Vrousai|D, Jakub Brabec|D, Brandon Aguilera|M, Dario Špikić|A, Tamás Nikitscher|M, Andreas Ntoi|D, Jalen Blesa|A, Diogo Nascimento|M, Diogo Bezerra|A
+Casa Pia: Jérémy Livolant|A, Patrick Gilmar Sequeira|G, Lawrence Ofori|M, Cassiano|A, Sebastián Pérez|M, Rochinha|A, Kaique Rocha|D, João Goulart|D, João Rego|M, Henrique Araújo|A
+Arouca: Ignacio De Arruabarrena|G, Alfonso Trezza|A, Javi Sánchez|D, Tiago Esgaio|D, Taichi Fukui|M, Naïs Djouahra|A, Lee Hyun Ju|M, Espen van Ee|M, José Fontán|D, Barbero|A
+Alverca: Chiquinho|A, Jhonatan|G, Figueiredo|A, Sergi Gómez|D, Chissumba|D, Bastien Meupiyou|D, Nabil Touaizi|A, Stéphane Diarra|A, Rayan Lucas|M
+Nacional: Zé Vítor|D, Liziero|M, Renato Marin|G, José Gomes|D, Léo Santos|D, Matheus Dias|M, Stavros Gavriel|A, Joel Silva|M
+Marítimo: Martín Tejón|A, Gábor Szalai|D, Fran Vieites|G, Simo Bouzaidi|A, Yellu Santiago|M, Raphael Guzzo|M, Maxime Dominguez|M, Paulo Henrique|D, Igor Julião|D
+Estrela da Amadora: Joan Jordán|M, Bernardo Schappo|D, Rafa Soares|D, Ianis Stoica|A, Abraham Marcus|A, Léo Linck|G, Luan Patrick|D, Robinho|M, Sydney van Hooijdonk|A, Tom Moustier|M
+Académico de Viseu: André Clóvis|A, Luís Silva|M, André Ceitil|M, Cristian Ferreira|M""".splitlines()}
+
+
+# Clubes da temporada 2026/27 na Europa e do Brasileirão 2027. Nome | força | cor. As notas são opinião de quem fez o jogo.
 TEXTO_CLUBES = """Brasil: Flamengo|82|#2b2b35, Palmeiras|81|#1f9d5c, Cruzeiro|78|#2f6bff, Fluminense|77|#17806d, Bahia|77|#4db8ff, Athletico-PR|76|#3a3a48, Atlético-MG|76|#23232b, Corinthians|76|#f1f2f6, Santos|75|#e9ecf2, São Paulo|75|#d8dbe6, Grêmio|75|#5bb8f0, Vasco|75|#2a2a33, Mirassol|74|#ffd23f, Bragantino|74|#dfe3ee, Coritiba|72|#2fae6e, Vitória|72|#33333d, Fortaleza|72|#3f63d8, Novorizontino|70|#ffcf3a, Juventude|70|#27a565, Vila Nova|69|#c9cedd
 Inglaterra: Arsenal|89|#f3e3c0, Manchester City|88|#8fd0ff, Liverpool|87|#2ec4a5, Chelsea|85|#2f55e0, Manchester United|84|#33333d, Newcastle|83|#2b2b33, Aston Villa|83|#8a4f7d, Tottenham|82|#eef0f8, Brighton|80|#3f86ff, Bournemouth|79|#3a3a44, Crystal Palace|79|#3f63d8, Nottingham Forest|79|#e6e8f0, Everton|79|#2f5fe0, Brentford|78|#e9ebf2, Fulham|78|#f4f4f8, Sunderland|77|#dcdfe8, Leeds|76|#fff2b0, Ipswich|74|#3f6fe0, Coventry|74|#8fd3ff, Hull City|72|#ffb03b
 Espanha: Real Madrid|90|#f6f6fb, Barcelona|90|#3b4fb8, Atlético de Madrid|86|#e2e6f2, Villarreal|82|#ffe14d, Athletic Bilbao|82|#dfe2ea, Betis|81|#2fae6e, Real Sociedad|80|#4a8dff, Sevilla|78|#f0f0f4, Celta|78|#9fd8ff, Valencia|77|#ffb03b, Espanyol|77|#4f8fff, Rayo Vallecano|77|#f0f2f7, Osasuna|76|#34406b, Getafe|75|#3f6bff, Alavés|75|#4f78e0, Elche|74|#46b878, Levante|74|#4a5fb8, Deportivo La Coruña|74|#5b9dff, Racing Santander|73|#3cae74, Málaga|72|#7fc0ff
@@ -29871,13 +30009,13 @@ ARQUIBANCADA = {"bem": [("Torcedor {do} tatua o rosto de {n} na panturrilha", "{
 # Carreira Futebol: cada amigo cria um jogador, sai da base e vive a carreira temporada a temporada, até a Bola de Ouro.
 MINIMO, MAXIMO = 1, 10
 ENTRA_NO_MEIO = True
-OPCOES = {"partes": ("Jogos decisivos por temporada", [(3, "3, temporada rápida"), (5, "5"), (8, "8, temporada longa")], 5), "tempo": ("Tempo para escolher", [(15, "15 segundos"), (25, "25 segundos"), (40, "40 segundos")], 25),
+OPCOES = {"partes": ("Jogos decisivos por temporada", [(4, "4, temporada rápida"), (7, "7"), (15, "15, para quem quer mais")], 7), "tempo": ("Tempo para escolher", [(15, "15 segundos"), (25, "25 segundos"), (40, "40 segundos")], 25),
           "inicio": ("Onde a carreira começa", [("brasil", "Todos no Brasileirão, para se enfrentarem"), ("mundo", "Clubes do mundo todo")], "brasil")}
-RESPOSTAS = ("criar", "peneira", "pre", "semana", "mercado")
+RESPOSTAS = ("criar", "peneira", "pre", "semana", "estrelas", "mercado")
 POS = {"Atacante": ("ATQ", [.36, .16, .10, .02, .18, .18], .34, .10), "Ponta": ("ATQ", [.24, .28, .14, .02, .24, .08], .24, .22), "Meia": ("MEI", [.18, .22, .34, .06, .10, .10], .15, .27), "Volante": ("MEI", [.06, .10, .26, .32, .08, .18], .06, .11),
        "Lateral": ("DEF", [.05, .13, .22, .25, .25, .10], .04, .17), "Zagueiro": ("DEF", [.03, .05, .12, .44, .10, .26], .05, .03), "Goleiro": ("GOL", [.34, .14, .10, .26, .10, .06], 0, .01)}
 ESTILO = {"Matador": [9, 1, -2, -5, 3, 3], "Driblador": [1, 9, 2, -5, 4, -3], "Maestro": [1, 3, 9, -1, -3, 0], "Muralha": [-5, -4, 0, 9, 0, 7], "Foguete": [1, 3, -1, -1, 9, -2], "Completo": [2, 2, 2, 2, 2, 2]}
-LEGADO = {"Copa do Mundo": 120, "Bola de Ouro": 100, "Champions League": 70, "Libertadores": 55, "Copa América": 45, "Eurocopa": 45, "Campeão nacional": 40, "Craque do campeonato": 30, "Artilheiro": 22, "Garçom do ano": 15, "Seleção do campeonato": 10, "Revelação da turma": 12}
+LEGADO = {"Copa do Mundo": 120, "Bola de Ouro": 100, "Champions League": 70, "Libertadores": 55, "Copa América": 45, "Eurocopa": 45, "Campeão nacional": 40, "Craque do campeonato": 30, "Artilheiro": 22, "Garçom do ano": 15, "Seleção do campeonato": 10, "Revelação da turma": 12, "Revelação do campeonato": 25, "Seleção das revelações": 8, "Jogo das Estrelas": 12, "Desafio de faltas": 8, "Desafio de embaixadinhas": 8}
 ATRIB = ["Finalização", "Drible", "Passe", "Defesa", "Velocidade", "Físico"]
 ATRIB_GOL = ["Reflexo", "Saída do gol", "Reposição", "Posicionamento", "Agilidade", "Força"]
 FESTAS = ["joelhos", "danca", "silencio", "coracao", "aviao", "soquinho"]
@@ -30030,8 +30168,7 @@ def prepara_liga(l):
     if l not in jogo["tab"]:
         jogo["tab"][l] = {c: [0, 0, 0, 0, 0, 0] for c in LIGAS[l]}
         jogo["ordem"][l] = random.sample(LIGAS[l], len(LIGAS[l]))
-        fortes = sorted(LIGAS[l], key=lambda c: -jogo["f"][c])[:9]
-        jogo["rivais"][l] = [{**joia(random.choice(fortes), g), "ov": round(jogo["f"][fortes[2]] + random.uniform(-1, 4))} for g in "AAAAMMD"]
+        jogo["rivais"][l] = rivais_da_liga(l)
         for k in range(janela(l, jogo["parte"])[0]):  # entrou no meio do ano: põe a tabela em dia
             for a, b in jogos_da_rodada(l, k):
                 simula(l, a, b)
@@ -30171,10 +30308,294 @@ def fecha_semana():
         noticia(m.format(n=j["nome"]), j, "vida", "Fora de campo", txt=placa, pose=pose)
 
 
+# ---------- Lances em conjunto: um ataca, o outro marca, e a escolha de cada um muda o resultado de todos ----------
+import re
+# lance de ataque -> lance de quem marca (jogador de linha) e do goleiro, com o peso de cada combinação para quem ataca
+DUELOS_L = [
+    (0, 0, [[.13, -.03, -.13], [-.10, .17, -.05], [-.04, .06, .08]], 5, [[-.05, -.06, .05], [.05, .02, -.06], [.03, .03, .0]]),
+    (1, 3, [[-.12, .03, .10], [.06, .15, -.12], [.05, .08, -.16]], 0, [[-.10, .05, .07], [.13, -.09, .02], [.12, -.02, .08]]),
+    (2, 1, [[-.12, -.03, .14], [.09, -.12, .08], [.05, -.04, .06]], 3, [[-.06, -.10, .12], [.05, .08, -.05], [-.08, -.10, .07]]),
+    (6, 6, [[-.08, .03, .09], [-.05, -.08, .08], [.13, .06, -.13]], 0, [[-.03, .04, -.09], [.02, -.06, .03], [.06, .02, -.06]]),
+    (7, 0, [[.08, .13, -.10], [-.06, .10, .05], [-.09, .15, -.04]], 3, [[-.10, -.07, .10], [-.06, -.10, .09], [.10, .11, -.06]]),
+    (3, 3, [[.08, .06, .05], [-.09, .11, .04], [.04, .02, -.13]], 0, [[-.13, .06, .10], [.10, -.06, -.04], [.09, .02, .05]]),
+    (5, None, None, 1, [[-.10, -.04, .14], [.17, -.22, -.18], [.14, .02, -.26]]),
+    (4, None, None, 2, [[-.09, .10, -.08], [-.06, .08, .11], [.04, .03, .05]]),
+]
+def ajudas(papel, l):
+    return [(x, at, 0, papel, 0) for x, at in l]
+
+
+# Como cada amigo ajuda sem a bola. O pênalti (5) e a falta (4) têm opções próprias
+APOIO = {None: ajudas("apoio", [("Passar na frente e pedir a bola", 4), ("Puxar o marcador para abrir espaço", 1), ("Ficar no rebote", 0)]),
+         4: ajudas("apoio", [("Pedir a jogada ensaiada", 4), ("Atrapalhar a barreira", 5), ("Ficar no rebote", 0)]),
+         5: ajudas("apoio", [("Passar confiança para quem bate", 5), ("Distrair o goleiro", 1), ("Ficar no rebote", 0)])}
+AJUDA = {None: ajudas("ajuda", [("Dobrar a marcação", 3), ("Fechar a linha de passe", 3), ("Ficar na cobertura, perto do gol", 5)]),
+         4: ajudas("ajuda", [("Reforçar a barreira", 5), ("Marcar quem pode receber", 3), ("Ficar na cobertura, perto do gol", 5)]),
+         5: ajudas("ajuda", [("Provocar quem vai bater", 5), ("Avisar o canto para o goleiro", 3), ("Entrar na área para o rebote", 4)])}
+PUXA = {None: "{R} puxa o marcador, abre o espaço, e {H} {F}", 4: "{R} atrapalha a barreira, e {H} {F}", 5: "{R} distrai o goleiro, e {H} {F}"}
+APOIO_GOL = ajudas("apoio", [("Lançar rápido para começar o ataque", 2), ("Orientar o time lá de trás", 3), ("Subir para a área deles", 5)])
+QUEM_MARCA = {0: "vem na marcação", 1: "é esse zagueiro", 2: "sobe com você", 3: "corre atrás de você", 6: "está na disputa", 7: "é esse lateral"}
+QUEM_ATACA = {("DEF", 0): "É {H} com a bola.", ("DEF", 1): "Quem sobe para cabecear é {H}.", ("DEF", 3): "É {H} com a bola.", ("DEF", 6): "Quem chutou foi {H}.", ("GOL", 0): "É {H} com a bola.", ("GOL", 1): "Quem bate é {H}.", ("GOL", 2): "Quem bate é {H}.", ("GOL", 5): "Quem chutou foi {H}."}
+FAZ = {"colocado": "coloca no canto. GOLAÇO!", "corta_chuta": "corta para dentro e marca. GOL!", "corrida": "ganha na corrida e marca. GOL!", "dribla_chuta": "dribla e guarda. GOL!", "cabeca": "testa para a rede. GOL!", "voleio": "acerta um voleio lindo. GOLAÇO!",
+       "cobertura": "manda por cobertura. GOLAÇO!", "dribla_gk": "dribla até o goleiro. GOL!", "falta_cima": "põe por cima da barreira. GOLAÇO!", "falta_baixo": "bate por baixo da barreira. GOL!", "pen_forte": "bate forte no canto. GOL!", "cavadinha": "faz de cavadinha. GOL!",
+       "pen_meio": "bate no meio. GOL!", "carrinho_gol": "empurra de carrinho. GOL!", "bate": "bate de primeira. GOL!", "gira": "gira e marca. GOL!", "domina_chuta": "domina e escolhe o canto. GOL!"}
+VENCIDO = {"espera": "{D} espera demais, e {H} {F}", "bote": "{D} dá o bote no vazio, e {H} {F}", "corpo": "{D} chega no corpo, mas {H} {F}", "corta_cabeca": "{D} sobe junto, mas {H} {F}", "marca": "{D} cola na marcação, mas {H} {F}", "sai_jogando": "{D} demora a tirar a bola, e {H} {F}",
+           "fecha": "{D} tenta fechar o caminho, mas {H} {F}", "carrinho": "{D} vai no carrinho e passa reto. {H} {F}", "mergulho": "{D} se joga na frente, mas {H} {F}", "emcima": "{D} tira a primeira, mas {H} {F}", "bloqueio": "{D} bloqueia uma vez, mas {H} {F}",
+           "gk_voa": "{D} voa e não alcança. {H} {F}", "gk_espera": "{D} espera até o fim, mas {H} {F}", "gk_meio": "{D} fica no meio, e {H} {F}", "gk_sai": "{D} sai do gol, mas {H} {F}", "gk_pe": "{D} fica em pé, mas {H} {F}", "gk_joga": "{D} se joga nos pés, mas {H} {F}"}
+VENCEU = {"espera": "{D} espera a hora certa e toma a bola de {H}!", "bote": "Que bote! {D} desarma {H} na hora!", "corpo": "{D} chega firme, e {H} perde a bola!", "corta_cabeca": "{D} sobe mais que {H} e corta de cabeça!", "marca": "{D} não deixa {H} respirar, e a jogada morre!", "sai_jogando": "{D} tira de {H} e sai jogando com classe!",
+          "fecha": "{D} fecha o caminho, e {H} fica sem saída!", "carrinho": "CARRINHO perfeito! {D} toma a bola de {H}!", "mergulho": "{D} se joga na bola e salva o chute de {H}!", "emcima": "{D} tira em cima da linha! {H} já comemorava!", "bloqueio": "{D} bloqueia o chute de {H} com o pé!"}
+LEMBRA_D = {"gol": ("{X} acabou de levar um gol seu. ", "{X} acabou de marcar em cima de você. "), "parou": ("{X} acabou de parar você. ", "Você acabou de parar {X}. ")}
+
+
+def arruma(t):
+    t = re.sub(r"\bde o camisa", "do camisa", t)
+    return re.sub(r"(^|[.!?…] )o camisa", r"\1O camisa", t)
+
+
+def pessoas(t, nomes, meu=None):
+    """Troca as letras pelos nomes. Para o dono da tela, o próprio nome vira "você"."""
+    for k, n in nomes.items():
+        if n == meu:
+            t = re.sub(r"(^|[.!?] )\{" + k + r"\}", r"\1Você", t).replace("{" + k + "}", "você")
+        t = t.replace("{" + k + "}", n)
+    for a, b in ((r"o (chute|passe) de você", r"o seu \1"), (r"a bola de você", "a sua bola"), (r"DEFESAÇA de você", "Que defesa sua"), (r"o chute de Você", "o seu chute")):
+        t = re.sub(a, b, t)
+    return arruma(t)
+
+
+def monta_conjunto(p):
+    """Divide os papéis deste lance. Quem sobra fica com um lance só seu."""
+    linha = [[i for i in p["gente"] if p["lado"][i] == s and dupla(p, i) != "GOL"] for s in (0, 1)]
+    todos_ = [[i for i in p["gente"] if p["lado"][i] == s] for s in (0, 1)]
+    rivais, bot = bool(todos_[0] and todos_[1]), None
+    if rivais:
+        s = p["k"] % 2 if p["k"] else random.randrange(2)
+        p.setdefault("saque", s)
+        s = (p["saque"] + p["k"]) % 2
+        if not linha[s]:
+            s = 1 - s
+        if not linha[s]:
+            return {}
+    else:  # todos no mesmo time: um lance de ataque, um de defesa
+        s = 0 if todos_[0] else 1
+        p.setdefault("saque", random.randrange(2))
+        if (p["saque"] + p["k"]) % 2 or not any(dupla(p, i) != "DEF" for i in linha[s]):
+            s = 1 - s
+            bot = f"o camisa {random.choice((7, 9, 10, 11))} {de([p['casa'], p['fora']][s])}"
+    vezes = p.setdefault("bolas", {})
+    peso = {"ATQ": 0, "MEI": .5, "DEF": 1.2}
+    la = sorted(linha[s], key=lambda i: vezes.get(i, 0) + peso[dupla(p, i)] * .6 + random.random() * .5)
+    ld = sorted(todos_[1 - s], key=lambda i: vezes.get("d" + i, 0) + {"GOL": .2, "DEF": 0, "MEI": .4, "ATQ": .9}[dupla(p, i)] * .6 + random.random() * .5)
+    h, d = la[0] if la else None, ld[0] if ld else None
+    if h:
+        vezes[h] = vezes.get(h, 0) + 1
+    if d:
+        vezes["d" + d] = vezes.get("d" + d, 0) + 1
+    gol = bool(d and dupla(p, d) == "GOL")
+    pode = [x for x in range(len(DUELOS_L)) if gol or DUELOS_L[x][1] is not None]
+    usados = p.setdefault("duelos", [])
+    q = random.choice([x for x in pode if x not in usados] or pode)
+    usados.append(q)
+    a, df, mdf, gk, mgk = DUELOS_L[q]
+    nomes = {"H": quem(h)["nome"] if h else bot}
+    if d:
+        nomes["D"] = quem(d)["nome"]
+    sit, ops = LANCES["ATQ"][a]
+    antes = ""
+    lem = p.get("lembra")
+    if lem and d and {lem[1], lem[2]} == {h, d}:
+        antes = lem[0]
+
+    def comeco(i, outro):
+        if not antes or not outro:
+            return ""
+        fez = lem[1] == i  # foi esta pessoa que levou a melhor?
+        return LEMBRA_D[antes][0 if fez == (antes == "gol") else 1].replace("{X}", outro)
+    papeis = {}
+    if h:
+        papeis[h] = {"papel": "H", "t": comeco(h, nomes.get("D", "")) + sit + (f" {nomes['D']} {'está no gol' if gol else QUEM_MARCA[a]}." if d else ""), "ops": ops, "ini": LUGAR["ATQ"][a], "mov": MOVE["ATQ"][a], "foco": h, "D": d, "C": la[1] if len(la) > 1 and a != 2 else None, "letra": "G" if gol else "A"}
+    if d:
+        g2, v2, m = ("GOL", gk, mgk) if gol else ("DEF", df, mdf)
+        s2, o2 = LANCES[g2][v2]
+        mov2 = MOVE[g2][v2]
+        if g2 == "DEF" and v2 == 1:  # na disputa de cabeça contra um amigo, a terceira opção também é de defesa
+            o2, mov2 = [*o2[:2], ("Antecipar o centroavante", 4, 2, "def", 0)], [*mov2[:2], "corta_cabeca"]
+        o2 = [(t, x if gol or dupla(p, d) != "GOL" else 3, dif, "def", mira) for t, x, dif, _, mira in o2]
+        de_quem = QUEM_ATACA.get((g2, v2)) or ("{H} espera a bola na área." if a == 2 else "Quem cruza é {H}.")
+        papeis[d] = {"papel": "D", "letra": "B" if g2 == "GOL" and v2 == 3 and a == 7 else "A", "t": comeco(d, nomes["H"] if h else "") + s2 + " " + de_quem.replace("{H}", nomes["H"]), "ops": o2, "ini": LUGAR[g2][v2], "mov": mov2, "foco": d, "D": h, "C": None}
+    else:
+        m = None
+    for i in la[1:]:
+        faz = {2: "vai receber o cruzamento", 4: "vai bater a falta", 5: "vai bater o pênalti"}.get(a, "está com a bola")
+        papeis[i] = {"papel": "R", "letra": papeis[h]["letra"], "t": f"{nomes['H']} {faz}" + (f", com a marcação de {nomes['D']}" if d and not gol else "") + ". Como você ajuda?", "ops": APOIO.get(a, APOIO[None]), "ini": LUGAR["ATQ"][a], "mov": ["", "", ""], "foco": h, "D": d, "C": i if a != 2 else None}
+    for i in todos_[s]:
+        if dupla(p, i) == "GOL" and h:
+            papeis[i] = {**papeis[h], "papel": "R", "t": f"{nomes['H']} leva o time para o ataque. E você, no gol?", "ops": APOIO_GOL, "mov": ["", "", ""]}
+    for i in ld[1:]:
+        papeis[i] = {"papel": "E", "letra": papeis[d]["letra"], "t": (f"{nomes['H']} vai bater. {nomes['D']} está no gol. Como você ajuda?" if a in (4, 5) else f"{nomes['H']} vem para cima de {nomes['D']}. Como você ajuda?"), "ops": AJUDA.get(a, AJUDA[None]), "ini": papeis[d]["ini"], "mov": ["", "", ""], "foco": d, "D": h, "C": None}
+    for x in papeis.values():
+        x["t"] = arruma(x["t"])
+    p["conjunto"] = {"h": h, "d": d, "r": la[1:], "gk": [i for i in todos_[s] if h and i not in la], "e": ld[1:], "s": s, "a": a, "m": m, "gol": gol, "nomes": nomes}
+    return papeis
+
+
+def nota_viva(i, at, estilo=True):
+    c = quem(i)["c"]
+    return c["at"][at] - max(0, 50 - c["ene"]) * .16 + (c["mor"] - 65) * .06 + (ESTILO[c["estilo"]][at] * .3 if estilo else 0)
+
+
+def resolve_conjunto(p):
+    """Cruza as escolhas de todos e devolve uma história só, contada do lado de cada um."""
+    q, vez = p["conjunto"], p["vez"]
+    h, d, s, nomes = q["h"], q["d"], q["s"], dict(q["nomes"])
+    esc = {i: p["resp"].get(i, [random.randrange(3), .3]) for i in [h, d, *q["r"], *q["e"], *q["gk"]] if i}
+    lento = {i: i not in p["resp"] for i in esc}
+    adv = p["forca"][1 - s]
+    if h:
+        k, mira = esc[h]
+        txt, at, dif, rende, tem = vez[h]["ops"][k]
+        mov, nh = vez[h]["mov"][k], nota_viva(h, at)
+    else:  # quem ataca é um jogador do outro time, com a força do time dele
+        k, mira = random.randrange(3), random.uniform(.35, .85)
+        txt, at, dif, rende, tem = LANCES["ATQ"][q["a"]][1][k]
+        mov, nh = MOVE["ATQ"][q["a"]][k], p["forca"][s] * .62 + 26
+    muro = adv * .62 + 24.5
+    mv = kd = None
+    if d:
+        kd = esc[d][0]
+        _, ad, dd, _, _ = vez[d]["ops"][kd]
+        mv = vez[d]["mov"][kd]
+        muro = muro * .45 + (nota_viva(d, ad) - dd * .5 - (3 if lento[d] else 0)) * .55
+        if vez[d]["ops"][kd][4]:
+            muro += (esc[d][1] - .5) * 12
+    x = nh - muro - dif - (3 if h and lento[h] else 0) + ((mira - .5) * 17 if tem else 0)
+    ch = 1 / (1 + math.exp(-x / 10))
+    freios = [(q["m"][k][kd], d)] if d else []
+    pede = [i for i in q["r"] if esc[i][0] == 0]
+    puxa = [i for i in q["r"] if esc[i][0] == 1]
+    sobra = [i for i in q["r"] if esc[i][0] == 2]
+    passe = rende == "ass"
+    ch += (.10 if passe and pede else 0) + (.04 if not passe and pede else 0) + (.11 if not passe and puxa else -.03 if puxa else 0)
+    for i in q["e"]:
+        e = esc[i][0]
+        freios.append(([-.08, -.1, 0][e] if q["a"] == 5 else (.10 if passe else -.13) if e == 0 else (-.2 if passe else .03) if e == 1 else -.07, i))
+    ch += sum((.05, .04, .08)[esc[i][0]] for i in q["gk"])
+    ch = min(.92, max(.07, ch + sum(v for v, _ in freios)))
+    deu = random.random() < ch
+    r = random.choice(pede or q["r"]) if q["r"] else None
+    marcou = passou = autor = None
+    nota = {i: 0 for i in [*esc, None]}
+    fim, fimd, foco_a, cena = None, "ok", h, None
+    chutou = r if passe and deu else h
+    nomes["F"] = FAZ.get(mov, "marca. GOL!")
+    if not passe and deu:
+        marcou, fim, fimd = h or "deles", "gol", "tomou"
+        t = VENCIDO.get(mv, "{D} tenta de tudo, mas {H} {F}") if d else "{H} {F}"
+        if puxa and random.random() < .7:
+            nomes["R"] = quem(puxa[0])["nome"]
+            t = PUXA.get(q["a"], PUXA[None])
+            nota[puxa[0]] += .45
+    elif passe and deu:
+        if r:
+            nomes["R"] = quem(r)["nome"]
+            final = min(.95, max(.4, .66 + (nota_viva(r, 0) - 72) * .008 + (.08 if r in pede else 0)))
+        else:
+            nomes["R"], final = "o companheiro", .74
+        if random.random() < final:
+            marcou, passou, fim, fimd = r or "deles", h, "gol", "tomou"
+            t = "{H} acha {R} livre, e é só empurrar. GOL!" if r not in pede else "{R} pede na frente, {H} entrega na medida. GOL!"
+        else:
+            fim = random.choice(("quaseTrave", "quaseGk")) if q["a"] != 6 else "quaseTrave"
+            t = "{H} acha {R}, que manda na trave!" if fim == "quaseTrave" else ("{H} acha {R}, mas {D} faz um milagre!" if q["gol"] else "{H} acha {R}, que para no goleiro!")
+            fimd = "trave" if fim == "quaseTrave" else "ok" if q["gol"] else "defende"
+            nota[h] += .4
+            if fimd == "ok":
+                autor = d
+                nota[d] += .75
+    else:
+        pior = min(freios, key=lambda y: y[0]) if freios else (0, None)
+        ajudou = pior[1] if pior[0] < 0 and pior[1] in q["e"] else None
+        if d and (ajudou or random.random() < .62):
+            autor = ajudou or d
+            if ajudou:
+                nomes["E"] = quem(ajudou)["nome"]
+            if passe:
+                fim = "cortado"
+                t = "{E} fecha a linha de passe e corta a bola de {H}!" if ajudou else "{D} lê o passe de {H} e corta!" if not q["gol"] else "{D} sai do gol e fica com o passe de {H}!"
+            elif q["gol"]:
+                fim, t = "defende", "{E} atrapalha, e {D} defende o chute de {H}!" if ajudou else "DEFESAÇA de {D}! {H} não acredita!"
+            else:
+                fim = "bloqueado" if q["a"] in (2, 6) else "roubado"
+                if not ajudou:
+                    t = VENCEU.get(mv, "{D} para {H}!")
+                elif esc[ajudou][0] == 2:
+                    t = "{E} chega na cobertura e " + ("tira a bola de {H}!" if fim == "roubado" else "trava {H} na hora!")
+                else:
+                    t = "{D} e {E} " + ("dobram a marcação, e {H} perde a bola!" if fim == "roubado" else "sobem juntos, e {H} fica sem espaço!" if q["a"] == 2 else "fecham a área e travam {H}!")
+            nota[autor] += .75
+            if ajudou:
+                nota[d] += .3
+        elif passe:
+            fim, fimd, t = "longo", "fora", "{H} força o passe, e a bola sai pela linha de fundo."
+        else:
+            fim = sorteia([(a, b) for a, b in FALHA[TIPO_FALHA.get(mov, "normal")] if a != "desarmado" and (a != "defende" or q["a"] != 6)])
+            fimd = "defende" if fim == "defende" else "trave" if fim == "trave" else "fora"
+            meio = "{H} passa por {D}" if d and not q["gol"] else "{H} engana {D}" if d else "{H} tenta"
+            t = meio + {"fora": ", mas manda para fora!", "trave": ", mas a bola para NA TRAVE!", "isola": ", mas isola para a arquibancada!", "defende": ", mas o goleiro defende!"}[fim]
+            if q["gol"] and fim == "defende":
+                autor, fimd, t = d, "ok", "DEFESAÇA de {D}! {H} não acredita!"
+                nota[d] += .75
+        nota[h] -= .28
+        # A bola sobrou para quem ficou no rebote
+        cobre = any(esc[i][0] == 2 for i in q["e"])
+        if sobra and fim in ("defende", "trave", "bloqueado") and random.random() < (.26 + (nota_viva(sobra[0], 0) - 60) * .006) * (.4 if cobre else 1):
+            r = marcou = chutou = sobra[0]
+            nomes["R"], fimd, foco_a, fim = quem(r)["nome"], "tomou", r, "gol"
+            cena = ("sobra", "bate")
+            t = t.rstrip("!.") + "! Mas a bola sobra para {R}. GOL!"
+            autor = None
+    if marcou:
+        p["g"][s] += 1
+        if marcou in p["gols"]:
+            p["gols"][marcou] += 1
+            nota[marcou] += 1.25 if marcou == h else 1.1
+        for i in q["gk"]:
+            nota[i] += .3
+        if passou:
+            p["ass"][passou] += 1
+            nota[passou] += .95
+        for i in ([d] if d else []) + q["e"]:
+            nota[i] -= .5 if i == d else .2
+    else:
+        for i in q["gk"]:
+            nota[i] -= .3 if esc[i][0] == 2 else 0
+    if h and d and (marcou == h or autor == d):
+        p["lembra"] = ["gol", h, d] if marcou == h else ["parou", d, h]
+    else:
+        p["lembra"] = None
+    lado_l = random.choice((1, -1))
+    for i in esc:
+        ataca = p["lado"][i] == s
+        z = vez[i]
+        base = {"t": z["ops"][esc[i][0]][0], "r": ("Você demorou, e foi no susto. " if lento[i] else "") + pessoas(t, nomes, quem(i)["nome"]), "k": esc[i][0], "l": lado_l, "papel": z["papel"], "letra": z["letra"], "ch": round((ch if ataca else 1 - ch) * 100)}
+        if ataca:
+            base.update(ok=bool(marcou), gol=marcou == i, rende="gol" if marcou else "ass", foco=foco_a, D=d, C=r if passe or foco_a != h else (q["r"] or [None])[0], ini=cena[0] if cena else vez[h]["ini"], mov=cena[1] if cena else mov, fim=fim)
+            if base["C"] == foco_a:
+                base["C"] = h
+        else:
+            base.update(ok=not marcou, gol=False, rende="def", foco=d, D=chutou, alvo=h, C=None, ini=vez[d]["ini"], mov=mv, fim=fimd)
+        p["res"][i] = base
+        p["nota"][i] = max(3, min(10, p["nota"][i] + nota[i]))
+    registra(p, pessoas(t, nomes), s if marcou or not autor else 1 - s)
+    return 6.8 if mov in DEMORA or mv in DEMORA or cena else 5.8
+
+
 # ---------- Partidas ----------
 def nova_partida(casa, fora, tipo, titulo, l=None, r=None, nomes=None):
     gente = [] if nomes else [j["id"] for j in do_clube(casa) + do_clube(fora) if not j["c"]["lesao"]]
-    n = 4 if tipo != "liga" else 3
+    amigos = not nomes and do_clube(casa) and do_clube(fora)
+    juntos = not nomes and len(do_clube(casa) + do_clube(fora)) > 1
+    n = 6 if amigos else 4 if tipo != "liga" or juntos else 3  # com amigos em campo, dá para atacar e defender
     p = {"id": jogo["prox"], "casa": casa, "fora": fora, "tipo": tipo, "titulo": titulo, "liga": l, "rod": r, "g": [0, 0], "gente": gente, "lado": {}, "k": 0, "n": n, "min": 0, "estado": "intro", "ate": agora() + 4, "dura": 4, "vez": {}, "resp": {}, "res": {},
          "nota": {i: 6.0 for i in gente}, "gols": {i: 0 for i in gente}, "ass": {i: 0 for i in gente}, "log": [], "pensa": {}, "venceu": None, "forca": [], "minutos": sorted(random.sample(range(9, 90), n)), "ultimo": 0}
     for i in gente:
@@ -30221,14 +30642,19 @@ def abre_lance(p):
     fundo(p, m1 - m0)
     p["min"] = p["ultimo"] = m1
     p.update(estado="escolha", vez={}, resp={}, res={}, ate=agora() + jogo["opcoes"]["tempo"], dura=jogo["opcoes"]["tempo"])
+    p["conjunto"] = None
+    papeis = monta_conjunto(p) if len(p["gente"]) > 1 else {}
     for i in p["gente"]:
+        p["pensa"][i] = agora() + random.uniform(1.5, 6)
+        if i in papeis:
+            p["vez"][i] = papeis[i]
+            continue
         g = dupla(p, i)
         ja = p.setdefault("ja", {}).setdefault(i, [])
         livres = [x for x in range(len(LANCES[g])) if x not in ja]
         x = random.choice(livres)
         ja.append(x)
         p["vez"][i] = x
-        p["pensa"][i] = agora() + random.uniform(1.5, 6)
     jogo["n"] += 1
 
 
@@ -30259,8 +30685,8 @@ def sorteia(pares):
 
 
 def resolve(p):
-    ordem = random.sample(p["gente"], len(p["gente"]))
-    demora = 5.4
+    demora = resolve_conjunto(p) if p.get("conjunto") else 5.4
+    ordem = [i for i in random.sample(p["gente"], len(p["gente"])) if type(p["vez"][i]) is int]
     for i in ordem:
         j = quem(i)
         c, s = j["c"], p["lado"][i]
@@ -30456,6 +30882,7 @@ def giro():
     feitos = {(p["liga"], p["rod"], p["casa"]) for p in jogo["partidas"] if p["tipo"] == "liga"}
     for l in ligas_ativas():
         prepara_liga(l)
+    for l in jogo["tab"]:  # a liga de quem se mudou no meio do ano também vai até o fim
         a, b = janela(l, jogo["parte"])
         for r in range(a, b):
             for x, y in jogos_da_rodada(l, r):
@@ -30470,36 +30897,118 @@ def giro():
         c = j["c"]
         c["din"] += round((ov(c) - 55) ** 2 / 30 / jogo["partes"] * 5 + c["fam"] * .3)
         c["ene"] = min(100, c["ene"] + 6)
-        responde_pedido(j)
     giro_do_jornal()
     jogo["parte"] += 1
+    for j in ativos():  # com a parte já fechada, quem troca de liga entra com a tabela em dia
+        responde_pedido(j)
     fase("giro", 11)
 
 
-# ---------- Pedidos ao clube ----------
+# ---------- Elencos, pedidos à diretoria e o Jogo das Estrelas ----------
+MORAL_MINIMA = 60
+
+
+def eles_de(clube):
+    """Quem joga no clube, além dos astros. Os nomes são os de verdade; a nota sai da força do clube."""
+    v = jogo.setdefault("eles", {})
+    if clube not in v:
+        f = jogo["f"][clube]
+        i = sum(a["clube"] == clube for a in jogo["astros"])
+        v[clube] = []
+        for k, (nome_, g, *idade) in enumerate(ELENCOS[clube]):
+            v[clube].append({"nome": nome_, "g": g, "clube": clube, "ov": round(max(60, min(93, f + (2, 1, 1, 0, 0, -1, -1, -2, -3)[min(8, i + k)]))), "idade": int(idade[0]) if idade else random.randint(22, 30)})
+        for g in "GDDMMAA"[len(v[clube]):]:  # clube com poucos nomes conhecidos ganha gente da base
+            v[clube].append({**base_nova(clube, g), "ov": round(max(60, f - 3 + random.uniform(-1, 1)))})
+    return v[clube]
+
+
+def base_nova(clube, g):
+    x = joia(clube, g)
+    return {k: x[k] for k in ("nome", "g", "clube", "ov", "idade")}
+
+
+def elenco(clube):
+    """Todo mundo que está no clube hoje, contando quem chegou de fora."""
+    eles_de(clube)
+    fixos = jogo["astros"] + [x for v in jogo["rivais"].values() for x in v] + [x for v in jogo["eles"].values() for x in v]
+    return sorted((x for x in fixos if x["clube"] == clube), key=lambda x: -x["ov"])
+
+
+def rivais_da_liga(l):
+    """Os adversários de nome do campeonato: gente de verdade dos clubes mais fortes, que briga pela artilharia."""
+    fortes = sorted(LIGAS[l], key=lambda c: -jogo["f"][c])[:9]
+    v = []
+    for g in "AAAAMMD":
+        pode = [x for c in fortes for x in eles_de(c) if x["g"] == g and x["clube"] == c and not any(x is y for y in v)]
+        x = max(random.sample(pode, min(4, len(pode))), key=lambda y: y["ov"]) if pode else joia(random.choice(fortes), g)
+        v.append(x)
+    for x in v:
+        for c in jogo["eles"].values():
+            c[:] = [y for y in c if y is not x]
+    return [{**x, "gols": 0, "ass": 0, "ov": max(x["ov"], round(jogo["f"][fortes[2]] + random.uniform(-1, 4)))} for x in v]
+
+
+def elencos_um_ano():
+    """Virada do ano: os adversários voltam para os elencos, todos ficam mais velhos e a base ocupa o lugar de quem para."""
+    for v in jogo["rivais"].values():
+        for x in v:
+            jogo.setdefault("eles", {}).setdefault(x["clube"], []).append({k: x[k] for k in ("nome", "g", "clube", "ov", "idade")})
+    jogo["rivais"] = {}
+    for c, v in jogo.get("eles", {}).items():
+        for i, x in enumerate(v):
+            x["idade"] += 1
+            x["ov"] = max(60, min(93, x["ov"] + random.choice((0, 1, 1, 2) if x["idade"] < 24 else (-1, 0, 0, 1) if x["idade"] < 31 else (-2, -1, -1, 0))))
+            if x["idade"] > 41 or x["idade"] > 35 and random.random() < .4:
+                v[i] = {**base_nova(x["clube"], x["g"]), "ov": round(max(60, jogo["f"][x["clube"]] - random.uniform(1, 5)))}
+
+
+def preco(n):
+    v = max(1, 1.17 ** (n["ov"] - 60) * (1.5 if n["idade"] < 24 else 1 if n["idade"] < 30 else .45)) * 1.6
+    return reais(round(v) if v < 50 else round(v / 5) * 5)
+
+
+def chance_reforco(c, n):
+    meu = jogo["f"][c["clube"]]
+    return max(.06, min(.92, .56 + (c["mor"] - MORAL_MINIMA) * .007 + c["fam"] * .0015 - max(0, n["ov"] - meu - 4) * .055 - max(0, jogo["f"][n["clube"]] - meu) * .022))
+
+
+def chance_saida(c, clube):
+    return max(.1, min(.92, .5 + (c["mor"] - MORAL_MINIMA) * .007 + (ov(c) - jogo["f"][clube]) * .035))
+
+
 def acha_pedido(j, d):
     c, t = j["c"], d.get("v")
-    if c["mor"] < 60 and t != "sair":
-        return "Você ainda não tem moral para pedir isso. Precisa de 60."
+    if t == "olhar":
+        j["olha"] = d["clube"] if d.get("clube") in CLUBES and d["clube"] != c["clube"] else None
+        return ""
+    if t not in ("reforco", "saida", "amigo"):
+        return ""
+    if c["mor"] < MORAL_MINIMA:
+        return f"Você precisa de {MORAL_MINIMA} de moral para pedir isso."
     if t in c["pediu"]:
-        return "Você já pediu isso nesta temporada."
+        return "Você já fez esse pedido nesta temporada."
+    if j.get("pedido"):
+        return "O diretor ainda está cuidando do seu último pedido."
     if t == "reforco":
-        c["pediu"].append(t)
-        j["pedido"] = ["reforco", None]
-        return "O diretor anotou. A resposta sai depois da rodada."
-    if t == "sair":
-        c["pediu"].append(t)
-        c["mor"] = max(0, c["mor"] - 8)
-        c["sair"] = True
-        return "Pedido feito: mais clubes vão aparecer no próximo mercado."
-    if t == "amigo":
+        n = next((x for x in elenco(d["clube"]) if x["nome"] == d.get("nome")), None) if d.get("clube") in CLUBES and d["clube"] != c["clube"] else None
+        if not n:
+            return "Escolha um jogador de outro clube."
+        j["pedido"] = [t, n["nome"], n["clube"]]
+        aviso = f"O diretor vai ligar para {o_(n['clube'])}. A resposta sai depois da rodada."
+    elif t == "saida":
+        if d.get("clube") not in CLUBES or d["clube"] == c["clube"]:
+            return "Escolha outro clube."
+        j["pedido"] = [t, d["clube"]]
+        aviso = f"Pedido feito. {d['clube']} responde depois da rodada."
+    else:
         x = quem(d.get("id"))
         if not x or x is j or not x["c"] or not x["c"]["clube"] or x["c"]["clube"] == c["clube"]:
             return "Escolha um amigo de outro clube."
-        c["pediu"].append(t)
-        j["pedido"] = ["amigo", x["id"]]
-        return f"O diretor vai conversar com {x['nome']}."
-    return ""
+        j["pedido"] = [t, x["id"]]
+        aviso = f"O diretor vai conversar com {x['nome']}."
+    c["pediu"].append(t)
+    j["olha"] = None
+    return aviso
 
 
 def responde_pedido(j):
@@ -30507,17 +31016,124 @@ def responde_pedido(j):
     j["pedido"] = None
     if not p:
         return
+    meu = c["clube"]
     if p[0] == "reforco":
-        if random.random() < .25 + c["mor"] * .005 + c["fam"] * .003:
-            c["reforco"] = True
-            noticia(f"{j['nome']} pede e {c['clube']} contrata reforço de peso", j, "contrato", "Moral com a diretoria", para=c["clube"])
+        n = next((x for x in elenco(p[2]) if x["nome"] == p[1]), None) if len(p) > 2 and p[2] != meu else None
+        if not n:
+            c["pediu"].remove("reforco")
+            j["recado"] = "O jogador já tinha mudado de clube. Dá para pedir outro."
+            return
+        if random.random() < chance_reforco(c, n):
+            valor_ = preco(n)
+            for clube, sinal in ((meu, 1), (n["clube"], -.7)):
+                jogo["f"][clube] = round(min(95, jogo["f"][clube] + sinal * max(.5, (n["ov"] - jogo["f"][meu]) * .16 + .8)), 1)
+            n["clube"] = meu
+            c["mor"] = min(100, c["mor"] + 10)
+            j["recado"] = f"Fechado! {n['nome']} é seu novo companheiro."
+            noticia(f"A pedido de {j['nome']}, {o_(meu)} contrata {n['nome']}!", j, "contrato", f"Negócio de {valor_}", para=meu)
         else:
-            noticia(f"{c['clube']} nega reforço pedido por {j['nome']}", j, "vida", "“Não há dinheiro”, diz a diretoria", txt="NÃO!", pose="reclama")
+            c["mor"] = max(0, c["mor"] - 5)
+            j["recado"] = f"Não deu: {o_(n['clube'])} não liberou {n['nome']}."
+            noticia(f"{meu} tenta {n['nome']}, mas {o_(n['clube'])} diz não", j, "vida", f"Pedido de {j['nome']}", txt="NÃO!", pose="reclama")
+    elif p[0] == "saida":
+        if p[1] == meu:
+            return
+        if random.random() < chance_saida(c, p[1]):
+            j["recado"] = f"Pedido aceito! Você é {de(p[1])}."
+            c["mor"] = min(100, c["mor"] + 8)
+            if jogo["parte"] < jogo["partes"] * .67:  # janela do meio do ano
+                assina(j, p[1])
+            else:
+                c.setdefault("convites", []).append([p[1], "acordo fechado"])
+                j["recado"] = f"Acordo com {o_(p[1])}: a mudança sai no próximo mercado."
+        else:
+            c["mor"], c["fam"] = max(0, c["mor"] - 12), max(0, c["fam"] - 4)
+            j["recado"] = f"{meu} não quis te perder, e a história vazou."
+            noticia(f"{j['nome']} pede para sair, e {o_(meu)} diz não", j, "vida", f"O destino seria {o_(p[1])}", txt="FICA!", pose="reclama")
     else:
         x = quem(p[1])
-        if x and x["c"]:
-            x["c"].setdefault("convites", []).append([c["clube"], j["nome"]])
-            noticia(f"{j['nome']} quer jogar com {x['nome']} no {c['clube']}", j, "vida", "A proposta sai no próximo mercado", txt="VEM!", pose="pede")
+        if x and x["c"] and x["c"]["clube"] != meu:
+            x["c"].setdefault("convites", []).append([meu, j["nome"]])
+            noticia(f"{j['nome']} quer jogar com {x['nome']} no {meu}", j, "vida", "A proposta sai no próximo mercado", txt="VEM!", pose="pede")
+
+
+def ve_mercado(j):
+    c, clube = j["c"], j.get("olha")
+    if not clube or clube == c["clube"]:
+        return None
+    return {"clube": clube, "liga": CLUBES[clube][0], "f": round(jogo["f"][clube]), "saida": round(chance_saida(c, clube) * 100),
+            "lista": [[n["nome"], n["g"], round(n["ov"]), preco(n), round(chance_reforco(c, n) * 100)] for n in elenco(clube)[:10]]}
+
+
+# ---------- Os melhores do ano ----------
+def onze(gente, tatica=(("G", 1), ("D", 4), ("M", 3), ("A", 3))):
+    """gente: [nome, clube, grupo, nota, amigo]. Devolve o time com as posições preenchidas."""
+    time_ = []
+    for g, n in tatica:
+        time_ += sorted((x for x in gente if x[2] == g), key=lambda x: -x[3])[:n]
+    return time_
+
+
+GRUPO = {"Atacante": "A", "Ponta": "A", "Meia": "M", "Volante": "M", "Lateral": "D", "Zagueiro": "D", "Goleiro": "G"}
+
+
+def candidatos(l, campeao=None):
+    """Todo mundo da liga com uma nota de temporada: amigos, astros, rivais e elencos."""
+    v = []
+    for j in ativos():
+        c = j["c"]
+        if CLUBES[c["clube"]][0] == l and c["st"]["j"]:
+            v.append([j["nome"], c["clube"], GRUPO[c["pos"]], ov(c) + (media(c["st"]) - 6.8) * 9 + c["st"]["g"] * .35 + c["st"]["a"] * .3 + (5 if c["clube"] == campeao else 0), True, c["idade"], j])
+    vistos = set()
+    for clube in sorted(LIGAS[l], key=lambda x: -jogo["f"][x])[:10]:
+        for n in elenco(clube)[:9]:
+            if n["nome"] not in vistos:
+                vistos.add(n["nome"])
+                v.append([n["nome"], clube, n["g"], n["ov"] + n.get("gols", 0) * .35 + n.get("ass", 0) * .3 + (5 if clube == campeao else 0) + (len(n["nome"]) * 7 % 10) * .3, False, n["idade"], None])
+    return v
+
+
+def abre_estrelas():
+    """No meio do ano, o voto do público escolhe um time de cada liga. No dia do jogo tem desafio."""
+    jogo["estrelas"], eleitos = {}, set()
+    for l in ligas_ativas():
+        t = onze(candidatos(l))
+        jogo["estrelas"][l] = [x[:3] + [x[4]] for x in t]
+        for x in t:
+            if x[6]:
+                eleitos.add(x[6]["id"])
+                premia(x[6], "Jogo das Estrelas")
+    for j in ativos():
+        j["escolhas"], j["estrela"] = {}, j["id"] in eleitos
+    nomes = [j for j in ativos() if j["estrela"]]
+    if nomes:
+        noticia(f"{junta(nomes)} no Jogo das Estrelas!", nomes[0], "selecao", "O público votou", txt="ESTRELAS", leg="do ano")
+    fase("estrelas", jogo["opcoes"]["tempo"] + 6)
+
+
+DESAFIOS = {"falta": ("Desafio de faltas", 0), "embaixada": ("Desafio de embaixadinhas", 1)}
+
+
+def fecha_estrelas():
+    notas = {k: [] for k in DESAFIOS}
+    for j in ativos():
+        c, e = j["c"], j["escolhas"]
+        v = e.get("estrela", "folga")
+        if v in DESAFIOS and j["estrela"]:
+            notas[v].append((c["at"][DESAFIOS[v][1]] * .6 + e.get("mira", .4) * 34 + random.uniform(0, 14), j))
+            efeitos(c, {"ene": -6, "fam": 4})
+        elif v == "treino" and not c["lesao"]:
+            efeitos(c, {"ene": -8, "xp": 24})
+        else:
+            efeitos(c, {"ene": 30, "mor": 3})
+    for k, v in notas.items():
+        if v:
+            n, j = max(v, key=lambda x: x[0])
+            if n > random.uniform(72, 87):
+                premia(j, DESAFIOS[k][0])
+                noticia(f"{j['nome']} vence o {DESAFIOS[k][0].lower()}!", j, "premio", "Jogo das Estrelas")
+            else:
+                noticia(f"{j['nome']} fica no quase no {DESAFIOS[k][0].lower()}", j, "vida", "Jogo das Estrelas", txt="QUASE", pose="reclama")
 
 
 # ---------- Copas ----------
@@ -30660,7 +31276,7 @@ def legado(c):
 
 
 def premiacao():
-    lista = []
+    lista, times = [], []
     cam = {}
     for l in jogo["tab"]:
         t = classifica(l)
@@ -30679,10 +31295,23 @@ def premiacao():
             if x[4]:
                 premia(x[4], titulo)
             lista.append([f"{titulo}: {l}", x[0], f"{x[chave]} {un}" if un else "", bool(x[4])])
-        for x in sorted(gente, key=lambda y: -y[3])[:11]:
-            if x[4]:
-                premia(x[4], "Seleção do campeonato")
-                lista.append([f"Seleção do campeonato: {l}", x[0], "", True])
+        cand = candidatos(l, t[0])
+        time_ = onze(cand)
+        base_ = [[n["nome"], c, n["g"], jogo["f"][c] + random.uniform(-3, 9), False, n["idade"], None] for c in random.sample(LIGAS[l], 9) for n in [joia(c, random.choice("GDDMMAA"))]]
+        jovens = sorted([x for x in cand if x[5] <= 21] + base_, key=lambda x: -x[3])
+        times.append([f"Seleção do campeonato: {l}", [x[:3] + [x[4]] for x in time_]])
+        for x in time_:
+            if x[6]:
+                premia(x[6], "Seleção do campeonato")
+                noticia(f"{x[0]} está na seleção do campeonato", x[6], "selecao", l, txt="SELEÇÃO", leg="do campeonato")
+        if jovens:
+            if jovens[0][6]:
+                premia(jovens[0][6], "Revelação do campeonato")
+            lista.append([f"Revelação do campeonato: {l}", jovens[0][0], jovens[0][1], bool(jovens[0][6])])
+            times.append([f"Seleção das revelações: {l}", [x[:3] + [x[4]] for x in jovens[:7]]])
+            for x in jovens[:7]:
+                if x[6]:
+                    premia(x[6], "Seleção das revelações")
     if jogo["temp"] == 1 and ativos():  # na primeira temporada, a revelação sai só entre os amigos
         x = max(ativos(), key=lambda j: media(j["c"]["st"]) + j["c"]["st"]["g"] * .03)
         premia(x, "Revelação da turma")
@@ -30708,7 +31337,7 @@ def premiacao():
     for l, c in cam.items():
         for j in do_clube(c)[:2]:
             noticia(f"{j['nome']} é campeão {'brasileiro' if l == 'Brasil' else 'nacional'}!", j, "taca", c)
-    jogo["premios"] = lista
+    jogo["premios"], jogo["times"] = lista, times
     for j in ativos():
         c = j["c"]
         m = ve_meta(c)
@@ -30726,6 +31355,7 @@ def vira_o_ano():
     for n, v in CLUBES.items():
         jogo["f"][n] = round(max(60, min(94, jogo["f"][n] + (v[1] - jogo["f"][n]) * .25 + random.gauss(0, 1.5))), 1)
     novos = []
+    elencos_um_ano()
     for a in jogo["astros"]:
         a["idade"] += 1
         a["ov"] += random.choice((1, 1, 2)) if a["idade"] < 24 else random.choice((-1, 0, 0, 1)) if a["idade"] < 30 else random.choice((-2, -1, -1, 0))
@@ -30862,7 +31492,16 @@ def avanca():
             taca(p)
         giro() if tipo == "liga" else premiacao() if tipo == "selecao" else selecao()
     elif f == "giro":
-        semana() if jogo["parte"] < jogo["partes"] else copas()
+        if jogo["parte"] >= jogo["partes"]:
+            copas()
+        elif jogo["parte"] >= jogo["partes"] / 2 and jogo.get("festa") != jogo["ano"]:
+            jogo["festa"] = jogo["ano"]
+            abre_estrelas()
+        else:
+            semana()
+    elif f == "estrelas":
+        fecha_estrelas()
+        semana()
     elif f == "premios":
         vira_o_ano()
     elif f == "mercado":
@@ -30905,7 +31544,13 @@ def acao(j, d):
     elif t == "festa" and d.get("v") in range(len(FESTAS)):
         c["festa"] = d["v"]
         return "Nova comemoração escolhida."
-    elif t == "pedir" and f in ("semana", "giro", "pre") and c["clube"]:
+    elif f == "estrelas" and t == "estrela" and not j["feito"] and d.get("v") in ("falta", "embaixada", "folga", "treino"):
+        if d["v"] in DESAFIOS and not j.get("estrela"):
+            return "Só quem foi eleito entra no desafio."
+        m = d.get("mira", .5)
+        j["escolhas"].update(estrela=d["v"], mira=max(0, min(1, m)) if type(m) in (int, float) else .5)
+        j["feito"] = True
+    elif t == "pedir" and f in ("semana", "giro", "pre", "estrelas") and c["clube"]:
         return acha_pedido(j, d)
     elif t == "aposentar" and f == "mercado" and c["idade"] >= 30:
         aposenta(j)
@@ -30952,7 +31597,12 @@ def robo_age(j):
         acao(j, {"tipo": "treino", "v": "descanso" if c["ene"] < 45 else random.choice(["pesado", "pesado", "leve"])})
         acao(j, {"tipo": "vida", "v": random.randrange(3)})
         if c["mor"] > 65 and random.random() < .15:
-            acao(j, {"tipo": "pedir", "v": "reforco"})
+            alvo = random.choice([x for x in LIGAS[CLUBES[c["clube"]][0]] if x != c["clube"]])
+            acao(j, {"tipo": "pedir", "v": "reforco", "clube": alvo, "nome": random.choice(elenco(alvo)[:4])["nome"]})
+        elif c["mor"] > 65 and random.random() < .06:
+            acao(j, {"tipo": "pedir", "v": "saida", "clube": random.choice([x for x in CLUBES if x != c["clube"] and abs(jogo["f"][x] - ov(c)) < 7] or [x for x in CLUBES if x != c["clube"]])})
+    elif f == "estrelas":
+        acao(j, {"tipo": "estrela", "v": random.choice(["falta", "embaixada", "folga"]) if j.get("estrela") else random.choice(["treino", "folga"]), "mira": random.uniform(.3, .95)})
     elif f == "mercado" and j["ofertas"]:
         m = max(j["ofertas"], key=lambda x: jogo["f"][x[0]])
         acao(j, {"tipo": "clube", "v": m[0]} if jogo["f"][m[0]] > jogo["f"][c["clube"]] + 1 and random.random() < .7 else {"tipo": "ficar"})
@@ -30995,9 +31645,13 @@ def ve_partida(p, j):
                 d = jogo.get("frente", {}).get("|".join(sorted((i, k))), {})
                 x["frente"].append([k, d.get(i, 0), d.get("e", 0), d.get(k, 0)])
         if p["estado"] == "escolha":
-            s, ops = LANCES[dupla(p, i)][p["vez"][i]]
+            z = p["vez"][i]
+            if type(z) is dict:
+                s, ops, ini = z["t"], z["ops"], z["ini"]
+            else:
+                (s, ops), ini = LANCES[dupla(p, i)][z], LUGAR[dupla(p, i)][z]
             adv = p["forca"][1 - p["lado"][i]]
-            x["vez"] = {"t": s, "ini": LUGAR[dupla(p, i)][p["vez"][i]], "ops": [[o[0], o[1], o[3], o[4], 0 if j["c"]["at"][o[1]] - adv * .62 - 24.5 - o[2] > 5 else 1 if j["c"]["at"][o[1]] - adv * .62 - 24.5 - o[2] > -6 else 2] for o in ops], "resp": p["resp"].get(i, [None])[0]}
+            x["vez"] = {"t": s, "ini": ini, **({k: z[k] for k in ("papel", "foco", "D", "C", "letra")} if type(z) is dict else {}), "ops": [[o[0], o[1], o[3], o[4], -1 if o[3] in ("apoio", "ajuda") else 0 if j["c"]["at"][o[1]] - adv * .62 - 24.5 - o[2] > 5 else 1 if j["c"]["at"][o[1]] - adv * .62 - 24.5 - o[2] > -6 else 2] for o in ops], "resp": p["resp"].get(i, [None])[0]}
         elif p["estado"] == "mostra":
             x["res"] = p["res"].get(i)
     return x
@@ -31018,20 +31672,27 @@ def ve(j):
             e["semana"] = {"t": s, "ops": [o[0] for o in ops], "vida": v, "resp": ops[v][2] if v is not None else None, "ef": ops[v][1] if v is not None else None, "treino": j["escolhas"].get("treino")}
         if f == "premios":
             e["resumo"] = j["resumo"]
+        if f == "estrelas":
+            e["estrela"], e["fez"] = bool(j.get("estrela")), j["escolhas"].get("estrela")
+        e["mercado"], e["pedido"] = ve_mercado(j) if c["clube"] else None, j.get("pedido")
+        if c["clube"]:
+            e["elenco"] = [[n["nome"], n["g"], round(n["ov"])] for n in elenco(c["clube"])[:9]]
     ligas = [CLUBES[c["clube"]][0]] if c and c["clube"] else list(jogo["tab"])[:1]
     e["tabs"] = {l: [[x, *jogo["tab"][l][x]] for x in classifica(l)] for l in ligas if l in jogo["tab"]}
-    e["clubes"] = {x: CLUBES[x][2] for x in {y for l in e["tabs"] for y in LIGAS[l]} | {k["c"]["clube"] for k in ativos()} | {o[0] for o in (j["ofertas"] if j else [])} | {q[k] for q in jogo["partidas"] for k in ("casa", "fora") if q[k] in CLUBES} | {x["c"]["clube"] for x in jogo["lendas"]}}
     if f == "partida":
         e["partidas"] = [ve_partida(p, j) for p in jogo["partidas"]]
     if f == "giro":
         e["res"] = [[p["casa"], p["g"][0], p["g"][1], p["fora"], [[quem(i)["nome"], round(p["nota"][i], 1), p["gols"][i], p["ass"][i]] for i in p["gente"] if quem(i)]] for p in jogo["partidas"] if p["tipo"] == "liga"]
     if f == "premios":
-        e["premios"], e["bola"] = jogo["premios"], jogo["bola"]
+        e["premios"], e["bola"], e["times"] = jogo["premios"], jogo["bola"], jogo.get("times", [])
+    if f == "estrelas":
+        l = CLUBES[c["clube"]][0] if c and c["clube"] else next(iter(jogo["estrelas"]), None)
+        e["estrelas"] = [l, jogo["estrelas"].get(l, [])]
     return e
 
 
 PAGINA = pagina("Carreira Futebol", ["Crie seu jogador e escolha o clube que vai lançar você, aos 17 anos.", "Entre os jogos, treine, descanse e resolva a vida fora de campo. Nos jogos decisivos, escolha o que fazer em cada lance.",
-                                     "Ganhe pontos e evolua até 99. Com moral, peça reforço ou chame um amigo para o seu clube.", "Vale Brasileirão, ligas da Europa, Libertadores, Champions, Copa do Mundo e Bola de Ouro, por quantas temporadas quiser."],
+                                     "Ganhe pontos e evolua até 99. Com moral, escolha o reforço que você quer, peça para sair ou chame um amigo.", "Vale Brasileirão, ligas da Europa, Libertadores, Champions, Copa do Mundo e Bola de Ouro, por quantas temporadas quiser."],
                 "family=Anton&family=Archivo:wght@500;700;800", r§§§:root{--fundo:#0c6f86;--tinta:#fff;--corpo:"Archivo";--titulo:"Anton";--painel:#063a49;--painelT:#fff;--botao:#ffce3a;--botaoT:#06303c;--leve:#0b5166;--leveT:#fff;--linha:#2f7f93;--campo:#f1f9fb;--campoT:#06303c;--foco:#ffce3a;--curva:12px;--curvaG:18px;--forte:#ffce3a;--forteT:#06303c;--trilho:#06303c80;--veu:#0c6f86ee}
 h1,h2,h3{letter-spacing:.01em}.capa{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:22px;align-items:center}html{background:repeating-conic-gradient(#0b687e 0 25%,#0c6f86 0 50%) 0 0/84px 84px}#fundoJ{display:none!important}.cap2{position:relative;height:clamp(190px,27vw,320px);border-radius:20px;overflow:hidden}.cap2 canvas{position:absolute;display:block;will-change:transform}#capaF{inset:0;width:100%;height:100%}
 /* Durante a carreira, a tela inteira é o palco do seu jogador, sem rolar */
@@ -31061,6 +31722,12 @@ body:not([data-fase=sala]):not([data-fase=fim])>div:not([id]){top:8px;right:14px
 [data-b=outros]{grid-area:nums;display:grid;gap:7px;justify-items:end;align-self:start;color:#fff}[data-b=outros] div{background:#063a49e0;border-radius:12px;padding:7px 12px;font-weight:700;font-size:14.5px;line-height:1.25;text-align:right}[data-b=outros] div b{color:#ffce3a;font:400 18px/1 var(--titulo),sans-serif;margin:0 5px;white-space:nowrap}[data-b=outros] small{display:block;font-weight:600;color:#cfe9ee}
 /* O jornal, no canto de baixo */
 [data-b=jornal]{grid-area:jornal;align-self:end}.jor{display:grid;width:100%;padding:0;background:#fff;color:#06303c;border-radius:18px;overflow:hidden;text-align:left;box-shadow:0 6px 0 #04232d55;position:relative}.jor canvas{width:100%;height:128px;display:block;background:#0b5166}.jor .tag{position:absolute;top:9px;left:9px;background:#ffce3a;color:#06303c;font:700 13px/1 var(--corpo),sans-serif;border-radius:99px;padding:5px 10px}.jor .tag.vivo{background:#5fdc9b}.jor .tx{display:grid;gap:3px;padding:10px 14px 13px;align-content:start;min-height:84px}.jor .tx b{font:400 18.500px/1.16 var(--titulo),sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.jor .tx span{font-weight:700;font-size:14.5px;color:#0b6b80;line-height:1.25}
+/* Lance em conjunto, diretoria e os melhores do ano */
+.papel{display:inline-block;background:#ffce3a;color:#06303c;font-weight:700;font-size:14px;line-height:1.2;border-radius:99px;padding:4px 11px;margin-bottom:6px}.papel.def{background:#b9e6f3}
+.clu{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;margin-top:12px;font:400 21px/1.1 var(--titulo),sans-serif}.clu .esc{width:36px;height:43px}.clu small{display:block;font:600 14px/1.3 var(--corpo),sans-serif}.clu button{padding:9px 12px;font-size:14.5px}
+.ops.elenco button{display:grid;justify-content:stretch;justify-items:start;grid-template-columns:34px minmax(0,1fr) auto}.elenco i{font:400 23px/1 var(--titulo),sans-serif;color:#0b6b80}.elenco b small{display:block;text-align:left;font-size:13.5px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;margin-top:10px}.grade button{display:flex;gap:8px;align-items:center;text-align:left;background:#e4f3f7;color:#06303c;padding:9px 10px;font-size:14.5px;line-height:1.15;min-width:0}.grade span{min-width:0;overflow-wrap:anywhere}
+.camp{display:grid;gap:12px;margin-top:11px;padding:16px 8px;border-radius:14px;color:#fff;background:repeating-linear-gradient(#38ad6c 0 46px,#33a164 46px 92px)}.camp>div{display:flex;justify-content:space-evenly;gap:5px}.camp span{flex:1 1 0;min-width:0;max-width:140px;display:grid;justify-items:center;text-align:center;gap:2px;font-size:14px;line-height:1.12}.camp .esc{width:30px;height:36px}.camp b{overflow-wrap:anywhere;background:#06303ccc;border-radius:7px;padding:3px 7px}.camp small{font-size:12.5px;font-weight:600}.camp .nosso b{background:#ffce3a;color:#06303c}
 /* As outras páginas abrem por cima, sem empurrar nada */
 [data-b=folha]{position:absolute;top:14px;right:16px;bottom:14px;width:min(660px,calc(100% - 32px));z-index:5!important;background:#fff;color:#06303c;border-radius:20px;overflow:auto;padding:18px 20px 22px;box-shadow:0 0 0 4px #06303c44}[data-b=folha] h2{font-size:27px;padding-right:50px}[data-b=folha] h3{margin-top:20px}.fecha{position:sticky;float:right;top:0;margin:-4px -6px 0 0;width:42px;height:42px;padding:0;border-radius:50%;font-size:22px;line-height:1;z-index:2}
 .gru{margin-top:12px}.gru>b{display:block;font-size:15px;margin-bottom:6px}.gru div{display:flex;flex-wrap:wrap;gap:6px}.gru button{background:#e4f3f7;color:#06303c;padding:9px 13px;font-size:15.5px}.gru button.sim{background:#06303c;color:#ffce3a}.gru .cor{width:38px;height:38px;border-radius:50%;padding:0;background:var(--c)}.gru .cor.sim{background:var(--c);outline:4px solid #ffce3a;box-shadow:0 0 0 2px #06303c}.anda{display:flex;gap:8px;margin-top:14px}.anda button:last-child{flex:1}
@@ -31088,7 +31755,7 @@ body[data-fase=partida] [data-b=placa],[data-b=nums]{display:none}
 [data-b=placar]{top:9px;left:9px;right:9px;transform:none;gap:5px}.plac{width:100%}.plac .t{font-size:13px;gap:7px;padding:7px 9px;overflow-wrap:anywhere}.plac .n{font-size:27px;padding:8px 12px}.sobre{font-size:12.5px;padding:3px 11px}
 body[data-joga="1"] [data-b=outros]{display:none}[data-b=outros]{position:absolute;top:12px;left:9px;right:9px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}[data-b=outros] div{flex:none;font-size:12.5px;padding:4px 10px;text-align:left}[data-b=outros] div b{font-size:14px}[data-b=outros] small{display:inline;margin-left:5px}
 [data-b=folha]{inset:0 0 auto;top:0;bottom:62px;right:0;width:100%;border-radius:0;padding:14px 13px 24px;box-shadow:none}.atr>div{grid-template-columns:98px 1fr 26px 74px;font-size:14.5px;gap:7px}.nums{gap:6px}.nums b{font-size:20px}.nums div{font-size:13px}.feed>div{grid-template-columns:112px minmax(0,1fr);gap:10px}.feed canvas{height:72px}.feed b{font-size:16.5px}.feed>div:first-child canvas{height:150px}.feed>div:first-child b{font-size:22px}.gru{margin-top:9px}.gru button{padding:8px 11px;font-size:14.5px}.anda{margin-top:10px}}
-#palcoC{touch-action:pan-y;cursor:grab}§§§, r§§§const CAMPO=(()=>{
+#palcoC{touch-action:pan-y;cursor:grab}§§§, "const LIG=" + json.dumps({l: {c: CLUBES[c][2] for c in v} for l, v in LIGAS.items()}, ensure_ascii=False) + ";\n" + r§§§const CAMPO=(()=>{
 const PELE=['#ffe0c2','#f2c094','#d99a66','#a8693f','#6f4327'],CABELO=['#20202c','#5a3a22','#a8743f','#f0c95a','#dfe3ea','#ff9d2e','#3fa7ff','#b06bff'],TRACO='#06303c';
 const lim=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ent=(v,a,b)=>lim((v-a)/(b-a)),mac=v=>v*v*(3-2*v),mix=(a,b,k)=>a+(b-a)*k;
 const tons={},escurece=(c,k)=>tons[c+k]??=('#'+[1,3,5].map(i=>Math.round(k<0?mix(parseInt(c.slice(i,i+2),16),255,-k):parseInt(c.slice(i,i+2),16)*(1-k)).toString(16).padStart(2,'0')).join(''));
@@ -31401,6 +32068,8 @@ function finaliza(S,P,t,o){const s=o.s||1,G=o.G===undefined?S.G:o.G,b=o.b,tp=o.t
   else if(tp==='voleio')P.vai(t-.22,b[0]-s*72,'olha').vai(t-.02,b[0]-s*66,'voleio').ate(t+.18,'voleio').vai(t+.44,b[0]-s*62,'caindo').vai(t+.7,b[0]-s*54,'emPe').salta(t-.14,t+.34,30);
   else if(tp==='desvio')P.vai(t-.2,b[0]-s*70,'corre').vai(t,b[0]-s*46,'tocaB').vai(t+.4,b[0]-s*20,'emPe');
   else{P.vai(t-.14,b[0]-s*(tp==='bomba'?66:58),'arma').vai(t,b[0]-s*42,tp==='cobertura'||tp==='cavadinha'?'cava':'bate').vai(t+.15,b[0]-s*32,tp==='cavadinha'?'cava':'segue').vai(t+.5,b[0]-s*8,'emPe')}
+  // O zagueiro se joga na frente: a bola bate nele e volta
+  if(fim==='bloqueado'&&S.A){const Q=S.A,z0=b[2]||0,yy=Math.max(46,b[1]-14),xb=b[0]+s*96,tb=t+.13,no=yy>90;S.s(t,'chute').s(tb,'tranco');Q.corta(t-.42).vai(t-.1,xb+s*66,no?'cabA':'corre',{e:'l',z:z0,d:-s}).vai(t+.04,xb+s*46,no?'cabB':'bloqueia',{z:z0}).ate(t+.5,no?'cabB':'bloqueia').vai(t+1,xb+s*50,'soquinho').ate(t+4,'soquinho');if(no)Q.salta(t-.2,t+.44,40);Q.fica=1;S.b(t,'voo',{de:[b[0],b[1],z0],para:[xb,yy,z0]}).b(tb,'solta',{vx:-300*s,vy:300,vz:240});S.c(t,b[0]+s*60,330);return tb}
   const X=fim==='defende'?s*(GX-42):s*GX,d=Math.hypot(X-b[0],z-(b[2]||0)),ti=t+Math.max(.26,d/v);S.s(t,tp==='bomba'||tp==='voleio'?'bomba':'chute');S.b(t,'voo',{de:[b[0],b[1],b[2]||0],para:[X,y,z],alto:arco,curva});S.c(t,Math.abs(b[0])<GX?mix(b[0],X,.35):X,345);if(d>500)S.c(ti-.06,s*(GX-150),360);
   // O goleiro
   if(G){const gx=G.em(t).x,baixo=y<70,meio=tp==='cavadinha'||tp==='meio',p=meio&&fim!=='defende'?'voa':baixo?'voaB':'voa',zg=fim==='defende'?z:meio?gz-l*120:fim==='gol'?gz+l*(o.engana?-110:92):gz+l*70;if(o.parado||tp==='cobertura'&&fim!=='defende'){G.vai(ti-.05,gx-s*20,'recua',{d:-s}).vai(ti+.1,gx,'estica').ate(ti+.4,'triste2')}else if(o.vencido)G.ate(t+.1,G.u.p).vai(ti,gx,'desequilibra').ate(ti+.4,'triste2');
@@ -31411,10 +32080,10 @@ function finaliza(S,P,t,o){const s=o.s||1,G=o.G===undefined?S.G:o.G,b=o.b,tp=o.t
   if(fim==='isola'){S.b(ti,'voo',{para:[s*1650,760,z]}).b(ti+.7,'par',{p:[s*3000,900,z]});return ti}
   S.b(ti,'voo',{para:[s*(GX+260),y*.7,gz+l*(GZ+170)]}).b(ti+.26,'solta',{vx:180*s,vy:60});return ti}
 const meioOuFraco=t=>t==='cavadinha'||t==='meio'||t==='rasteiro'||t==='desvio';
-const GRITO={gol:'GOOOL!',fora:'Para fora',defende:'Defendeu!',trave:'NA TRAVE!',isola:'Isolou'};
+const GRITO={gol:'GOOOL!',fora:'Para fora',defende:'Defendeu!',trave:'NA TRAVE!',isola:'Isolou',bloqueado:'Travou!'};
 function fechaChute(S,P,ti,fim,jeito,s=1){if(fim==='gol'){S.diz(ti,'GOOOL!',true);comemora(S,P,ti+.1,jeito,s);TUDO(S,['A','B'],'triste',ti+.2);S.W.forEach(w=>w.vai(ti+.5,w.u.x,'triste2'));S.fim=ti+4}else{S.diz(ti+.05,GRITO[fim],false);TUDO(S,['C'],'palma',ti+.3);P.vai(Math.max(ti+.35,P.u.t+.1),P.u.x,fim==='trave'?'triste':'reclama').ate(ti+4,fim==='trave'?'triste':'triste2');P.fica=1;S.segue=[ti+.6,P,s*140,330]}return S}
 // Gol sofrido, ou o ataque deles que não deu em nada
-function fechaDeles(S,P,ti,fim){const nomes={gol:'Gol deles',fora:'Para fora!',trave:'A trave salvou!'};S.diz(ti+.05,nomes[fim],fim!=='gol');const x=S.E.em(ti).x;if(!S.E.fica){S.E.vai(Math.max(ti+.4,S.E.u.t+.12),x,fim==='gol'?'triste2':'soquinho').ate(ti+4.500,fim==='gol'?'triste':'soquinho')}TUDO(S,['C'],fim==='gol'?'triste2':'palma',ti+.2);if(P){if(fim==='gol')comemora(S,P,ti+.1,'bracos',1);else P.vai(Math.max(ti+.4,P.u.t+.1),P.u.x,'triste').ate(ti+4,'triste')}S.segue=[ti+.7,S.E,-120,330];S.estrela=null}
+function fechaDeles(S,P,ti,fim){const nomes={gol:'Gol deles',fora:'Para fora!',trave:'A trave salvou!',defende:'Defesa do goleiro!'};S.diz(ti+.05,nomes[fim],fim!=='gol');const x=S.E.em(ti).x;if(!S.E.fica){S.E.vai(Math.max(ti+.4,S.E.u.t+.12),x,fim==='gol'?'triste2':'soquinho').ate(ti+4.500,fim==='gol'?'triste':'soquinho')}TUDO(S,['C'],fim==='gol'?'triste2':'palma',ti+.2);if(P){if(fim==='gol')comemora(S,P,ti+.1,'bracos',1);else P.vai(Math.max(ti+.4,P.u.t+.1),P.u.x,'triste').ate(ti+4,'triste')}S.segue=[ti+.7,S.E,-120,330];S.estrela=null}
 function festaDef(S,t,txt){S.diz(t,txt,true);const E=S.E;E.vai(Math.max(t+.45,E.u.t+.15),E.u.x,'soquinho').ate(t+4,'soquinho');E.fica=1;TUDO(S,['C','G'],'palma',t+.2);TUDO(S,['A','B'],'triste2',t+.3);S.segue=[t+.5,E,0,300];S.estrela=E;return S}
 // Passe: C recebe e decide
 function serve(S,t,o){const{fim}=o,E=S.E,C=S.C,s=1,x=o.x0??E.em(t).x,dir=o.dir||1,lob=o.lob||0,cab=o.cab,xc=o.xc??830,zc=S.gz+(o.zc??90);if(!o.pronto)E.vai(t-.12,x,o.p1||'tocaA').vai(t,x+dir*8,o.p2||'tocaB').vai(t+.35,x+dir*14,o.p3||'emPe');const bx=o.b||[x+dir*38,11,E.em(t).z-4];S.s(t,lob>200?'bomba':'toque');const d=Math.hypot(xc-bx[0],zc-bx[2]),tc=t+Math.max(.42,d/(lob?820:1100)),alvo=[xc,cab?192:11,zc];
@@ -31514,7 +32183,7 @@ function paraOutroGol(S,j,t,o){const E=S.E,C=S.C,fim=j.fim;S.gz=0;if(!o.pronto)E
   const tc=t+1.0;C.corta(t).vai(tc,-300,'corre',{z:40,e:'l',d:-1}).vai(tc+.9,-720,'corre',{z:20,e:'l'});S.b(t,'voo',{para:[-340,11,40],alto:o.lob||60}).b(tc,'pe',{a:C});S.G=new Ator('G',[-958,1,'gk',0]);S.G.outro=1;S.at.push(S.G);S.c(t,x0-80,340).c(tc,-330,345).c(tc+.8,-760,350);const f=fim==='gol'?'gol':fim==='quaseTrave'?'trave':'defende',ti=finaliza(S,C,tc+1.05,{s:-1,b:[-762,11,16],tipo:'chute',fim:f,l:j.l});
   if(f==='gol'){S.diz(ti,'GOOOL!',true);comemora(S,C,ti+.1,'bracos',-1);E.corta(ti);E.fica=1;S.estrela=C}else{S.diz(ti+.05,GRITO[f],false);C.vai(Math.max(ti+.5,C.u.t+.1),C.u.x,'triste');S.segue=[ti+.8,C,40,335]}return S}
 const cenas=new Map();
-function cenaDe(j){const k=JSON.stringify(j);let S=cenas.get(k);if(!S){if(cenas.size>14)cenas.clear();S=new Cena(j);if(j.mov){try{(JEITOS[j.mov]||JEITOS.bate)(S,j,{})}catch(x){console.warn('jogada',j,x);S=new Cena(j);S.diz(1,'',true)}}cenas.set(k,S)}return S}
+function cenaDe(j){const k=JSON.stringify(j);let S=cenas.get(k);if(!S){if(cenas.size>14)cenas.clear();S=new Cena(j);if(j.mov){try{if(j.fim==='roubado'&&j.mov!=='corrida'&&S.A)perdeBola(S,.35,S.A);else(JEITOS[j.mov]||JEITOS.bate)(S,j.fim==='roubado'?{...j,fim:'desarmado'}:j,{})}catch(x){console.warn('jogada',j,x);S=new Cena(j);S.diz(1,'',true)}}cenas.set(k,S)}return S}
 // ---------- O campo em 3D ----------
 let grama3=null;const gramado3=()=>{if(grama3)return grama3;const E=.8192,[a,c]=TRES.novaT(2048,1475),X=x=>(x+1250)*E,Z=z=>(900-z)*E;let n=9;const al=()=>(n=(n*16807)%2147483647)/2147483647;for(let x=-1250,i=0;x<1250;x+=125,i++){c.fillStyle=i%2?'#3dba74':'#33a766';c.fillRect(X(x),0,126*E,1475)}for(let i=0;i<9000;i++){c.fillStyle=al()>.5?'rgba(255,255,190,.06)':'rgba(0,50,20,.07)';c.fillRect(al()*2048,al()*1475,2+al()*3,5+al()*8)}
   c.strokeStyle=c.fillStyle='#f6fffa';c.lineWidth=8*E;c.lineJoin='round';c.strokeRect(X(-1000),Z(760),2000*E,1520*E);const cir=(x,z,r,p=0,q=7)=>{c.beginPath();c.arc(X(x),Z(z),r*E,p,q);c.stroke()};for(const s of[-1,1]){c.strokeRect(X(s>0?520:-1000),Z(430),480*E,860*E);c.strokeRect(X(s>0?830:-1000),Z(300),170*E,600*E);const g=Math.acos(180/230);cir(s*700,0,230,s>0?Math.PI-g:-g,s>0?Math.PI+g:g);c.beginPath();c.arc(X(s*700),Z(0),9*E,0,7);c.fill();for(const w of[-1,1]){c.beginPath();c.arc(X(s*1000),Z(w*760),46*E,0,7);c.save();c.clip();c.beginPath();c.restore()}}
@@ -31562,21 +32231,21 @@ function repete(c,p,T,v,cor,num,o={}){const per=LOOP[p],n=per?Math.max(6,Math.mi
 function partidaViva(c,A,T,j,g,cores,q,modo){const parado=q==null||!j.mov,S=cenaDe(parado?{ini:j.ini}:j),L=S.L,W=A.W,H=A.H,meu=cores[0],del=distintas(cores[0],cores[1]),t=parado?0:q,est=parado&&L.rola?T*560:0,gz=L.gz||0;let[cx,alt]=parado?L.cam:S.camEm(t);if(parado&&!modo)cx+=Math.sin(T*.5)*12;alt*=lim(1.24-A.W/(A.yb-A.topo)*.06,1,1.2);
   const tr=!parado&&S.tremor&&t>S.tremor[0]&&t<S.tremor[0]+S.tremor[1]?Math.sin((t-S.tremor[0])*46)*(1-(t-S.tremor[0])/S.tremor[1])*S.tremor[2]:0,K=camera(A,cx,alt,tr),animo=!parado&&S.boa&&t>S.bate&&t<S.bate+3.5,d3=liga3();if(!d3&&modo!=='gente')gramado(c,K,T,meu,del,{est,gz,animo,fixa:parado});
   const gols=est?[]:[1,-1].filter(s=>d3||(s>0?K.X(GX-40,-GZ)<W+60:K.X(-GX+40,-GZ)>-60)).map(s=>{let r=null,tv=0;for(const a of S.redeT)if(!parado&&(a[3]||1)===s&&t>a[0]&&t<a[0]+.9)r=[Math.sin((t-a[0])/.9*Math.PI)*(1-(t-a[0])/1.8),a[1],a[2]];for(const a of S.traveT)if(!parado&&a[1]===s&&t>a[0]&&t<a[0]+.5)tv=Math.sin((t-a[0])*60)*(1-(t-a[0])/.5)*4;return[s,s>0?gz:0,r,tv]});if(!d3&&modo!=='gente')for(const[s,z,r]of gols)golFundo(c,K,s,z,r);if(modo==='fundo')return S;
-  const quem=S.at.map(a=>{let b=a.corpo(t,T);if(parado){const oi=a===S.E?Math.sin(T*1.1)*5:Math.sin(T*.9+a.q.charCodeAt()*2)*7;if(L.rola&&(a.u.p==='corre'||a.u.p==='recua'))b={...b,P:a.u.p==='recua'?POSE.recua(T,{x:-T*430,d:1}):POSE.corre(T,{x:T*560+a.q.charCodeAt()*40,d:1}),x:b.x+Math.sin(T*1.1+a.q.charCodeAt())*14};else if(!['sentado','caido','cintura','barreira','abraca','domina'].includes(a.u.p))b={...b,x:b.x+oi}}return[a,b]});
+  const RV=g.D?S.at.find(a=>a.q===(g.D.letra||'A')):null,pessoa=a=>a===S.E?g.E:a===RV?g.D:a===S.C?g.C:null;const quem=S.at.map(a=>{let b=a.corpo(t,T);if(parado){const oi=a===S.E?Math.sin(T*1.1)*5:Math.sin(T*.9+a.q.charCodeAt()*2)*7;if(L.rola&&(a.u.p==='corre'||a.u.p==='recua'))b={...b,P:a.u.p==='recua'?POSE.recua(T,{x:-T*430,d:1}):POSE.corre(T,{x:T*560+a.q.charCodeAt()*40,d:1}),x:b.x+Math.sin(T*1.1+a.q.charCodeAt())*14};else if(!['sentado','caido','cintura','barreira','abraca','domina'].includes(a.u.p))b={...b,x:b.x+oi}}return[a,b]});
   let bola,dono=null;if(parado){const s=S.bola[0];dono=s.a||null;if(s.tipo==='pe'){const b=quem.find(x=>x[0]===s.a)[1];bola=noPe(b,T,L.rola)}else bola=S.bolaEm(0,T)}else{const s=S.bola[S.seg(t)];bola=S.bolaEm(t,T);dono=s.a}
   const eb=K.e(bola[2]),lista3=[];if(!d3)sombra(c,K.X(bola[0],bola[2]),K.Y(0,bola[2])+1,13*eb*(1-lim(bola[1]/800,0,.6)),.3);
   quem.sort((a,b)=>b[1].z-a[1].z||(a[0]===S.E)-(b[0]===S.E));const desenhaBola=()=>{const X=K.X(bola[0],bola[2]);if(X>-30&&X<W+30)bolaB(c,X,K.Y(bola[1],bola[2]),11.500*eb,parado&&!L.rola?0:(bola[0]+T*0)/16)};let feita=false;const nomes=[];
-  for(const[a,b]of quem){if(!d3&&!feita&&b.z<bola[2]){desenhaBola();feita=true}const x=K.X(b.x,b.z),e=K.e(b.z);if(!d3&&(x<-120*e||x>W+120*e))continue;const y=K.Y(0,b.z);if(!d3)sombra(c,x,y+1,38*e*(1-lim(b.y/260,0,.45)));const eu=a===S.E,nosso=eu||a===S.C||(L.def?a===S.G||a.q[0]==='W':false),golei=eu?g.E.gk:a.q==='G',cor=golei?(nosso&&!a.outro?LUVA(meu):'#9fe6c0'):nosso?meu:del,v=eu?g.E.visual:sorte(a.q+(nosso?g.time||'':g.rival||'')+j.ini,1),m=a.em(t),px=m.v>.5?m.b.p:m.a.p,d=b.d<0?Math.min(b.d,-.22):Math.max(b.d,.22);
+  for(const[a,b]of quem){if(!d3&&!feita&&b.z<bola[2]){desenhaBola();feita=true}const x=K.X(b.x,b.z),e=K.e(b.z);if(!d3&&(x<-120*e||x>W+120*e))continue;const y=K.Y(0,b.z);if(!d3)sombra(c,x,y+1,38*e*(1-lim(b.y/260,0,.45)));const eu=a===S.E,nosso=eu||a===S.C||(L.def?a===S.G||a.q[0]==='W':false),golei=eu?g.E.gk:a.q==='G',cor=golei?(nosso&&!a.outro?LUVA(meu):'#9fe6c0'):nosso?meu:del,am=pessoa(a),v=am?am.visual:sorte(a.q+(nosso?g.time||'':g.rival||'')+j.ini,1),m=a.em(t),px=m.v>.5?m.b.p:m.a.p,d=b.d<0?Math.min(b.d,-.22):Math.max(b.d,.22);
     if(eu&&!d3){const r=30*e+Math.sin(T*4)*2*e;c.strokeStyle='#ffce3a';c.lineWidth=3*e;c.globalAlpha=.85;c.beginPath();c.ellipse(x,y+1,r*1.25,r*.26,0,0,7);c.stroke();c.globalAlpha=1}
-    const nu=eu?g.E.num:sorte(a.q+j.ini,0)[3],op={dir:b.d,t:T,id:a.q.charCodeAt()%5,luva:golei,rosto:FELIZ.has(px)?'feliz':px.startsWith('triste')||px==='caido'&&!parado?'triste':FOCO.has(px)?'foca':''};if(d3){lista3.push([a,b,v,cor,nu,op]);continue}c.save();c.translate(x,y-b.y*e);
+    const nu=am?am.num:sorte(a.q+j.ini,0)[3],op={dir:b.d,t:T,id:a.q.charCodeAt()%5,luva:golei,rosto:FELIZ.has(px)?'feliz':px.startsWith('triste')||px==='caido'&&!parado?'triste':FOCO.has(px)?'foca':''};if(d3){lista3.push([a,b,v,cor,nu,op]);continue}c.save();c.translate(x,y-b.y*e);
     if(parado&&LOOP[a.u.p]!=null){c.scale(d<0?-e:e,e);repete(c,a.u.p,T+a.q.charCodeAt()*.37,v,cor,nu,op)}
     else if(eu){c.scale(e*d,e);atleta(c,b.P,v,cor,nu,op)}
     // Nos lances, os outros atualizam o corpo em quadros alternados e deslizam em todos
     else{const m2=c.getTransform(),S=e*m2.a,f=a.foto||(a.foto={n:a.q.charCodeAt(),cv:null}),sd=d<0?-1:1;f.n++;if(!f.cv||f.n%(A.leve?3:2)===0||f.sd!==sd||Math.abs(f.S/S-1)>.1){const largo=/voa|gkCai|mergulha|carrinho|voleio|cai|estrela/.test(m.a.p+m.b.p),L=largo?125:82,w=Math.ceil(L*2*S),h=Math.ceil((largo?262:246)*S);f.L=L;if(!f.cv)f.cv=novaTela(w,h);if(f.cv.width!==w||f.cv.height!==h){f.cv.width=w;f.cv.height=h}const q2=f.cv.getContext('2d');q2.setTransform(1,0,0,1,0,0);q2.clearRect(0,0,f.cv.width,f.cv.height);q2.scale(S,S);q2.translate(L,(largo?262:246)-22);f.Y=(largo?262:246)-22;q2.leve=A.leve;atleta(q2,b.P,v,cor,nu,op);f.S=S;f.sd=sd}carimba(c,f.cv,f.L*f.S,f.Y*f.S,d)}
     c.restore();
-    if(eu)nomes.push([x,K.Y(b.y+(b.P.hip<60?120:205),b.z)])}
-  if(d3){futebol3(c,A,T,{S,L,est,gz,parado,t,dt:parado?-9:t-S.bate,cx,alt,boa:S.boa,sorte:(j.mov||'').length+j.ini.length,lista:lista3,bola,gols,animo,meu,del});const b=lista3.find(x=>x[0]===S.E);if(b){const p=TRES.projeta(b[1].x,b[1].y+(b[1].P.hip<60?120:204),b[1].z);nomes.push([p[0],p[1]])}}else{if(!feita)desenhaBola();for(const[s,z,,tv]of gols)golFrente(c,K,s,z,tv)}
-  if(g.E.nome)for(const[x,y]of nomes){if(!parado&&S.txt&&t>S.bate&&t<S.bate+2.2)continue;c.font='700 14px Archivo,Arial,sans-serif';const w=c.measureText(g.E.nome).width+18;c.fillStyle='#06303cdd';c.beginPath();c.roundRect(lim(x,w/2+6,W-w/2-6)-w/2,Math.max(A.topo-14,y-22),w,22,11);c.fill();c.fillStyle='#ffce3a';c.textAlign='center';c.fillText(g.E.nome,lim(x,w/2+6,W-w/2-6),Math.max(A.topo-14,y-22)+15.500)}
+    if(am&&am.nome)nomes.push([x,K.Y(b.y+(b.P.hip<60?120:205),b.z),am.nome,am.eu])}
+  if(d3){futebol3(c,A,T,{S,L,est,gz,parado,t,dt:parado?-9:t-S.bate,cx,alt,boa:S.boa,sorte:(j.mov||'').length+j.ini.length,lista:lista3,bola,gols,animo,meu,del});for(const b of lista3){const am=pessoa(b[0]);if(!am||!am.nome)continue;const p=TRES.projeta(b[1].x,b[1].y+(b[1].P.hip<60?120:204),b[1].z);nomes.push([p[0],p[1],am.nome,am.eu])}}else{if(!feita)desenhaBola();for(const[s,z,,tv]of gols)golFrente(c,K,s,z,tv)}
+  for(const[x,y,nm,eu]of nomes){if(!parado&&S.txt&&t>S.bate&&t<S.bate+2.2)continue;c.font='700 14px Archivo,Arial,sans-serif';const w=c.measureText(nm).width+18;c.fillStyle='#06303cdd';c.beginPath();c.roundRect(lim(x,w/2+6,W-w/2-6)-w/2,Math.max(A.topo-14,y-22),w,22,11);c.fill();c.fillStyle=eu?'#ffce3a':'#fff';c.textAlign='center';c.fillText(nm,lim(x,w/2+6,W-w/2-6),Math.max(A.topo-14,y-22)+15.500)}
   const tb=t-S.bate;if(!parado&&S.txt&&tb>0){const k=ent(tb,0,.2),z=mix(1.9,1,mac(k)),al=A.yb-A.topo;c.save();c.globalAlpha=k*(1-ent(tb,2.3,2.8));const tm=Math.min(al*.27,W*.15);c.translate(W/2,(A.letra||A.topo+al*.02)+tm*1.02);c.rotate(-.035);c.scale(z,z);letreiro(c,W,0,S.txt,tm,S.boa);c.restore()}
   return S}
 // ---------- Cenários dos dias sem jogo ----------
@@ -31634,7 +32303,7 @@ function sonoriza(S,est,q,a){if(!a||a.state!=='running')return;if(est.S!==S){est
 return{tres:liga3,giraCraque,novoQuadro,partidaViva,diaVivo,cenarioDe,boneco,fotoNoticia,cenaDe,sonoriza,claro,LUVA,trofeu,POSE}})();
 fundo(()=>{});
 const PAISCOR={Brasil:'#ffd93b',Argentina:'#8fd0ff','França':'#2f55d8',Espanha:'#ffb84d',Inglaterra:'#f4f4f8',Portugal:'#1f9d5c',Alemanha:'#eef0f8','Itália':'#3f7fff',Holanda:'#ff9d42',Marrocos:'#2fae6e',Uruguai:'#8fd0ff','Colômbia':'#ffe14d','Japão':'#3b4fb8','Estados Unidos':'#e9ecf2','México':'#27a565','Bélgica':'#2b2b35','Croácia':'#e6e8f0',Noruega:'#3b5bb8',Senegal:'#2fae6e',Equador:'#ffe14d','Suíça':'#f4f4f8','Coreia do Sul':'#e6e8f0',Turquia:'#f4f4f8'};
-const claro=CAMPO.claro,corC=(e,n)=>e&&e.clubes&&e.clubes[n]||PAISCOR[n]||'#2f8fd8',letraDe=n=>(String(n||'C').split(' ').filter(x=>x.length>2)[0]||String(n||'C'))[0];
+const claro=CAMPO.claro,CORES=Object.assign({},...Object.values(LIG)),corC=(e,n)=>CORES[n]||PAISCOR[n]||'#2f8fd8',letraDe=n=>(String(n||'C').split(' ').filter(x=>x.length>2)[0]||String(n||'C'))[0];
 const brasao=(cor,n,g)=>`<svg class="esc${g?' g':''}" viewBox="0 0 46 55" aria-hidden="true"><path d="M3 5q20 6 40 0v24q0 16-20 23Q3 45 3 29z" fill="${cor}" stroke="#06303c" stroke-width="3.5"/><path d="M23 7v44" stroke="${claro(cor)?'#0002':'#fff3'}" stroke-width="13"/><text x="23" y="36" font-family="Anton,Impact,sans-serif" font-size="23" text-anchor="middle" fill="${claro(cor)?'#06303c':'#fff'}">${esc(letraDe(n))}</text></svg>`;
 const SIG={Atacante:'ATA',Ponta:'PON',Meia:'MEI',Volante:'VOL',Lateral:'LAT',Zagueiro:'ZAG',Goleiro:'GOL'},PEL=['#ffe0c2','#f2c094','#d99a66','#a8693f','#6f4327'],CAB=['#20202c','#5a3a22','#a8743f','#f0c95a','#dfe3ea','#ff9d2e','#3fa7ff','#b06bff'],CORTE=['Curto','Topete','Cacheado','Moicano','Longo','Coque','Raspado','Tranças'],FESTA=['joelhos','danca','silencio','coracao','aviao','soquinho'],FESTAN=['Deslizar de joelhos','Dancinha','Silêncio','Coração','Aviãozinho','Soco no ar'];
 const pes=(m,cor)=>({visual:m.visual,num:m.num,gk:m.pos==='Goleiro',cor});
@@ -31643,7 +32312,7 @@ const guardados=new Map();let letras=0;document.fonts&&document.fonts.ready.then
 const guarda=(k,w,h,d)=>{k+=letras;let u=guardados.get(k);if(!u){if(guardados.size>90)guardados.clear();const a=document.createElement('canvas');a.width=w;a.height=h;d(a.getContext('2d'));u=a.toDataURL('image/webp',.88);guardados.set(k,u)}return u};
 const rosto=(m,cor)=>guarda('r'+[m.visual,m.num,m.pos,cor],124,124,c=>{c.fillStyle=claro(cor)?'#0b5166':'#bfe4ec';c.fillRect(0,0,124,124);CAMPO.boneco(c,54,318,1.62,pes(m,cor),'joia',1.1,{semSombra:1,semLuva:1})});
 function figu(x,nome,cor,brilha){const o=x.ov;return`<span class="figu"><img alt="${esc(nome)}, ${o||''}" src="${guarda('f'+[nome,x.visual,x.num,x.pos,cor,o,x.clube],300,404,c=>{const q=c.createLinearGradient(0,0,300,404),f=o>=90?['#fff0a8','#ffb52e']:o>=80?['#f4f8fb','#b3c6d6']:['#f6dcb8','#cf965a'];q.addColorStop(0,f[0]);q.addColorStop(1,f[1]);c.fillStyle=q;c.fillRect(0,0,300,404);c.fillStyle='#fff';c.beginPath();c.roundRect(12,12,276,380,14);c.fill();c.save();c.beginPath();c.roundRect(20,20,260,282,9);c.clip();c.fillStyle=cor;c.fillRect(20,20,260,282);c.fillStyle='#ffffff38';for(let i=0;i<9;i+=2){c.beginPath();c.moveTo(150,240);c.arc(150,240,330,3.14+i*.35,3.14+(i+1)*.35);c.fill()}c.fillStyle='#06303c2e';c.fillRect(20,20,260,282);CAMPO.boneco(c,146,520,2.35,pes(x,cor),o>=80?'joia':'cintura',1.1,{semSombra:1,semLuva:1});c.restore();c.fillStyle='#06303c';c.fillRect(20,302,260,44);c.textAlign='center';c.fillStyle='#fff';let t=30;c.font=`400 ${t}px Anton,Impact,sans-serif`;t=Math.min(t,t*240/c.measureText(nome).width);c.font=`400 ${t}px Anton,Impact,sans-serif`;c.fillText(nome,150,334);c.fillStyle='#06303c';t=20;c.font=`700 ${t}px Archivo,Arial,sans-serif`;const cl=x.clube||x.pais||'';t=Math.min(t,t*240/c.measureText(cl).width);c.font=`700 ${t}px Archivo,Arial,sans-serif`;c.fillText(cl,150,373);if(o){c.textAlign='left';c.lineJoin='round';c.strokeStyle='#06303c';c.lineWidth=9;c.font='400 54px Anton,Impact,sans-serif';c.strokeText(o,32,78);c.fillStyle='#ffce3a';c.fillText(o,32,78);c.font='400 22px Anton,Impact,sans-serif';c.lineWidth=6;c.strokeText(SIG[x.pos]||'',33,106);c.fillStyle='#fff';c.fillText(SIG[x.pos]||'',33,106)}})}">${brilha||o>=85?'<span class="brilho"></span>':''}</span>`}
-let aba='jogo',mirando=null,ultFase=null,visto={},passo=0,festaAte=0;const cr={pos:'Atacante',estilo:'Matador',pais:'Brasil',num:10,visual:[0,0,1],festa:0},ESTD={Matador:'Nasceu para o gol',Driblador:'Dribla até a sombra',Maestro:'Passe de cinema',Muralha:'Ninguém passa',Foguete:'Velocidade pura',Completo:'De tudo um pouco'},POSD={Atacante:'Vive de gol',Ponta:'Drible e velocidade',Meia:'Pensa o jogo',Volante:'Rouba e distribui',Lateral:'Vai e volta',Zagueiro:'O último homem',Goleiro:'Salva o time'},PAI=['Brasil','Argentina','Portugal','França','Espanha','Inglaterra','Alemanha','Itália','Holanda','Marrocos','Uruguai','Colômbia','Japão','Estados Unidos','México'];
+let ligaV=null,aba='jogo',mirando=null,ultFase=null,visto={},passo=0,festaAte=0;const cr={pos:'Atacante',estilo:'Matador',pais:'Brasil',num:10,visual:[0,0,1],festa:0},ESTD={Matador:'Nasceu para o gol',Driblador:'Dribla até a sombra',Maestro:'Passe de cinema',Muralha:'Ninguém passa',Foguete:'Velocidade pura',Completo:'De tudo um pouco'},POSD={Atacante:'Vive de gol',Ponta:'Drible e velocidade',Meia:'Pensa o jogo',Volante:'Rouba e distribui',Lateral:'Vai e volta',Zagueiro:'O último homem',Goleiro:'Salva o time'},PAI=['Brasil','Argentina','Portugal','França','Espanha','Inglaterra','Alemanha','Itália','Holanda','Marrocos','Uruguai','Colômbia','Japão','Estados Unidos','México'];
 const ATR=['Finalização','Drible','Passe','Defesa','Velocidade','Físico'],ATG=['Reflexo','Saída do gol','Reposição','Posicionamento','Agilidade','Força'];
 const grana=n=>n>=1000?(n/1000).toFixed(1).replace('.',',')+' mi':n+' mil',v1=n=>String(n).replace('.',',');
 // Desenhinhos das escolhas
@@ -31652,7 +32321,7 @@ const ICO={peso:IC('<path d="M14 24h20" stroke-width="5"/><rect x="5" y="13" wid
 const ABAS=[['jogo','Jogo','<circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11z"/>'],['eu','Craque','<circle cx="12" cy="7.500" r="4"/><path d="M4 21q1-8 8-8t8 8"/>'],['tur','Turma','<circle cx="8.500" cy="8.500" r="3.500"/><circle cx="16.500" cy="9.500" r="2.800"/><path d="M2 20q0-6.500 6.500-6.500T15 20M16 14q6 0 6 6"/>'],['tab','Tabela','<path d="M4 5h16M4 12h16M4 19h10"/>'],['jor','Jornal','<path d="M4 4h13v16H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-3 2M7.500 8.500h6M7.500 12.500h6M7.500 16h4"/>'],['his','Álbum','<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 4.500H3.500q0 5 4 5M17 4.500h3.500q0 5-4 5M12 13v4M8 21h8l-1-4H9z"/>']];
 document.addEventListener('input',v=>{if(v.target.id==='num')cr.num=Math.max(1,Math.min(99,Math.round(+v.target.value)||1))});
 document.addEventListener('click',v=>{const b=v.target.closest('#vaiC');if(b)b.dataset.a=JSON.stringify({tipo:'criar',...cr})},true);
-document.addEventListener('click',v=>{const b=v.target.closest('[data-m],[data-aba],[data-mira],[data-chuta],[data-passo],[data-a]');if(!b)return;const d=b.dataset;if(d.a){const q=JSON.parse(d.a);if(q.tipo==='festa')festaAte=performance.now()+4200;return}if(d.passo){passo=+d.passo;toca(440);mostra()}else if(d.m!=null){if(d.m==='festa'){cr.festa=+d.v;festaAte=performance.now()+4200}else if(isNaN(d.m))cr[d.m]=d.v;else cr.visual[+d.m]=+d.v;toca(520);mostra()}else if(d.aba){aba=aba===d.aba&&d.aba!=='jogo'?'jogo':d.aba;mostra();const f=B('folha');if(f){f.scrollTop=0;mexe(f,[{transform:innerWidth>820?'translateX(60px)':'translateY(46px)',opacity:0},{transform:'none',opacity:1}],260)}}else if(d.mira){mirando={v:+d.mira,t:performance.now()};mostra()}else if(d.chuta){const p=1-2*Math.abs(pos()-.5);const x=mirando.v;mirando=null;toca(p>.8?880:440);age({tipo:'lance',v:x,mira:Math.round(Math.max(0,p)*100)/100})}});
+document.addEventListener('click',v=>{const b=v.target.closest('[data-m],[data-aba],[data-mira],[data-chuta],[data-passo],[data-liga],[data-a]');if(!b)return;const d=b.dataset;if(d.a){const q=JSON.parse(d.a);if(q.tipo==='festa')festaAte=performance.now()+4200;return}if(d.liga){ligaV=d.liga;toca(440);mostra()}else if(d.passo){passo=+d.passo;toca(440);mostra()}else if(d.m!=null){if(d.m==='festa'){cr.festa=+d.v;festaAte=performance.now()+4200}else if(isNaN(d.m))cr[d.m]=d.v;else cr.visual[+d.m]=+d.v;toca(520);mostra()}else if(d.aba){aba=aba===d.aba&&d.aba!=='jogo'?'jogo':d.aba;mostra();const f=B('folha');if(f){f.scrollTop=0;mexe(f,[{transform:innerWidth>820?'translateX(60px)':'translateY(46px)',opacity:0},{transform:'none',opacity:1}],260)}}else if(d.mira){mirando={v:d.q||+d.mira,q:d.q,t:performance.now()};mostra()}else if(d.chuta){const p=1-2*Math.abs(pos()-.5);const x=mirando.v,q=mirando.q;mirando=null;toca(p>.8?880:440);age({tipo:q?'estrela':'lance',v:x,mira:Math.round(Math.max(0,p)*100)/100})}});
 document.addEventListener('keydown',v=>{if(v.key==='Escape'&&aba!=='jogo'){aba='jogo';mostra()}});
 const pos=()=>mirando?.5+.5*Math.sin((performance.now()-mirando.t)/290):.5;
 const NE={mor:'moral',ene:'energia',fam:'fama',xp:'experiência',din:'mil'},ef=o=>`<div class="ef">${Object.entries(o).map(([k,v])=>`<span class="${v<0?'ruim':''}">${v>0?'+':''}${v} ${k==='din'?'mil no bolso':'de '+NE[k]}</span>`).join('')}</div>`;
@@ -31671,34 +32340,49 @@ function semana(e){const s=e.semana,m=e.meu;if(!s)return'<h2>Semana de treino</h
 const RI=['Boa chance','Arriscado','Muito difícil'];
 const mostraJa=p=>p.estado!=='mostra'||!p.res||!p.res.mov||tempoDe(p)>=CAMPO.cenaDe(jogadaDe(p)).bate;
 const tempoDe=p=>p.dura-Math.max(0,p.resta-(e.pausado?0:(performance.now()-chega)/1000));
-const jogadaDe=p=>{const r=p.res;return{ini:r.ini,mov:r.mov,fim:r.fim,l:r.l,festa:FESTA[e.meu&&e.meu.festa||0]}};
+const jogadaDe=p=>{const r=p.res,f=r.foco&&e.turma[r.foco]||e.meu;return{ini:r.ini,mov:r.mov,fim:r.fim,l:r.l,festa:FESTA[f&&f.festa||0]}};
+const nomeDe=i=>{const q=mostraQuem(e,i);return q?esc(q.nome):''};
+const papel=z=>z.papel?`<span class="papel ${'HR'.includes(z.papel)?'':'def'}">${z.papel==='H'?'A bola é sua'+(z.D?', contra '+nomeDe(z.D):''):z.papel==='D'?'Você marca '+nomeDe(z.alvo||z.D):z.papel==='R'?'Você ajuda '+nomeDe(z.foco):'Você ajuda '+nomeDe(z.foco)+' a marcar'}</span>`:'';
+const mira=t=>`<p class="sit">${esc(t)}: acerte o meio!</p><div class="mira"><div class="faixa"><i></i></div><button data-chuta="1">Agora!</button></div>`;
 function partida(e,p){const m=e.meu,g=p.gente.find(x=>x[0]===e.eu.id),nomes=m.pos==='Goleiro'?ATG:ATR,outros=p.gente.filter(x=>x[0]!==e.eu.id),ju=outros.length?`<div class="ju">${outros.map(([i,l,n,q,a,ok])=>{const x=mostraQuem(e,i),c=e.turma[i];return x&&c?`<span><img alt="" src="${rosto(c,corC(e,l?p.fora:p.casa))}">${esc(x.nome)} ${ok?'nota '+v1(n)+(q?', '+PLURAL(q,'gol','gols'):''):'pensando…'}</span>`:''}).join('')}</div>`:'';
- if(p.estado==='escolha'&&p.vez){const z=p.vez;if(mirando&&z.resp==null)return`<p class="sit">${esc(z.ops[mirando.v][0])}: acerte o meio!</p><div class="mira"><div class="faixa"><i></i></div><button data-chuta="1">Agora!</button></div>`;return`<div class="cr"><i data-cr="${p.id}"></i></div><p class="sit">${esc(z.t)}</p><div class="cartas lances">${z.ops.map(([o,at,r,k,q],i)=>`<button ${k&&z.resp==null?`data-mira="${i}"`:A({tipo:'lance',v:i})} class="${z.resp===i?'sim':''}" ${z.resp!=null&&z.resp!==i?'disabled':''}><b>${esc(o)}</b><small>${nomes[at]} ${m.at[at]}${k?', com mira':''}</small><span class="risco r${q}">${RI[q]}</span></button>`).join('')}</div>`}
- if(p.res){const ja=mostraJa(p);return ja?`<p class="sit">${esc(p.res.r)}</p><p class="quieto">${esc(p.res.t)}: ${p.res.ch}% de chance. Sua nota: ${v1(g[2])}</p>${ju}`:`<p class="sit">${esc(p.res.t)}…</p><p class="quieto">${p.res.ch}% de chance</p>`}
+ if(p.estado==='escolha'&&p.vez){const z=p.vez;if(mirando&&z.resp==null)return mira(z.ops[mirando.v][0]);return`<div class="cr"><i data-cr="${p.id}"></i></div>${papel(z)}<p class="sit">${esc(z.t)}</p><div class="cartas lances">${z.ops.map(([o,at,r,k,q],i)=>`<button ${k&&z.resp==null?`data-mira="${i}"`:A({tipo:'lance',v:i})} class="${z.resp===i?'sim':''}" ${z.resp!=null&&z.resp!==i?'disabled':''}><b>${esc(o)}</b><small>${nomes[at]} ${m.at[at]}${k?', com mira':''}</small>${q<0?'':`<span class="risco r${q}">${RI[q]}</span>`}</button>`).join('')}</div>${z.resp!=null?ju:''}`}
+ if(p.res){const ja=mostraJa(p);return ja?`${papel(p.res)}<p class="sit">${esc(p.res.r)}</p><p class="quieto">${esc(p.res.t)}: ${p.res.ch}% de chance. Sua nota: ${v1(g[2])}</p>${ju}`:`${papel(p.res)}<p class="sit">${esc(p.res.t)}…</p><p class="quieto">${p.res.ch}% de chance</p>`}
  if(p.estado==='fim'){const v=p.venceu==null?'Empate':p.venceu===g[1]?'Vitória!':'Derrota';return`<h2>${p.pen?`${v} nos pênaltis: ${p.pen[0]} x ${p.pen[1]}`:v}</h2><p class="quieto">Sua nota: ${v1(g[2])}${g[3]?', '+PLURAL(g[3],'gol','gols'):''}${g[4]?', '+PLURAL(g[4],'assistência','assistências'):''}</p>${ju}`}
- return`<h2>${esc(p.titulo)}</h2><p class="quieto">${p.estado==='intro'?`São ${p.n} lances para decidir o jogo.`:'O lance está sendo decidido…'}</p>${ju}`}
+ return`<h2>${esc(p.titulo)}</h2><p class="quieto">${p.estado==='intro'?`São ${p.n} lances para decidir o jogo.${outros.length?outros.some(x=>x[1]!==g[1])?' Hoje tem amigo do outro lado: a escolha de um muda o lance do outro.':' Vocês jogam juntos: um ajuda o outro em cada lance.':''}`:'O lance está sendo decidido…'}</p>${ju}`}
 const minha=e=>e.fase==='partida'&&e.eu&&e.partidas.find(p=>p.gente.some(g=>g[0]===e.eu.id))||null;
 function decide(e){const f=e.fase,m=e.meu;if(e.eu&&!m)return criar(e);if(e.eu&&m&&!m.clube&&e.ofertas.length)return ofertas(e,'Três clubes querem você');
  if(f==='criar'||f==='peneira')return`<h2>${f==='criar'?'Os craques estão nascendo':'Hora da peneira'}</h2><p class="quieto">Esperando os outros…</p>`;
  if(!e.eu)return`<h2>Você está assistindo</h2><p class="quieto">Entre com seu nome para viver a sua carreira.</p>`;
  if(f==='pre')return`<h2>Pré-temporada</h2>${e.eu.feito?'<p class="quieto">Tudo pronto. A bola vai rolar!</p>':cartas([[{tipo:'pre',v:0},'cone','Parte técnica','+1 em finalização, drible e passe'],[{tipo:'pre',v:1},'peso','Parte física','+1 em defesa, velocidade e físico'],[{tipo:'pre',v:2},'praia','Férias em família','+14 de moral'],[{tipo:'pre',v:3},'aviao','Amistosos','+9 de fama e 50 mil no bolso']],'dois')}`;
  if(f==='semana')return semana(e);if(f==='partida'){const p=minha(e);return p?partida(e,p):`<h2>Você está fora desta</h2><p class="quieto">${m.lesao?'O joelho pede gelo. ':''}Torça pelos amigos: os placares aparecem na tela.</p>`}
+ if(f==='estrelas'){if(mirando)return mira(mirando.q==='falta'?'Falta na gaveta':'Embaixadinhas');const o=(v,ic,t,d,q)=>`<button ${q&&!e.eu.feito?`data-mira="0" data-q="${v}"`:A({tipo:'estrela',v})} class="${e.fez===v?'sim':''}" ${e.eu.feito?'disabled':''}>${ICO[ic]}<b>${t}</b><small>${d}</small></button>`;return`<h2>Jogo das Estrelas</h2><p class="quieto">${e.estrela?'O público votou, e você está no time! Como vai ser a festa?':'Desta vez você ficou fora. O que fazer com a folga?'}</p><div class="cartas ${e.estrela?'tres':'dois'}">${e.estrela?o('falta','bola','Desafio de faltas',`Finalização ${m.at[0]}, com mira`,1)+o('embaixada','cone','Embaixadinhas',`Drible ${m.at[1]}, com mira`,1):o('treino','peso','Treinar mais','Experiência, menos 8 de energia')}${o('folga','praia','Descansar','Mais 30 de energia')}</div><div class="anda"><button class="leve" data-aba="pre">Ver os escolhidos do público</button></div>`}
  if(f==='giro'){const r=e.res.find(x=>x[4].some(g=>g[0]===e.eu.nome)),g=r&&r[4].find(g=>g[0]===e.eu.nome),melhor=e.res.flatMap(x=>x[4]).sort((a,b)=>b[1]-a[1])[0];return`<h2>Fim da etapa ${e.parte} de ${e.partes}</h2>${g?`<p class="quieto">${esc(r[0])} ${r[1]} x ${r[2]} ${esc(r[3])}. Você saiu com nota ${v1(g[1])}${g[2]?' e '+PLURAL(g[2],'gol','gols'):''}.</p>`:'<p class="quieto">Você viu o jogo da arquibancada.</p>'}${melhor?`<div class="tac"><span>Craque da rodada: ${esc(melhor[0])}, nota ${v1(melhor[1])}</span></div>`:''}${m.pts?`<div class="anda"><button data-aba="eu">Evoluir: ${PLURAL(m.pts,'ponto','pontos')}</button></div>`:''}`}
  if(f==='premios'){const r=e.resumo,b=e.bola&&e.bola[0];return`<h2>${r?'Sua temporada de '+r.ano:'Prêmios do ano'}</h2>${r?`<div class="nums"><div><b>${r.g}</b>gols</div><div><b>${r.a}</b>assist.</div><div><b>${v1(r.n)}</b>nota</div><div><b>${r.ov0===r.ov?r.ov:r.ov0+' → '+r.ov}</b>overall</div></div><div class="tac">${r.premios.map(x=>`<span>${x}</span>`).join('')}${r.meta?`<span>Meta ${r.meta[1]?'cumprida':'não cumprida'}: ${r.meta[0]}</span>`:''}</div>`:''}<div class="anda"><button data-aba="pre">Ver a premiação${b?': Bola de Ouro para '+esc(b[0]):''}</button></div>`}
  if(f==='mercado')return m?ofertas(e,'Mercado da bola',1)+(m.idade>=30&&e.ofertas.length?`<div class="anda"><button class="leve" ${A({tipo:'aposentar'})}>Pendurar as chuteiras aos ${m.idade}</button></div>`:''):'<h2>Mercado da bola</h2>';return''}
 // ---------- As páginas ----------
 const X='<button class="leve fecha" data-aba="jogo" aria-label="Fechar">×</button>';
-function perfil(e){const m=e.meu;if(!m)return'<h2>Você ainda não tem um jogador</h2>';const n=m.pos==='Goleiro'?ATG:ATR,am=e.gente.filter(p=>p.id!==e.eu.id&&e.turma[p.id]&&e.turma[p.id].clube&&e.turma[p.id].clube!==m.clube),pd=['semana','giro','pre'].includes(e.fase);
+const GR={G:'Goleiro',D:'Defensor',M:'Meia',A:'Atacante'};
+function diretoria(e){const m=e.meu,pd=['semana','giro','pre','estrelas'].includes(e.fase),k=e.mercado,q=e.pedido,pode=t=>pd&&m.mor>=60&&!q&&!m.pediu.includes(t),am=e.gente.filter(p=>p.id!==e.eu.id&&e.turma[p.id]&&e.turma[p.id].clube&&e.turma[p.id].clube!==m.clube);
+ const aviso=q?q[0]==='reforco'?`O diretor está negociando ${esc(q[1])}, do time ${esc(q[2])}. A resposta sai depois da rodada.`:q[0]==='saida'?`Seu pedido para jogar no time ${esc(q[1])} está na mesa. A resposta sai depois da rodada.`:'O diretor está conversando com o seu amigo.':!pd?'A diretoria atende entre os jogos.':m.mor<60?`Com 60 de moral, eles escutam você. Hoje você tem ${Math.round(m.mor)}.`:'Sua moral está alta. Escolha um clube, veja quem joga lá e faça o pedido: um reforço, uma saída e um convite por temporada.';
+ let t=`<h3>Conversar com a diretoria</h3><p class="quieto">${aviso}</p>`;
+ if(k){t+=`<div class="clu">${brasao(corC(e,k.clube),k.clube,1)}<b>${esc(k.clube)}<small>${esc(k.liga)}, força ${k.f}</small></b><button class="leve" ${A({tipo:'pedir',v:'olhar',clube:''})}>Outro clube</button></div><div class="ops"><button ${A({tipo:'pedir',v:'saida',clube:k.clube})} ${pode('saida')?'':'disabled'}><b>Pedir para jogar aqui</b><small>${m.pediu.includes('saida')?'Já pediu este ano':k.saida+'% de chance'}</small></button></div><p class="quieto">Quem trazer para o seu time? O número da direita é a chance de o clube liberar.</p><div class="ops elenco">${k.lista.map(([n,g,o,v,c])=>`<button ${A({tipo:'pedir',v:'reforco',nome:n,clube:k.clube})} ${pode('reforco')?'':'disabled'}><i>${o}</i><b>${esc(n)}<small>${GR[g]}, ${v.replace(/ milh(ão|ões)/,' mi')}</small></b><small>${m.pediu.includes('reforco')?'Já pediu':c+'%'}</small></button>`).join('')}</div>`}
+ else{const l=ligaV||Object.keys(LIG).find(x=>LIG[x][m.clube]);t+=`<div class="gru"><div>${Object.keys(LIG).map(x=>`<button data-liga="${x}" class="${x===l?'sim':''}">${x}</button>`).join('')}</div></div><div class="grade">${Object.keys(LIG[l]).filter(x=>x!==m.clube).map(x=>`<button ${A({tipo:'pedir',v:'olhar',clube:x})} ${pd?'':'disabled'}>${brasao(corC(e,x),x)}<span>${esc(x)}</span></button>`).join('')}</div>`}
+ if(am.length)t+=`<h3>Chamar um amigo</h3><div class="ops">${am.map(p=>`<button ${A({tipo:'pedir',v:'amigo',id:p.id})} ${pode('amigo')?'':'disabled'}><b>Chamar ${esc(p.nome)}</b><small>Joga em: ${esc(e.turma[p.id].clube)}</small></button>`).join('')}</div>`;
+ return t+`<h3>Quem joga com você</h3><div class="prem">${(e.elenco||[]).map(([n,g,o])=>`<div><b>${esc(n)}</b><small>${GR[g]}, ${o} de overall</small></div>`).join('')}</div>`}
+function perfil(e){const m=e.meu;if(!m)return'<h2>Você ainda não tem um jogador</h2>';const n=m.pos==='Goleiro'?ATG:ATR;
  return`<h2>${m.pts?`Você tem ${PLURAL(m.pts,'ponto','pontos')}`:'Meu craque'}</h2><div style="margin-top:9px">${med('Próximo ponto',m.xp,'meta',m.xp+'%')}</div><div class="atr">${m.at.map((a,i)=>`<div><span>${n[i]}</span><i><b style="width:${a}%"></b></i><span>${a}</span><button ${A({tipo:'evoluir',v:i})} ${!m.custos[i]||m.pts<m.custos[i]?'disabled':''} aria-label="Evoluir ${n[i]}">${m.custos[i]?`+1 (${m.custos[i]})`:'Máximo'}</button></div>`).join('')}</div>
  <div class="nums"><div><b>${m.car[0]}</b>jogos</div><div><b>${m.car[1]}</b>gols</div><div><b>${m.car[2]}</b>assist.</div><div><b>${m.legado}</b>legado</div><div><b>${m.idade}</b>anos</div><div><b>${Math.round(m.fam)}</b>fama</div><div><b>${grana(m.din)}</b>no bolso</div><div><b>${m.vale.replace(/ milh(ão|ões)/,' mi').replace(/ bilh(ão|ões)/,' bi')}</b>valor</div></div>${m.premios.length?`<div class="tac">${m.premios.map(([t,q])=>`<span>${q>1?q+'x ':''}${t}</span>`).join('')}</div>`:''}
  <h3>Comemoração</h3><div class="gru"><div>${FESTAN.map((t,i)=>`<button ${A({tipo:'festa',v:i})} class="${m.festa===i?'sim':''}">${t}</button>`).join('')}</div></div>
- ${m.clube?`<h3>Conversar com a diretoria</h3><p class="quieto">${pd?(m.mor>=60?'Sua moral está alta. Dá para pedir uma coisa de cada por temporada.':'Com 60 de moral, eles escutam você. Hoje você tem '+Math.round(m.mor)+'.'):'A diretoria atende entre os jogos.'}</p><div class="ops"><button ${A({tipo:'pedir',v:'reforco'})} ${!pd||m.mor<60||m.pediu.includes('reforco')?'disabled':''}>Pedir um reforço<small>${m.reforco?'Contratado!':'Deixa o time mais forte'}</small></button><button ${A({tipo:'pedir',v:'sair'})} ${!pd||m.pediu.includes('sair')?'disabled':''}>Pedir para sair<small>Mais propostas, menos 8 de moral</small></button>${am.map(p=>`<button ${A({tipo:'pedir',v:'amigo',id:p.id})} ${!pd||m.mor<60||m.pediu.includes('amigo')?'disabled':''}>Chamar ${esc(p.nome)}<small>Joga em: ${esc(e.turma[p.id].clube)}</small></button>`).join('')}</div>`:''}
+ ${m.clube?diretoria(e):''}
  ${m.hist.length?`<h3>Temporadas</h3><div style="overflow-x:auto"><table class="tab"><tr><th>Ano</th><th>Clube</th><th>J</th><th>G</th><th>A</th><th>Nota</th><th>OVR</th></tr>${m.hist.map(h=>`<tr><td>${h[0]}</td><td>${esc(h[1])}</td><td>${h[2]}</td><td>${h[3]}</td><td>${h[4]}</td><td>${v1(h[5])}</td><td>${h[6]}</td></tr>`).join('')}</table></div>`:''}`}
 function tabela(e){return Object.entries(e.tabs).map(([l,t])=>{const am={};for(const p of e.gente){const c=e.turma[p.id];if(c&&c.clube)(am[c.clube]??=[]).push(p.nome)}const q=l==='Brasil'?6:l==='França'||l==='Portugal'?3:4;return`<h2>${l==='Brasil'?'Brasileirão':'Campeonato: '+l}</h2><table class="tab"><tr><th></th><th>Clube</th><th>P</th><th>J</th><th>SG</th></tr>${t.map((x,i)=>`<tr class="${e.meu&&x[0]===e.meu.clube?'eu':am[x[0]]?'am':''} ${i===q-1?'corte':''}"><td>${i+1}</td><td>${brasao(corC(e,x[0]),x[0])}${esc(x[0])}${am[x[0]]?` <small>(${am[x[0]].map(esc).join(', ')})</small>`:''}</td><td>${x[1]}</td><td>${x[2]+x[3]+x[4]}</td><td>${x[5]-x[6]}</td></tr>`).join('')}</table>`}).join('')||'<h2>Tabela</h2><p class="quieto">O campeonato ainda não começou.</p>'}
 const rank=e=>e.gente.filter(p=>e.turma[p.id]).sort((a,b)=>e.turma[b.id].legado-e.turma[a.id].legado);
 const turma=e=>`<h2>A turma</h2><div class="turma">${rank(e).map(p=>{const c=e.turma[p.id];return`<div class="${e.eu&&p.id===e.eu.id?'nos':''}"><img alt="" src="${rosto(c,corC(e,c.clube))}"><span>${esc(p.nome)}${c.lesao?' (machucado)':''}<small>${SIG[c.pos]}, ${esc(c.clube||'sem clube')}. ${PLURAL(c.g,'gol','gols')}, ${c.a} assist., nota ${v1(c.n)}</small><small>${c.legado} de legado${c.tacas?', '+PLURAL(c.tacas,'taça','taças'):''}${c.bolas?', '+PLURAL(c.bolas,'Bola de Ouro','Bolas de Ouro'):''}</small></span><span class="ovr">${c.ov}<small>${c.vale.replace(/ milh(ão|ões)/,' mi').replace(/ bilh(ão|ões)/,' bi')}</small></span></div>`}).join('')||'<p>Ninguém criou jogador ainda.</p>'}</div>`;
 const historia=e=>`<h2>Álbum da turma</h2><div class="album">${rank(e).map(p=>`<div>${figu(e.turma[p.id],p.nome,corC(e,e.turma[p.id].clube),1)}</div>`).join('')}</div>${e.lendas.length?`<h3>Hall da Fama</h3><div class="album">${e.lendas.map(x=>`<div>${figu({...x.c,ov:x.ov},x.nome,corC(e,x.c.clube),1)}<p>${x.legado} de legado<br>${x.c.car.g} gols em ${x.c.anos+1} temporadas</p></div>`).join('')}</div>`:''}<h3>Campeões</h3><ul class="lin">${e.campeoes.map(([a,t,c,n])=>`<li><b>${a}</b><span>${esc(t==='Brasil'?'Brasileirão':t)}: ${esc(c)}${n.length?' ('+n.map(esc).join(', ')+')':''}</span></li>`).join('')||'<li>A primeira taça ainda está em disputa.</li>'}</ul>${e.dono?'<div class="anda"><button data-h="encerrar" class="leve">Encerrar a liga e ver o ranking final</button></div>':''}`;
-const premiados=e=>e.premios?`<h2>Bola de Ouro</h2><div class="bola">${e.bola.map(([n,c,q],i)=>`<div class="${q?'nosso':''}"><span>${i+1}</span><span>${esc(n)}</span><span>${esc(c)}</span></div>`).join('')}</div><h3>Prêmios do ano</h3><div class="prem">${e.premios.filter(x=>x[0]!=='Bola de Ouro').map(([t,n,d,q])=>`<div class="${q?'nosso':''}"><small>${esc(t)}</small><b>${esc(n)}</b>${d?`<small>${esc(d)}</small>`:''}</div>`).join('')}</div>`:'<h2>Premiação</h2><p class="quieto">Os prêmios saem no fim da temporada.</p>';
+const LINHAS=[['A','Ataque'],['M','Meio'],['D','Defesa'],['G','Gol']];
+const campinho=(e,l)=>`<div class="camp">${LINHAS.map(([k])=>`<div>${l.filter(x=>x[2]===k).map(x=>`<span class="${x[3]?'nosso':''}">${brasao(corC(e,x[1]),x[1],1)}<b>${esc(x[0])}</b><small>${esc(x[1])}</small></span>`).join('')}</div>`).join('')}</div>`;
+const times=e=>(e.times||[]).map(([t,l])=>`<h3>${esc(t)}</h3>${t.startsWith('Seleção do')?campinho(e,l):`<div class="prem">${l.map(x=>`<div class="${x[3]?'nosso':''}"><b>${esc(x[0])}</b><small>${esc(x[1])}, ${{G:'goleiro',D:'defesa',M:'meio-campo',A:'ataque'}[x[2]]}</small></div>`).join('')}</div>`}`).join('');
+const premiados=e=>e.estrelas?`<h2>Os escolhidos do público: ${esc(e.estrelas[0]==='Brasil'?'Brasileirão':e.estrelas[0]||'')}</h2>${campinho(e,e.estrelas[1])}`:e.premios?`<h2>Bola de Ouro</h2><div class="bola">${e.bola.map(([n,c,q],i)=>`<div class="${q?'nosso':''}"><span>${i+1}</span><span>${esc(n)}</span><span>${esc(c)}</span></div>`).join('')}</div><h3>Prêmios do ano</h3><div class="prem">${e.premios.filter(x=>x[0]!=='Bola de Ouro').map(([t,n,d,q])=>`<div class="${q?'nosso':''}"><small>${esc(t)}</small><b>${esc(n)}</b>${d?`<small>${esc(d)}</small>`:''}</div>`).join('')}</div>${times(e)}`:'<h2>Premiação</h2><p class="quieto">Os prêmios saem no fim da temporada.</p>';
 // ---------- O jornal ----------
 const TAG={gol:'Plantão',show:'Plantão',muralha:'Plantão',valor:'Mercado',queda:'Mercado',troca:'Transferência',contrato:'Contrato',lesao:'Departamento médico',taca:'É campeão',bola:'Bola de Ouro',premio:'Prêmio',marco:'Marca histórica',ovr:'Em alta',torcida:'Arquibancada',selecao:'Seleção',clube:'Copa',vida:'Fora de campo'};
 const nota=v=>({t:v[1],id:v[2],tipo:v[3]||'vida',sub:v[4]||'',...(v[5]||{}),n:v[5]&&v[5].n||1,seq:v[6]||0});
@@ -31722,9 +32406,9 @@ function pinta(k){requestAnimationFrame(pinta);if(document.hidden||!e)return;if(
  if(passou<400&&passou>(ativa?cel?64:46:cel?96:70)){if(++pinta.ruim>12&&quali>.62){quali*=.82;pinta.ruim=0;chaveF=''}}else pinta.ruim=Math.max(0,(pinta.ruim||0)-.25);
  const caixa=cf.parentNode,dp=Math.min(1.5,devicePixelRatio||1)*quali,W=caixa.clientWidth,H=caixa.clientHeight;if(!W)return;
  const pal=$('palco').getBoundingClientRect(),ac=B('acao'),cria=e.eu&&!e.meu,chao=cria&&W>820?H-46:(ac?ac.getBoundingClientRect().top-pal.top:H*.8)-(W>820?26:14);yb=yb&&Math.abs(yb-chao)<H?yb+(chao-yb)*.22:chao;if(Math.abs(yb-chao)<1.5)yb=chao;yb=Math.round(yb);const A={W,H,yb,topo:W>820?16:10},T=k/1000,m=e.meu,sem=e.pausado?0:1;
- if(emJogo){const g=p.gente.find(x=>x[0]===e.eu.id),meuC=g[1]?p.fora:p.casa,del=g[1]?p.casa:p.fora,j=ativa?jogadaDe(p):{ini:p.vez.ini},q=ativa?tempoDe(p):null,Hc=cel?Math.min(H,yb+40):H,B2={...A,H:Hc,topo:cel?48:60,letra:cel?80:96,leve:cel},G={E:{...pes(m,0),nome:e.eu.nome},time:meuC,rival:del},CO=[corC(e,meuC),corC(e,del)],dois=!T3&&!ativa&&!['contra','perseguicao','costas'].includes(j.ini);let S;if(T3&&chaveF!=='3d'){const cc=medeTela(cf,W,H,.5);cc.fillStyle='#2f9a5e';cc.fillRect(0,0,W,H);chaveF='3d'}
+ if(emJogo){const g=p.gente.find(x=>x[0]===e.eu.id),meuC=g[1]?p.fora:p.casa,del=g[1]?p.casa:p.fora,j=ativa?jogadaDe(p):{ini:p.vez.ini},q=ativa?tempoDe(p):null,Hc=cel?Math.min(H,yb+40):H,B2={...A,H:Hc,topo:cel?48:60,letra:cel?80:96,leve:cel},z=ativa?p.res:p.vez,P=i=>{const c=i&&e.turma[i],q=i&&mostraQuem(e,i);return c?{...pes(c,0),nome:q?q.nome:'',eu:i===e.eu.id}:null},G={E:z.papel&&P(z.foco)||{...pes(m,0),nome:e.eu.nome,eu:1},D:z.D?{...P(z.D),letra:z.letra}:null,C:P(z.C),time:meuC,rival:del},CO=[corC(e,meuC),corC(e,del)],dois=!T3&&!ativa&&!['contra','perseguicao','costas'].includes(j.ini);let S;if(T3&&chaveF!=='3d'){const cc=medeTela(cf,W,H,.5);cc.fillStyle='#2f9a5e';cc.fillRect(0,0,W,H);chaveF='3d'}
   if(dois){const kf=['p',j.ini,W,Hc,yb,CO,quali]+'';if(kf!==chaveF){const cc=medeTela(cf,W,H,dp);cc.fillStyle='#38ad6c';cc.fillRect(0,0,W,H);CAMPO.partidaViva(cc,B2,1,j,G,CO,q,'fundo');chaveF=kf}const t0=Math.max(0,Math.floor(yb-(yb-B2.topo)*.94)),c=medeTela(cv,W,Hc-t0,dp);poeLugar(cv,`left:0;top:${t0}px;width:${W}px;height:${Hc-t0}px`);c.clearRect(0,0,W,Hc-t0);c.translate(0,-t0);S=CAMPO.partidaViva(c,B2,T,j,G,CO,q,'gente')}
-  else{const c=medeTela(cv,W,Hc,dp);poeLugar(cv,`left:0;top:0;width:${W}px;height:${Hc}px`);S=CAMPO.partidaViva(c,B2,T,j,G,CO,q)}if(ativa){try{CAMPO.sonoriza(S,som,q,audio)}catch{}if(!pinta.ja&&q>=S.bate){pinta.ja=1;mostra();if(p.res.fim==='gol'){estoura(B('placar'),50);if(p.res.rende==='gol')canhoes(1)}}}return}
+  else{const c=medeTela(cv,W,Hc,dp);poeLugar(cv,`left:0;top:0;width:${W}px;height:${Hc}px`);S=CAMPO.partidaViva(c,B2,T,j,G,CO,q)}if(ativa){try{CAMPO.sonoriza(S,som,q,audio)}catch{}if(!pinta.ja&&q>=S.bate){pinta.ja=1;mostra();if(p.res.fim==='gol'){estoura(B('placar'),50);if(p.res.gol??p.res.rende==='gol')canhoes(1)}}}return}
  // Sem lance na tela: o seu jogador vive o momento
  const mostraFesta=festaAte>k,base=m||(e.eu?{visual:cr.visual,num:cr.num,pos:cr.pos,festa:cr.festa}:null),alvo=base||(()=>{const r=rank(e)[0];return r&&e.turma[r.id]})();if(!alvo)return;
  const clube=alvo.clube,g=pes(alvo,m?corC(e,clube):corC(e,cr.pais));let o={lugar:'treino',pose:'embaixa',letra:letraDe(clube)};const f=e.fase,s=e.semana;
@@ -31732,6 +32416,7 @@ function pinta(k){requestAnimationFrame(pinta);if(document.hidden||!e)return;if(
  else if(!clube)o={lugar:'coletiva',pose:'joia',letra:'C'};else if(f==='pre')o={...o,lugar:'vestiario',pose:e.eu.feito?'joia':'cintura'};
  else if(f==='semana')o=alvo.lesao?{...o,pose:'sentado',lesao:1}:s&&s.treino?s.vida!=null?{...o,pose:Object.values(s.ef||{}).reduce((a,b)=>a+Math.sign(b),0)<0?'cansado':'joia'}:{...o,pose:{pesado:'agacha',leve:'embaixa',descanso:'sentado'}[s.treino]}:{...o,pose:alvo.pos==='Goleiro'?'gk':'embaixa'};
  else if(f==='partida'){if(!p)o={...o,lugar:'estadio',pose:alvo.lesao?'sentado':'palma',lesao:alvo.lesao};else{const q=p.gente.find(x=>x[0]===e.eu.id),meuC=q[1]?p.fora:p.casa;g.cor=corC(e,meuC);o={lugar:'estadio',rival:corC(e,q[1]?p.casa:p.fora),pose:p.estado==='fim'?(p.venceu==null?'palma':p.venceu===q[1]?FESTA[alvo.festa||0]==='aviao'?'bracos':FESTA[alvo.festa||0]:'triste2'):'cintura',animo:p.estado==='fim'&&p.venceu===q[1]}}}
+ else if(f==='estrelas')o={lugar:'estadio',rival:'#ffce3a',animo:1,pose:e.estrela?e.fez==='embaixada'?'embaixa':'palma':'cintura'};
  else if(f==='giro'){const r=(e.res||[]).flatMap(x=>x[4]).find(x=>e.eu&&x[0]===e.eu.nome);o={...o,lugar:'coletiva',pose:r?r[1]>=7?'joia':r[1]<5.6?'cansado':'cintura':'sentado'}}
  else if(f==='premios'){const n=e.resumo&&e.resumo.premios||[];o={lugar:'gala',pose:n.length?'taca':'palma',trofeu:n.includes('Bola de Ouro')?'bola':'taca'}}
  else if(f==='mercado')o={...o,lugar:'coletiva',pose:e.ofertas.length?'reclama':'joia'};
@@ -31750,7 +32435,7 @@ desenha(e){document.body.dataset.aba=aba;document.body.dataset.cria=e.eu&&!e.meu
  else if(e.meu&&e.meu.clube)T.push(['nums',`<div>Temporada ${e.ano}</div><div><b>${e.meu.g}</b>${e.meu.g===1?'gol':'gols'}</div><div><b>${e.meu.a}</b>assist.</div><div><b>${v1(e.meu.n)}</b>nota média</div>${e.meu.pts?`<button data-aba="eu">Evoluir: ${PLURAL(e.meu.pts,'ponto','pontos')}</button>`:''}`]);
  const num=document.activeElement&&document.activeElement.id==='num';T.push(['jornal','<button class="jor" data-aba="jor" aria-label="Abrir o jornal"><canvas></canvas><span class="tag"></span><span class="tx"></span></button>'],['acao',num&&B('acao')?B('acao').__h:decide(e)]);
  if(aba!=='jogo')T.push(['folha',X+(aba==='eu'?perfil(e):aba==='tab'?tabela(e):aba==='tur'?turma(e):aba==='jor'?feed(e):aba==='pre'?premiados(e):historia(e))]);return T},
-efeito(e,a,mudou){chegam(a&&a!==e?a:null,e);jornal(e);fotosDoFeed(e);if(e.fase!=='partida')mirando=null;const p=minha(e);
+efeito(e,a,mudou){chegam(a&&a!==e?a:null,e);jornal(e);fotosDoFeed(e);if(e.fase!=='partida'&&e.fase!=='estrelas')mirando=null;const p=minha(e);
  if(p){const v=visto[p.id],k=p.estado+p.k;visto[p.id]=k;if(v!==k){pinta.ja=0;if(p.estado==='escolha'){mirando=null;toca(523,392,523)}else if(p.estado==='fim'){const g=p.gente.find(x=>x[0]===e.eu.id);if(g&&p.venceu===g[1]){canhoes(2);toca(523,659,784)}}if(p.estado!=='escolha')mirando=null;if(p.estado==='escolha'&&aba!=='jogo'){aba='jogo';mostra();return}}}
  const virou=ultFase&&ultFase!==e.fase;ultFase=e.fase;if(virou){const A=B('acao');if(A){mexe(A,[{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],420);sobe(A.querySelectorAll('.cartas button'),60)}if(e.fase==='premios'){toca(392,523,659);if(e.resumo&&e.resumo.premios.length)setTimeout(()=>canhoes(3),700)}if(e.fase!=='premios'&&aba==='pre')aba='jogo'}
  if(a&&a.meu&&e.meu&&e.meu.ov>a.meu.ov){estoura(document.querySelector('.quem .ov'),40);toca(659,880)}},
