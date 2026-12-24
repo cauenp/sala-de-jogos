@@ -1,0 +1,32 @@
+# Servidor do Última Vigília no Fly.io, em São Paulo.
+# Liga sozinho quando alguém abre o jogo e desliga quando todo mundo sai: só gasta enquanto tem gente.
+app = "ultima-vigilia-sp"
+primary_region = "gru"
+
+[env]
+  PORT = "8080"
+  MAX_SALAS = "4"
+  SITE = "https://sala-de-jogos-loy6.onrender.com/#sobrevivencia"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 150
+    hard_limit = 200
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/saude"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "512mb"

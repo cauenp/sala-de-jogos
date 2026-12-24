@@ -1,0 +1,11 @@
+{
+  "name": "ultima-vigilia-online",
+  "version": "0.3.0",
+  "description": "Servidor do Última Vigília para jogar com amigos",
+  "main": "servidor.js",
+  "type": "module",
+  "private": true,
+  "scripts": { "start": "node servidor.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "socket.io": "^4.8.4" }
+}
