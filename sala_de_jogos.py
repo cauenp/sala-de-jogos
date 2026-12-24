@@ -11,9 +11,11 @@ import hashlib
 import hmac
 import json
 import os
+import queue
 import random
 import re
 import secrets
+import socket
 import tempfile
 import threading
 import time
@@ -32817,7 +32819,7 @@ footer{text-align:center}footer button{padding:10px 18px;font-size:15px}
 </style></head><body><header><h1>Sala de jogos</h1><p>Catorze jogos para jogar sozinho ou com a turma.</p></header>
 <div class="tipos" id="abas" role="tablist" aria-label="Tipo de jogo" hidden><button type="button" role="tab" id="aTurma" aria-controls="modos fila">Jogos da turma</button><button type="button" role="tab" id="aSobre" aria-controls="sobre">Jogos de sobrevivência</button></div>
 <div id="modos"></div><div id="fila" class="fila"></div>
-<section id="sobre" role="tabpanel" aria-labelledby="aSobre" hidden><img src="/vigilia/capa.webp" width="1280" height="720" alt="Um sobrevivente de capacete e mochila encara um bando de zumbis na rua, no fim da tarde" loading="lazy"><div><h2>Última Vigília</h2><p>O estado de São Paulo em 3D, tomado por zumbis. Você começa só com a roupa do corpo. Procure mochila, colete e armas, dirija, monte a sua base e encare cinco chefes.</p><p id="vDia" hidden></p><a class="forte" id="vJoga" href="/vigilia/">Jogar</a><p class="mini">Para uma pessoa, no celular ou no computador. Na primeira vez baixa cerca de 4 MB.</p></div></section><footer><button id="anima" class="outro" type="button"></button></footer>
+<section id="sobre" role="tabpanel" aria-labelledby="aSobre" hidden><img src="/vigilia/capa.webp" width="1280" height="720" alt="Um sobrevivente de capacete e mochila encara um bando de zumbis na rua, no fim da tarde" loading="lazy"><div><h2>Última Vigília</h2><p>O estado de São Paulo em 3D, tomado por zumbis. Você começa só com a roupa do corpo. Procure mochila, colete e armas, dirija, monte a sua base e encare cinco chefes.</p><p id="vDia" hidden></p><a class="forte" id="vJoga" href="/vigilia/">Jogar</a><p class="mini">Sozinho ou com até 8 pessoas, cada uma no seu celular ou computador. Na primeira vez baixa cerca de 4 MB.</p></div></section><footer><button id="anima" class="outro" type="button"></button></footer>
 <dialog id="ficha"><h2 id="fT"></h2><p id="fD"></p><form method="dialog"><label>Seu nome<input id="meu" maxlength="14" autocomplete="off"></label><button class="forte" id="bSegue" type="button">Continuar de onde parei</button><button class="forte" id="bSo" type="button">Jogar sozinho</button><button id="bTurma" type="button">Jogar com amigos</button><p class="erro" id="fE" role="alert"></p><button class="leve" value="">Fechar</button></form></dialog>
 <script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
@@ -33920,11 +33922,179 @@ def le_vigilia():
 
 VIGILIA = le_vigilia()
 
+# Última Vigília com amigos: os aparelhos se ligam direto um no outro, e o mundo roda no de quem criou o grupo.
+# O site só apresenta um ao outro e, se a internet de alguém não deixar, repassa as mensagens dessa pessoa.
+grupos, trava_grupos = {}, threading.Lock()  # código -> {"chave", "dono": Fio, "gente": {id: Fio}}
+MAX_GRUPOS, MAX_FIOS = 40, 160
+
+
+class Fio:
+    """Um WebSocket simples: uma tarefa lê e outra escreve, então ninguém espera por um amigo de internet lenta."""
+
+    def __init__(self, soquete, leitor):
+        self.soquete, self.leitor, self.fila, self.vivo = soquete, leitor, queue.Queue(500), True
+        self.marca, self.gasto = time.monotonic(), 0
+        soquete.settimeout(65)
+        threading.Thread(target=self.escreve, daemon=True).start()
+
+    def manda(self, texto, solto=False):
+        try:
+            self.fila.put_nowait(texto if isinstance(texto, str) else json.dumps(texto, separators=(",", ":")))
+        except queue.Full:
+            if not solto:
+                self.fecha()
+
+    def quadro(self, tipo, dados):
+        n = len(dados)
+        cabeca = bytes([128 | tipo]) + (bytes([n]) if n < 126 else b"\x7e" + n.to_bytes(2, "big") if n < 65536 else b"\x7f" + n.to_bytes(8, "big"))
+        self.soquete.sendall(cabeca + dados)
+
+    def escreve(self):
+        try:
+            while True:
+                texto = self.fila.get()
+                if texto is None:
+                    self.quadro(8, b"")
+                    break
+                self.quadro(1, texto.encode()) if isinstance(texto, str) else self.quadro(10, texto)
+        except (OSError, ValueError):
+            pass
+        self.vivo = False
+        try:
+            self.soquete.shutdown(socket.SHUT_RDWR)  # acorda quem está lendo
+        except OSError:
+            pass
+
+    def fecha(self):
+        self.vivo = False
+        try:
+            self.fila.put_nowait(None)
+        except queue.Full:
+            try:
+                self.soquete.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def le(self):
+        """A próxima mensagem de texto, ou None quando a ligação acaba."""
+        junta = b""
+        while self.vivo:
+            a = self.leitor.read(2)
+            if len(a) < 2 or not a[1] & 128:
+                return None
+            n, tipo = a[1] & 127, a[0] & 15
+            n = int.from_bytes(self.leitor.read(2 if n == 126 else 8), "big") if n > 125 else n
+            if n > 70000 or len(junta) > 70000:
+                return None
+            resto = self.leitor.read(4 + n)
+            if len(resto) < 4 + n:
+                return None
+            dados = (int.from_bytes(resto[4:], "big") ^ int.from_bytes((resto[:4] * (n // 4 + 1))[:n], "big")).to_bytes(n, "big")
+            agora = time.monotonic()
+            if agora - self.marca > 5:
+                self.marca, self.gasto = agora, 0
+            self.gasto += n + 40
+            if self.gasto > 4_000_000:  # muito mais do que o jogo usa
+                return None
+            if tipo == 8:
+                return None
+            if tipo == 9:
+                self.manda_pong(dados)
+            elif tipo in (0, 1, 2):
+                junta += dados
+                if a[0] & 128:
+                    return junta.decode("utf-8", "replace")
+        return None
+
+    def manda_pong(self, dados):
+        try:
+            self.fila.put_nowait(dados[:125])
+        except queue.Full:
+            pass
+
+
+def conversa(fio):
+    """Uma ligação do jogo, do começo ao fim: ou é o dono de um grupo, ou é um convidado."""
+    grupo = eu = None
+    dono = False
+    try:
+        while True:
+            texto = fio.le()
+            if texto is None:
+                return
+            if texto[:1] == "p":  # recado para o outro aparelho: p + quem (6 letras) + tipo + conteúdo
+                if grupo:
+                    if dono:
+                        para = grupo["gente"].get(texto[1:7])
+                        if para:
+                            para.manda("p" + texto[1:], texto[7:8] == "r")
+                    elif grupo["dono"]:
+                        grupo["dono"].manda("p" + eu + texto[7:], texto[7:8] == "r")
+                continue
+            try:
+                d = json.loads(texto)
+                t = d.get("t")
+            except (ValueError, AttributeError):
+                return
+            if t == "oi":
+                fio.manda({"t": "oi"})
+            elif t == "abre" and not grupo:
+                codigo, chave = str(d.get("codigo") or ""), str(d.get("chave") or "")
+                with trava_grupos:
+                    g = grupos.get(codigo)
+                    if g and hmac.compare_digest(g["chave"], chave):  # a internet do dono caiu e voltou
+                        velho, g["dono"] = g["dono"], fio
+                        if velho:
+                            velho.fecha()
+                    elif len(grupos) >= MAX_GRUPOS:
+                        fio.manda({"t": "erro", "erro": "O site está cheio agora. Tente daqui a pouco."})
+                        continue
+                    else:
+                        if g or not re.fullmatch(r"[A-Z0-9]{5}", codigo) or not re.fullmatch(r"[0-9a-f]{32}", chave):
+                            chave = secrets.token_hex(16)
+                            while True:
+                                codigo = "".join(secrets.choice(LETRAS) for _ in range(5))
+                                if codigo not in grupos:
+                                    break
+                        g = grupos[codigo] = {"chave": chave, "dono": fio, "gente": {}}
+                    grupo, dono, eu = g, True, codigo
+                fio.manda({"t": "aberta", "codigo": codigo, "chave": chave})
+            elif t == "entra" and not grupo:
+                with trava_grupos:
+                    g = grupos.get(str(d.get("codigo") or ""))
+                    if not g or not g["dono"]:
+                        fio.manda({"t": "erro", "erro": "Não achei esse grupo. Confira o código, ou veja se quem criou está com o jogo aberto."})
+                        continue
+                    if len(g["gente"]) >= 12:
+                        fio.manda({"t": "erro", "erro": "Muita gente entrando ao mesmo tempo. Tente de novo."})
+                        continue
+                    grupo, eu = g, secrets.token_hex(3)
+                    g["gente"][eu] = fio
+                    g["dono"].manda({"t": "chegou", "id": eu})
+                fio.manda({"t": "entrou", "dono": "dono00"})
+    except (OSError, ValueError):
+        pass
+    finally:
+        fio.fecha()
+        if grupo:
+            with trava_grupos:
+                if not dono:
+                    grupo["gente"].pop(eu, None)
+                    if grupo["dono"]:
+                        grupo["dono"].manda({"t": "saiu", "id": eu})
+                elif grupo["dono"] is fio:
+                    grupo["dono"] = None
+                    for g in grupo["gente"].values():
+                        g.manda({"t": "fim"})
+                        g.fecha()
+                    grupos.pop(eu, None)
+
 
 class Atendente(BaseHTTPRequestHandler):
     """A porta de entrada. O que não é da sala vai para o jogo que está aberto nela."""
     timeout = 20
     manda, sala, biscoito = False, None, ""
+    fios = 0  # quantas ligações do jogo com amigos estão abertas
 
     def log_message(self, *a):
         pass
@@ -33945,6 +34115,24 @@ class Atendente(BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(dados)
+
+    def liga_fio(self):
+        self.close_connection = True
+        chave, origem = self.headers.get("Sec-WebSocket-Key", ""), self.headers.get("Origin", "")
+        if self.headers.get("Upgrade", "").lower() != "websocket" or not chave or origem.split("://")[-1] != self.headers.get("Host", ""):
+            return self.envia({"erro": "Não encontrado"}, 404)
+        if Atendente.fios >= MAX_FIOS:
+            return self.envia({"erro": "O site está cheio agora."}, 503)
+        aceito = base64.b64encode(hashlib.sha1((chave + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encode()).digest()).decode()
+        self.wfile.write(f"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {aceito}\r\n\r\n".encode())
+        self.wfile.flush()
+        with trava_grupos:
+            Atendente.fios += 1
+        try:
+            conversa(Fio(self.connection, self.rfile))
+        finally:
+            with trava_grupos:
+                Atendente.fios -= 1
 
     def entrega_vigilia(self, nome, versao):
         if nome not in VIGILIA:
@@ -34009,6 +34197,8 @@ class Atendente(BaseHTTPRequestHandler):
         rota, _, versao = self.path.partition("?")
         if rota == "/vigilia":
             return self.envia("<meta http-equiv=refresh content='0;url=/vigilia/'>", tipo="text/html")
+        if rota == "/vigilia/fio":
+            return self.liga_fio()
         if rota.startswith("/vigilia/"):
             return self.entrega_vigilia(rota[9:] or "index.html", versao)
         if not self.acha_sala():

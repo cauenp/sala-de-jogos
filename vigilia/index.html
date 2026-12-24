@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16282f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<title>Última Vigília</title><meta name="claude:search" content="Jogo 3D low poly de sobrevivência zumbi em terceira pessoa. Mundo aberto com o estado de São Paulo em miniatura: fome, sede, cansaço, carros, armas com peças, base própria, alianças e cinco chefes. Tem também o modo Cinco noites, com abrigo e ondas. Teclado, controle ou joystick na tela do celular."><meta name="description" content="Sobreviva em um estado de São Paulo tomado por zumbis: procure comida, dirija, monte sua base e enfrente os chefes, sozinho ou com os amigos."><link rel="stylesheet" href="estilo.css?v=28dff442ab"></head>
+<title>Última Vigília</title><meta name="claude:search" content="Jogo 3D low poly de sobrevivência zumbi em terceira pessoa. Mundo aberto com o estado de São Paulo em miniatura: fome, sede, cansaço, carros, armas com peças, base própria, alianças e cinco chefes. Tem também o modo Cinco noites, com abrigo e ondas. Teclado, controle ou joystick na tela do celular."><meta name="description" content="Sobreviva em um estado de São Paulo tomado por zumbis: procure comida, dirija, monte sua base e enfrente os chefes, sozinho ou com os amigos."><link rel="stylesheet" href="estilo.css?v=060e5253bf"></head>
 <body data-tela="inicio">
 <canvas id="tela3d" aria-hidden="true"></canvas><div id="hud" hidden></div>
 <button id="bPausa" aria-label="Pausa e opções"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -22,6 +22,7 @@
 
 <section id="sala" class="quadro" hidden><h2>Seu grupo</h2><div class="codigo"><span>Código</span><b id="sCod"></b></div><div class="copia"><input id="sLink" readonly aria-label="Link do grupo"><button id="sCopia">Copiar link</button></div>
   <div class="cab"><h3>Quem vai</h3><span id="sQtd"></span></div><ul id="sGente"></ul><div class="modos" id="sModo" role="radiogroup" aria-label="Que jogo"><button type="button" role="radio" data-modo="aberto"><b>Mundo aberto</b><span>São Paulo inteiro, carros, base própria e chefes</span></button><button type="button" role="radio" data-modo="noites"><b>Cinco noites</b><span>Uma rua, um abrigo e ondas de zumbis</span></button></div>
+  <p class="nota" id="sDono" hidden>O mundo roda no seu aparelho. Deixe esta página aberta: se você sair, ele fecha para todos. No computador roda melhor.</p>
   <button class="chave" id="sAli" role="switch" aria-checked="true"><span>Começar aliados<small id="sAliN"></small></span><i></i></button><button class="chave" id="sSave" role="switch" aria-checked="false" hidden><span>Continuar o mundo salvo<small id="sSaveN"></small></span><i></i></button>
   <button class="chave" id="sFogo" role="switch" aria-checked="false"><span>Fogo amigo<small id="sFogoN"></small></span><i></i></button>
   <button class="forte" id="sComeca">Começar</button><button class="forte" id="sPronto">Estou pronto</button><p class="nota" id="sAviso" role="status"></p><p class="erro" role="alert"></p><button class="leve" data-volta="sai">Sair do grupo</button></section>
@@ -31,4 +32,4 @@
 <section id="pausa" class="quadro" hidden><h2 id="pTit">Pausa</h2><p class="nota" id="pNota"></p><button class="forte" id="pVolta">Voltar ao jogo</button><button id="oSom"></button><button id="oAuto"></button><button id="oSave" hidden>Baixar o save deste mundo</button><button class="leve" data-volta="sai">Sair da partida</button></section>
 </main>
 <div id="queda" class="faixa" role="status" hidden>Sem conexão. Tentando voltar…</div><div id="semvideo" class="faixa" role="alert" hidden>O desenho 3D parou neste aparelho. Recarregue a página ou tente outro navegador.</div>
-<script>window.SEM_SERVIDOR=window.NA_SALA=true;window.VERSAO='?v=28dff442ab'</script><script type="module" src="jogo.js?v=28dff442ab"></script></body></html>
+<script>window.NA_SALA=true;window.VERSAO='?v=060e5253bf';window.FIO=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/vigilia/fio'</script><script type="module" src="jogo.js?v=060e5253bf"></script></body></html>

@@ -15,7 +15,7 @@ Quinze jogos. Catorze para jogar sozinho, contra robôs, ou com os amigos, cada 
 
 E, na aba **Jogos de sobrevivência**:
 
-- Última Vigília: mundo aberto em 3D no estado de São Paulo, tomado por zumbis. Por enquanto, para uma pessoa. O mundo fica salvo no navegador, e dá para baixar o save. Os arquivos ficam na pasta `vigilia`, que precisa ir junto com `sala_de_jogos.py`.
+- Última Vigília: mundo aberto em 3D no estado de São Paulo, tomado por zumbis. Sozinho ou com até 8 pessoas: quem cria o grupo manda o link ou o código, e os aparelhos se ligam direto um no outro. O mundo roda no aparelho de quem criou e fica salvo nele. Quando a internet de alguém não deixa ligar direto, o site repassa as mensagens dessa pessoa. Os arquivos ficam na pasta `vigilia`, que precisa ir junto com `sala_de_jogos.py`.
 
 **Sozinho:** toque em uma máquina e comece, sem sala nem código. O jogo pausa quando você sai e continua de onde parou.
 
