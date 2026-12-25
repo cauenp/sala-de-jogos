@@ -139,3 +139,17 @@ kbd{font:700 16px/1 Texto,sans-serif}.tec{font-style:normal;display:contents}.te
 .a-lado{grid-template-columns:minmax(0,1fr)}@container (max-width:900px){.a-tempo{font-size:14px;padding:3px 9px 4px 6px}}
 .dirigindo .aga{display:none}@container (max-width:560px){.dedo.aberta .acao{top:auto;bottom:calc(var(--baixo) + 304px)}}
 @container (max-width:560px) and (max-height:740px){.aberta .avisos div{padding:4px 12px;font-size:15px;line-height:1.3}}
+
+.a-mis{all:unset;box-sizing:border-box;pointer-events:auto;cursor:pointer;display:block;width:100%;background:#0f3138d9;border-left:4px solid #7fe0b0;border-radius:4px 10px 10px 4px;padding:6px 10px 7px;color:var(--risco);line-height:1.15}.a-mis[hidden]{display:none}.a-mis small{display:block;font-size:13px;font-weight:600;color:#9fe8c4}.a-mis b{display:block;font-size:16px;font-weight:700;text-wrap:pretty}.a-mis .barra{height:6px;margin-top:5px}.a-mis .barra i{background:#7fe0b0}.a-mis span{display:block;font-size:14px;color:var(--suave);font-variant-numeric:tabular-nums}.a-mis span:empty{display:none}.a-mis:focus-visible{outline:3px solid #fff}
+.a-chefe span{display:block;margin-top:3px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #14272c,0 0 6px #14272c}.a-chefe.bate .barra{box-shadow:0 0 0 2px #fff}.a-chefe.bate b{scale:1.03}
+.num{position:absolute;translate:-50% -100%;font:800 24px/1 Vigilia,Impact,sans-serif;color:#fff3cf;text-shadow:0 2px 0 #14272c,0 0 6px #14272c;animation:sobeN .8s ease-out forwards;pointer-events:none}.num.forte{font-size:34px;color:var(--amarelo)}@keyframes sobeN{to{translate:-50% calc(-100% - 46px);opacity:0}}
+.mira.na-cab i{border-radius:2px;rotate:45deg;scale:.82;border-color:#fff}
+.setas .mis{color:#9fe8c4}.setas .mis i{border-bottom-color:#7fe0b0}
+.a-fuga{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#0f3138e6;pointer-events:auto;padding:16px}.a-fuga>div{max-width:520px;display:grid;gap:14px}.a-fuga h2{color:var(--amarelo)}.a-fuga table{border-collapse:collapse;font-size:18px}.a-fuga td,.a-fuga th{padding:6px 10px 6px 0;text-align:left;border-bottom:1px solid #f3efe033;font-variant-numeric:tabular-nums}
+@container (max-width:900px){.a-mis{padding:4px 7px 5px}.a-mis b{font-size:14px}.a-mis small{font-size:12px}.a-mis span{font-size:12.5px}}
+@container (max-height:430px){.a-mis small{display:none}.a-mis b{font-size:13px}.a-chefe span{font-size:13px}}
+/* O chefe na tela: os avisos descem para não cobrir a vida dele */
+@container (min-width:561px){.a-chefe:not([hidden])~.avisos{top:calc(var(--topo) + 84px)}}
+@container (max-width:1020px) and (min-width:561px) and (max-height:430px){.a-chefe:not([hidden])~.avisos{top:calc(var(--topo) + 70px)}}
+@container (max-width:560px){.a-chefe:not([hidden])~.avisos{top:calc(var(--topo) + 292px)}}
+@container (max-width:1020px) and (min-width:561px) and (max-height:430px){.aberta .avisos{width:max-content;max-width:calc(100cqw - 2*var(--dir) - 360px)}}

@@ -33908,7 +33908,7 @@ def le_vigilia():
     """O jogo de sobrevivência tem 3D e texturas, então fica em arquivos na pasta ao lado."""
     pasta, tipos = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vigilia"), {
         "index.html": "text/html; charset=utf-8", "jogo.js": "text/javascript; charset=utf-8", "estilo.css": "text/css; charset=utf-8",
-        "gente.dat": "application/octet-stream", "mundo.dat": "application/octet-stream", "capa.webp": "image/webp"}
+        "gente.dat": "application/octet-stream", "sons.dat": "application/octet-stream", "mundo.dat": "application/octet-stream", "capa.webp": "image/webp"}
     try:
         achados = {}
         for nome, tipo in tipos.items():
@@ -34038,14 +34038,35 @@ def conversa(fio):
                 return
             if t == "oi":
                 fio.manda({"t": "oi"})
+            elif t == "vivo" and grupo and dono:  # o dono respondeu que ainda está jogando (ou que já está saindo)
+                grupo["vive"] = not d.get("sai")
+                grupo["prova"].set()
             elif t == "abre" and not grupo:
-                codigo, chave = str(d.get("codigo") or ""), str(d.get("chave") or "")
+                codigo, chave, quem = str(d.get("codigo") or ""), str(d.get("chave") or ""), str(d.get("quem") or "")
+                vez = d.get("vez") if isinstance(d.get("vez"), int) else 0
+                # Um amigo quer assumir o grupo: antes, vê se o dono atual está mesmo fora
                 with trava_grupos:
                     g = grupos.get(codigo)
-                    if g and hmac.compare_digest(g["chave"], chave):  # a internet do dono caiu e voltou
-                        velho, g["dono"] = g["dono"], fio
+                    pergunta = g if g and g["dono"] and hmac.compare_digest(g["chave"], chave) and quem != g["quem"] and vez > g["vez"] else None
+                    if pergunta:
+                        pergunta["vive"], pergunta["prova"] = False, threading.Event()
+                        pergunta["dono"].manda({"t": "viva"})
+                if pergunta:
+                    pergunta["prova"].wait(4)
+                with trava_grupos:
+                    g = grupos.get(codigo)
+                    if g and hmac.compare_digest(g["chave"], chave):
+                        mesmo = quem == g["quem"] and vez >= g["vez"]  # a internet do dono caiu e voltou
+                        if not mesmo and (vez <= g["vez"] or g["dono"] and (g is not pergunta or g["vive"])):
+                            fio.manda({"t": "erro", "erro": "O mundo deste grupo já roda em outro aparelho.", "outro": 1})
+                            continue
+                        velho, g["dono"], g["vez"], g["quem"] = g["dono"], fio, vez, quem
                         if velho:
                             velho.fecha()
+                        for amigo in g["gente"].values():  # estavam ligados no dono antigo: entram de novo
+                            amigo.manda({"t": "fim"})
+                            amigo.fecha()
+                        g["gente"] = {}
                     elif len(grupos) >= MAX_GRUPOS:
                         fio.manda({"t": "erro", "erro": "O site está cheio agora. Tente daqui a pouco."})
                         continue
@@ -34056,7 +34077,7 @@ def conversa(fio):
                                 codigo = "".join(secrets.choice(LETRAS) for _ in range(5))
                                 if codigo not in grupos:
                                     break
-                        g = grupos[codigo] = {"chave": chave, "dono": fio, "gente": {}}
+                        g = grupos[codigo] = {"chave": chave, "dono": fio, "gente": {}, "vez": vez, "quem": quem, "vive": False, "prova": threading.Event()}
                     grupo, dono, eu = g, True, codigo
                 fio.manda({"t": "aberta", "codigo": codigo, "chave": chave})
             elif t == "entra" and not grupo:
