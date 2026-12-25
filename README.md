@@ -1,9 +1,10 @@
 # Sala de jogos
 
-Vinte e cinco jogos. Vinte e quatro para jogar sozinho, contra robôs, ou com os amigos, cada um na sua casa:
+Vinte e seis jogos. Vinte e cinco para jogar sozinho ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
+- Dublagem: a cena passa sem som, quem criou a sala separa quem fala em cada pedaço, cada um grava a sua voz e a turma assiste a tudo junto no fim. Tem filmes de verdade, cenas animadas e um banco com os vídeos da própria pessoa, que fica só no aparelho dela.
 - Desenho e Mímica (presencial: a turma no mesmo lugar, com um celular só)
 - Leilão Marvel, Leilão Multiverso, Leilão Pokémon e Leilão NBA
 - Carreira NBA e Carreira Futebol
@@ -35,6 +36,8 @@ E, na aba **Jogos de sobrevivência**:
 **Com amigos:** crie a sala, mande o link e escolham a máquina juntos.
 
 **No mesmo lugar:** abra o Desenho e Mímica na página inicial, monte de 2 a 4 times e passem o celular de mão em mão.
+
+As cenas de filmes da Dublagem são trechos de Tears of Steel, Big Buck Bunny e Sintel, da [Blender Foundation](https://studio.blender.org/films/) (CC BY 3.0), sem o som original. Elas ficam na pasta `cenas`, que também precisa ir junto com `sala_de_jogos.py`. As vozes gravadas e os vídeos das pessoas ficam só na memória do site enquanto a partida existe.
 
 Projeto de fã, sem ligação com as marcas citadas. Os corpos e as roupas do Última Vigília vêm do [MakeHuman](http://www.makehumancommunity.org) (CC0), e o 3D usa [Three.js](https://threejs.org).
 
