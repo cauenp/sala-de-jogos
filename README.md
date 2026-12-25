@@ -1,10 +1,10 @@
 # Sala de jogos
 
-Vinte e seis jogos. Vinte e cinco para jogar sozinho ou com os amigos, cada um na sua casa:
+Vinte e cinco jogos. Vinte e quatro para jogar sozinho ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
-- Dublagem: a cena passa sem som, quem criou a sala separa quem fala em cada pedaço, cada um grava a sua voz e a turma assiste a tudo junto no fim. Tem filmes de verdade, cenas animadas e um banco com os vídeos da própria pessoa, que fica só no aparelho dela.
+- Dublagem (pronta, mas ainda escondida no site; para mostrar, tire `dubla` de `GUARDADOS` no começo de `sala_de_jogos.py`): a cena passa sem som, quem criou a sala separa quem fala em cada pedaço, cada um grava a sua voz e a turma assiste a tudo junto no fim. Tem filmes de verdade, cenas animadas e um banco com os vídeos da própria pessoa, que fica só no aparelho dela.
 - Desenho e Mímica (presencial: a turma no mesmo lugar, com um celular só)
 - Leilão Marvel, Leilão Multiverso, Leilão Pokémon e Leilão NBA
 - Carreira NBA e Carreira Futebol

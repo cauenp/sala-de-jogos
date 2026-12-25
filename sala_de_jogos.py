@@ -33154,7 +33154,7 @@ const CEN={
  async ferro(){vozes('Mão de ferro');await grande('Mão de ferro','11 a 11: ninguém vê as próprias cartas',1300)},
  async onze(t){await grande('Mão de onze',nomeT(t)+(nosso(t)?(firme.duplas?' decidimos':' decide'):' decide'+(firme.duplas?'m':''))+' se joga valendo 3',1000)},
  async jogaonze(id){balao(sentado(id),'Vamos jogar!');nota(523,659);await pausa(500)},
- async joga(id,c,man){const v=vaga(firme,id),de=deOnde(id);sel=null;S.carta();const w=getComputedStyle($('palco')).getPropertyValue('--cw');await voa(`<div style="--w:${w}">${c?cb(c,man?'man':''):cb('?')}</div>`,de,ret(v),{d:man?300:380,alto:man?130:50,s0:id===eu()?1.35:.5,g:parseFloat(v.style.getPropertyValue('--g')),g0:id===eu()?0:-30});v.innerHTML=c?cb(c):cb('?');S.bate();if(man){balanca(c[1]==='p'?16:9);mexe(q1('.tabua'),[{transform:'rotateX(34deg) translateY(0)'},{transform:'rotateX(34deg) translateY(14px)'},{transform:'rotateX(34deg)'}],260);if(c[1]==='p')await grande('Zap!','',620,'#ffd95e')}},
+ async joga(id,c,man){const v=vaga(firme,id),de=deOnde(id);sel=null;S.carta();const w=getComputedStyle($('palco')).getPropertyValue('--cw');await voa(`<div style="--w:${w}">${c?cb(c,man?'man':''):cb('?')}</div>`,de,ret(v),{d:man?300:380,alto:man?130:50,s0:id===eu()?1.35:.5,g:parseFloat(v.style.getPropertyValue('--g')),g0:id===eu()?0:-30});v.innerHTML=c?cb(c):cb('?');S.bate();if(man){balanca(c[1]==='p'?16:9);mexe(q1('.tabua'),[{translate:'0 0'},{translate:'0 14px'},{translate:'0 0'}],260);if(c[1]==='p')await grande('Zap!','',620,'#ffd95e')}},
  async vaza(t,id){await pausa(260);const v=qq('.jogada');for(const x of v)x.classList.add(id&&x.dataset.id===id?'boa':'fraca');if(!id){nota(400,400);await grande('Empatou','',550)}else nota(...(nosso(t)===false?[440,370]:[587,784]));await pausa(620);const p=id?ret(sentado(id)):ret(q1('.monteT'));for(const x of v){const r=ret(x);voa(x.innerHTML.replace('<button','<button style="--w:60px"'),r,p,{d:340,s1:.2,o1:0,alto:10});x.remove()}S.carta();await pausa(260)},
  async truco(id,v){balao(sentado(id),NV[v],2400);vozes(v===3?'Truco, ladrão!':NV[v]);S.bum();balanca(9+v);await grande(NV[v],nm(id)+' quer que a mão valha '+v,1000,'#ffd23f')},
  async aceita(id,v){balao(sentado(id),'Desce!',1900);S.bate();nota(392,523,659);await grande('Vale '+v,nm(id)+' aceit'+verbo(id,'ou','ou'),700)},
@@ -39477,7 +39477,7 @@ dialog{border:0;border-radius:18px;background:var(--luz);color:var(--tinta);padd
 #abas{max-width:100%;margin:-3px}#sobre{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);width:100%;max-width:1240px;background:#1d2656;box-shadow:0 0 0 2px #4a56ab;border-radius:20px;overflow:hidden;animation:chega .4s cubic-bezier(.2,1.2,.4,1)}#sobre img{display:block;width:100%;height:100%;min-height:300px;object-fit:cover}#sobre>div{padding:clamp(20px,2.6vw,38px);display:grid;gap:14px;align-content:center}#sobre h2{font:400 clamp(28px,3vw,42px)/1.08 Letreiro,Impact,sans-serif;margin:0;text-wrap:balance}#sobre p{color:#d3d7f2}#sobre .mini{color:var(--suave);font-size:15px}#vDia{font-weight:700;color:var(--ficha)!important}#vJoga{display:block;text-align:center;text-decoration:none;color:var(--tinta);font-weight:700;font-size:19px;border-radius:12px;padding:16px;transition:transform .16s cubic-bezier(.2,1.5,.4,1)}#vJoga:active{transform:scale(.97)}
 footer{text-align:center}footer button{padding:10px 18px;font-size:15px}
 @media(max-width:1180px){#fila{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:900px){#fila{grid-template-columns:repeat(4,minmax(0,1fr))}#sobre{grid-template-columns:minmax(0,1fr)}#sobre img{height:auto;min-height:0;aspect-ratio:16/9}}@media(prefers-reduced-motion:reduce){#sobre{animation:none}}@media(max-width:640px){body{padding-top:20px;gap:18px}header p{font-size:17px}#modos{grid-template-columns:minmax(0,1fr);gap:14px}.modo{padding:17px 16px}#fila{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px}}
-</style></head><body><header><h1>Sala de jogos</h1><p>Vinte e cinco jogos para jogar sozinho ou com a turma.</p></header>
+</style></head><body><header><h1>Sala de jogos</h1><p>Vinte e quatro jogos para jogar sozinho ou com a turma.</p></header>
 <div class="tipos" id="abas" role="tablist" aria-label="Tipo de jogo" hidden><button type="button" role="tab" id="aTurma" aria-controls="modos fila">Jogos da turma</button><button type="button" role="tab" id="aSobre" aria-controls="sobre">Jogos de sobrevivência</button></div>
 <div id="modos"></div><div id="tiposP" class="tipos" hidden></div><div id="fila" class="fila"></div>
 <section id="sobre" role="tabpanel" aria-labelledby="aSobre" hidden><img src="/vigilia/capa.webp" width="1280" height="720" alt="Um sobrevivente de capacete e mochila encara um bando de zumbis na rua, no fim da tarde" loading="lazy"><div><h2>Última Vigília</h2><p>O estado de São Paulo em 3D, tomado por zumbis. Você começa só com a roupa do corpo. Procure mochila, colete e armas, dirija, monte a sua base e encare cinco chefes.</p><p id="vDia" hidden></p><a class="forte" id="vJoga" href="/vigilia/">Jogar</a><p class="mini">Sozinho ou com até 8 pessoas, cada uma no seu celular ou computador. Na primeira vez baixa cerca de 4 MB.</p></div></section><footer><button id="anima" class="outro" type="button"></button></footer>
@@ -39593,7 +39593,7 @@ else{const ult=le('so-jogo'),segue=meio.includes(ult)?ult:meio[0];
   $('ver').onclick=()=>$('tiposP').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
   // A aba dos jogos de sobrevivência
   if('%SOBREV%'){const aba=s=>{for(const[i,v]of[['aTurma',!s],['aSobre',s]]){$(i).className=v?'sim':'';$(i).setAttribute('aria-selected',v);$(i).tabIndex=v?0:-1}$('modos').hidden=$('fila').hidden=$('tiposP').hidden=s;$('sobre').hidden=!s};
-    document.querySelector('header p').textContent='Vinte e seis jogos para jogar sozinho ou com a turma.';$('abas').hidden=false;const troca=s=>{aba(s);history.replaceState(null,'',s?'#sobrevivencia':location.pathname)};$('aTurma').onclick=()=>troca(false);$('aSobre').onclick=()=>troca(true);
+    document.querySelector('header p').textContent='Vinte e cinco jogos para jogar sozinho ou com a turma.';$('abas').hidden=false;const troca=s=>{aba(s);history.replaceState(null,'',s?'#sobrevivencia':location.pathname)};$('aTurma').onclick=()=>troca(false);$('aSobre').onclick=()=>troca(true);
     $('abas').onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const s=e.key==='ArrowRight';troca(s);$(s?'aSobre':'aTurma').focus()}};onhashchange=()=>aba(location.hash==='#sobrevivencia');
     try{const d=JSON.parse(le('vigilia-mundo')||'null');if(d&&d.dia){$('vDia').textContent='Seu mundo está no dia '+(+d.dia)+'.';$('vDia').hidden=false;$('vJoga').textContent='Continuar'}}catch{}aba(location.hash==='#sobrevivencia')}
   if(tua)$('volta').onclick=()=>location.href='/'+tua;$('nova').onclick=()=>cria({});$('sobe').onclick=()=>$('arq').click();
@@ -40214,6 +40214,12 @@ SO_ROBOS = {"quiz": 3, "marvel": 3, "multi": 3, "poke": 3, "ultima": 3, "nba": 3
             "truco": 3, "poquer": 5, "domino": 3, "aluguel": 3, "conquista": 3, "casarao": 3, "mes": 3, "ludo": 3, "naval": 2, "cara": 2, "dubla": 0}  # na Dublagem não tem robô: a pessoa grava e assiste
 MAX_SO, SO_PARADO = 40, 900                   # partidas de uma pessoa só ao mesmo tempo, e quando fechar as esquecidas (o save fica no navegador)
 PASTA = tempfile.mkdtemp(prefix="salas_") if NO_AR else os.path.dirname(os.path.abspath(__file__))
+# Jogos prontos que ainda não aparecem no site. Para mostrar um, é só tirar o nome dele daqui
+GUARDADOS = ("dubla",)
+for _n in GUARDADOS:
+    NOMES.pop(_n), SO_ROBOS.pop(_n, None)
+if GUARDADOS:
+    PAGINA_SALA, PAGINA_PORTA, PAGINA_AMIGO = (p.replace("const DA_SALA=", f"for(const k of {json.dumps(GUARDADOS)})delete JOGOS[k];const DA_SALA=", 1) for p in (PAGINA_SALA, PAGINA_PORTA, PAGINA_AMIGO))
 trava = threading.RLock()
 salas = {}      # código -> sala
 criadas = {}    # endereço de quem criou -> horários, para ninguém lotar o site
@@ -40361,6 +40367,87 @@ def quiz_sozinho(sala, m):
                 m.acao_apresentador({"acao": "proxima"})
 
 
+VISUAL_MESA = r'''<style>
+#palco>[data-b=mesa]{--angulo:0deg;--desvio:0px;perspective:1050px}
+#palco .chao{background:radial-gradient(ellipse,#435352,#142528 55%,#081417)}
+#palco .tabua,#palco .oval{transform:translateX(var(--desvio)) rotateY(var(--angulo)) rotateX(40deg);transform-style:preserve-3d;transition:transform .14s ease-out}
+#palco .genteT{translate:var(--desvio) 0;transition:translate .14s ease-out;position:absolute;inset:0;pointer-events:none}
+#palco .tampo,#palco .pano{background:repeating-linear-gradient(55deg,#ffffff05 0 1px,transparent 1px 3px),radial-gradient(ellipse at 45% 35%,#168568,#065145 65%,#043330);box-shadow:inset 0 0 28px #001b17,0 0 0 3px #e2bc72,0 0 0 13px #693d27,0 0 0 16px #351c14,0 20px 0 15px #21130e,0 48px 48px 18px #0009}
+#palco .pano{background:radial-gradient(ellipse,#215c75,#092c40)}
+#palco .tampo:before,#palco .pano:before{border:1px solid #e8cc8988}
+#palco .vale{color:#fff3cf}
+#palco .vale b{color:#ffcf4d}
+.figura{position:absolute;inset:4%;perspective:160px;font-size:var(--or,54px);pointer-events:none}
+.figura *{position:absolute;display:block;box-sizing:border-box}
+.figura .busto{bottom:-6%;left:-19%;width:138%;height:51%;border-radius:50% 50% 18% 18%;background:linear-gradient(100deg,#0006,transparent 40%,#0004),var(--roupa);box-shadow:0 3px 5px #0006}
+.figura .cabeca{width:69%;height:76%;left:15%;top:-8%;transform-style:preserve-3d;transform:rotateY(var(--yaw,0deg));transition:transform .35s ease-out}
+.figura .pele,.figura .orelha,.figura .dedo{background:radial-gradient(circle at 35% 30%,#ffffff40,transparent 44%,#32120759),var(--pele)}
+.figura .pele{inset:0;border-radius:46% 46% 48% 48%;box-shadow:0 2px 3px #0006}
+.figura .orelha{width:26%;height:32%;top:43%;left:-10%;border-radius:50%;box-shadow:.55em 0 var(--pele)}
+.figura .cabelo{inset:-5% -3% 67%;background:linear-gradient(155deg,#ffffff25,transparent),var(--fio);border-radius:60% 50% 20% var(--franja)}
+.figura .olhos{left:23%;top:44%;width:11%;height:15%;background:#231922;border-radius:50%;box-shadow:.27em 0 #231922;transform:translateZ(.09em)}
+.figura .boca{left:34%;top:67%;width:32%;height:14%;border-bottom:2px solid #672f29;border-radius:50%;transform:translateZ(.06em)}
+.figura .dedo{width:29%;height:28%;border-radius:50%;bottom:-7%;left:-16%}
+.figura .dedo:last-child{left:87%}
+#palco .comCorpo .rosto{overflow:visible}
+.comCorpo .rosto>.av{visibility:hidden}
+#palco .comCorpo .leq,#palco .comCorpo .par2:not(.ab){position:absolute;top:calc(var(--or,54px)*.66);left:50%;transform:translateX(-50%);--w:calc(var(--or,54px)*.32);height:auto;pointer-events:none}
+#palco .comCorpo .par2:not(.ab){margin:0}
+#palco .comCorpo .par2:not(.ab) .cb+.cb{margin-left:-5px}
+.comCorpo strong{position:relative;z-index:2}
+.comCorpo.vez .busto{outline:2px solid #ffdc83}
+#palco .jogadorLocal .rosto{display:none}
+#palco [data-b=mao]:has(.cb)::before,#palco [data-b=mao]:has(.cb)::after{content:'';position:absolute;width:calc(var(--hw)*.53);height:calc(var(--hw)*.96);bottom:calc(var(--hw)*-.55);background:linear-gradient(110deg,#915438,#e7ac7c 45%,#a75e40);border-radius:50% 45% 20% 20%;box-shadow:0 0 9px #0004;z-index:4;pointer-events:none;transform:translateX(calc(var(--hw)*-.68)) rotate(26deg)}
+#palco [data-b=mao]:has(.cb)::after{transform:translateX(calc(var(--hw)*.68)) rotate(-26deg)}
+@media(prefers-reduced-motion:reduce){#palco .tabua,#palco .genteT,.figura .cabeca{transition:none}}
+
+#palco .oval .comum,#palco .oval .poteP{translate:0 0 4px}
+#palco .genteT .comCorpo.vez .dedo:last-child,#palco .genteP .comCorpo.vez .dedo:last-child{translate:0 -24%;transition:translate .25s}
+</style>
+<script>
+(()=>{
+const palco=document.getElementById('palco'),truco=__TRUCO__;
+const look=window.mesaLook={angle:0,poses:{}};
+function turn(v){
+ const mesa=palco.querySelector('[data-b=mesa]');
+ if(!mesa||!mesa.querySelector('.tabua'))return;
+ look.angle=Math.round(Math.max(-42,Math.min(42,v)));
+ mesa.style.setProperty('--desvio',(-look.angle*innerWidth*.00085)+'px');
+ mesa.style.setProperty('--angulo',(-look.angle*.28)+'deg');
+}
+let touch=null;
+if(truco){
+ palco.style.touchAction='pan-y pinch-zoom';
+ const ignore=t=>t.closest('button,input,select,a,[data-b=mao],[data-b=fala],.pedido');
+ palco.addEventListener('pointerdown',v=>{
+ if(v.pointerType!=='mouse'&&v.isPrimary&&!ignore(v.target))touch=[v.pointerId,v.clientX,look.angle]
+ });
+ palco.addEventListener('pointermove',v=>{
+ if(v.pointerType==='mouse'){if(!ignore(v.target))turn((v.clientX/innerWidth-.5)*94)}
+ else if(touch&&v.pointerId===touch[0])turn(touch[2]+(v.clientX-touch[1])*105/innerWidth)
+ });
+ for(const k of ['pointerup','pointercancel'])window.addEventListener(k,()=>touch=null);
+ palco.addEventListener('dblclick',v=>{if(!ignore(v.target))turn(0)});
+ window.addEventListener('keydown',v=>{if(v.key==='Home')turn(0)});
+ window.addEventListener('blur',()=>turn(0))
+}
+look.paint=(s,id,local)=>{
+ if(local){s.classList.add('jogadorLocal');return}
+ const r=s.querySelector('.rosto');if(!r)return;
+ if(!r.querySelector('.figura')){
+ s.classList.add('comCorpo');
+ const seed=parseInt(id,16)||1;
+ r.style.setProperty('--pele',['#f1ba89','#a96a45','#77412c','#d99561'][seed%4]);
+ r.style.setProperty('--fio',['#211917','#4a281d','#9e572c','#352f3a'][(seed>>2)%4]);
+ r.style.setProperty('--roupa','hsl('+(seed%360)+' 53% 46%)');
+ r.style.setProperty('--franja',seed%2?'70%':'12%');
+ r.insertAdjacentHTML('beforeend','<div class="figura" aria-hidden="true"><i class="busto"></i><i class="cabeca"><i class="orelha"></i><i class="pele"></i><i class="cabelo"></i><i class="olhos"></i><i class="boca"></i></i><i class="dedo"></i><i class="dedo"></i></div>')
+ }
+ s.style.setProperty('--yaw',-(look.poses[id]||0)+'deg')
+};
+})();
+</script>'''
+
 class Sala:
     """Uma turma: quem está, em que jogo, e o andamento de cada jogo."""
 
@@ -40391,6 +40478,11 @@ class Sala:
         m.Atendente.envia = Atendente.envia
         if nome == "dubla":
             m.TEM_FILMES, m.cabe = bool(CENAS), cabe_na_memoria
+        if nome == 'truco':
+            m.PAGINA = m.PAGINA.replace('</body>', VISUAL_MESA.replace('__TRUCO__', 'true' if nome == 'truco' else 'false') + '</body>')
+            m.PAGINA = m.PAGINA.replace("tem.delete(id);const[x,y]=lugar", "window.mesaLook?.paint(s,id,id===eu());tem.delete(id);const[x,y]=lugar")
+            m.PAGINA = m.PAGINA.replace("pede('estado')", "pede('estado',{olhar:window.mesaLook?.angle||0})").replace('function recebe(x){', 'function recebe(x){if(window.mesaLook&&x.olhares)window.mesaLook.poses=x.olhares;')
+            olhares = {}
         m.vistos = {}
         trata = m.Atendente.trata
 
@@ -40412,7 +40504,14 @@ class Sala:
                     if j["nome"].lower() == quem and not j.get("robo") and time.monotonic() - m.vistos.get(senha, -99) > 10:
                         m.vistos[senha] = time.monotonic()
                         return {"senha": senha}, 200
-            return trata(pedido, d)
+            resposta, status = trata(pedido, d)
+            if nome == 'truco' and status == 200 and pedido.path == '/api/estado':
+                agora = time.monotonic()
+                pessoa = m.jogadores.get(d.get('senha')) if isinstance(d.get('senha'), str) else None
+                if pessoa and type(d.get('olhar')) is int:
+                    olhares[pessoa['id']] = (max(-42, min(42, d['olhar'])), agora)
+                resposta['olhares'] = {i:a for i,(a,t) in olhares.items() if agora-t<3}
+            return resposta, status
         m.Atendente.trata = trata_e_reconhece
         m.originais = {p: getattr(m, p) for p in ("PAGINA", "PAGINA_APRESENTADOR", "PAGINA_TELAO", "PAGINA_JOGADOR") if hasattr(m, p)}
         if self.so and nome == "quiz":
