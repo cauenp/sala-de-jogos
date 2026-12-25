@@ -1,6 +1,6 @@
 # Sala de jogos
 
-Quinze jogos. Catorze para jogar sozinho, contra robôs, ou com os amigos, cada um na sua casa:
+Vinte e cinco jogos. Vinte e quatro para jogar sozinho, contra robôs, ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
@@ -12,6 +12,19 @@ Quinze jogos. Catorze para jogar sozinho, contra robôs, ou com os amigos, cada 
 - Último Sobrevivente
 - Magnata
 - Quem da Turma? (só com amigos)
+
+Cartas e tabuleiro:
+
+- Truco Paulista: 2, 4 ou 6 pessoas, com vira, manilha, sinais para o parceiro e mão de onze.
+- Pôquer: Texas com fichas de brincadeira, até 8 pessoas. Sem dinheiro de verdade.
+- Dominó: em dupla ou cada um por si, até 4 pessoas.
+- Rei do Aluguel: compre o litoral de São Paulo, construa e cobre aluguel, até 8 pessoas.
+- Conquista: territórios, dados e objetivos secretos, até 6 pessoas.
+- O Casarão: descubra quem levou a esmeralda, com o quê e onde, até 6 pessoas.
+- Fim do Mês: contas, negócios e salário em um calendário, até 8 pessoas.
+- Ludo: clássico ou com poderes, até 4 pessoas.
+- Batalha Naval: até 6 frotas, com radar, bomba e torpedo.
+- Que Cara É Essa?: perguntas de sim ou não, até 8 pessoas.
 
 E, na aba **Jogos de sobrevivência**:
 
