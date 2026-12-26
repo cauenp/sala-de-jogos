@@ -1,6 +1,6 @@
 # Sala de jogos
 
-Vinte e cinco jogos. Vinte e quatro para jogar sozinho ou com os amigos, cada um na sua casa:
+Vinte e seis jogos. Vinte e cinco para jogar sozinho ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
@@ -16,6 +16,7 @@ Vinte e cinco jogos. Vinte e quatro para jogar sozinho ou com os amigos, cada um
 
 Cartas e tabuleiro:
 
+- Bar do Blefe: em 3D e primeira pessoa, até 8 pessoas. Cartas viradas, mentira, gestos com a mão e um alçapão. Todo mundo vê para onde cada um está olhando. Os arquivos ficam na pasta `bar`, que precisa ir junto com `sala_de_jogos.py`.
 - Truco Paulista: 2, 4 ou 6 pessoas, com vira, manilha, sinais para o parceiro e mão de onze.
 - Pôquer: Texas com fichas de brincadeira, até 8 pessoas. Sem dinheiro de verdade.
 - Dominó: em dupla ou cada um por si, até 4 pessoas.
