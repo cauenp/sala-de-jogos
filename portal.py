@@ -2,24 +2,28 @@ import http.client, os, subprocess, threading, time, socket
 from pathlib import Path
 from top100 import Handler, ThreadingHTTPServer
 lock = threading.Lock()
-node = None
+nodes = {}
 top = None
+# jogos com servidor próprio em Node: rota -> arquivo
+SERVIDORES = {'vida-em-sociedade':'server.js','donos-da-bola':'donos/servidor.js'}
 
-def porta(vida):
-    global node, top
+def porta(jogo):
+    global top
     with lock:
-        if not vida:
+        if not jogo:
             if top is None:
                 top = ThreadingHTTPServer(('127.0.0.1',0), Handler)
                 threading.Thread(target=top.serve_forever,daemon=True).start()
             return top.server_port
+        node = nodes.get(jogo)
         if node is None or node.poll() is not None:
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1',0))
                 port = sock.getsockname()[1]
-            node = subprocess.Popen(['node',str(Path(__file__).parent/'server.js')],env=dict(os.environ,PORT=str(port)))
+            node = subprocess.Popen(['node',str(Path(__file__).parent/SERVIDORES[jogo])],env=dict(os.environ,PORT=str(port)))
             node.port = port
-            for _ in range(80):
+            nodes[jogo] = node
+            for _ in range(400):
                 try:
                     with socket.create_connection(('127.0.0.1',port),.1): break
                 except OSError: time.sleep(.025)
@@ -27,19 +31,20 @@ def porta(vida):
 
 def atender(h):
     path = h.path
-    vida = path.startswith('/vida-em-sociedade')
-    if vida and path.partition('?')[0]=='/vida-em-sociedade':
+    jogo = path.partition('?')[0].split('/')[1]
+    if jogo not in SERVIDORES: jogo = None
+    if jogo and path.partition('?')[0]=='/'+jogo:
         h.send_response(307)
-        h.send_header('Location',path.replace('/vida-em-sociedade','/vida-em-sociedade/',1))
+        h.send_header('Location',path.replace('/'+jogo,'/'+jogo+'/',1))
         h.end_headers()
         return
-    if not vida and path.startswith('/top100/'):
+    if not jogo and path.startswith('/top100/'):
         path = path[7:]
     try:
         size = int(h.headers.get('Content-Length','0'))
-        if not 0 <= size <= 65536: return h.send_error(413)
+        if not 0 <= size <= (4194304 if path == '/donos-da-bola/api/restaurar' else 65536): return h.send_error(413)
         headers = {k:h.headers[k] for k in ('Authorization','Content-Type') if k in h.headers}
-        conn = http.client.HTTPConnection('127.0.0.1',porta(vida),timeout=15)
+        conn = http.client.HTTPConnection('127.0.0.1',porta(jogo),timeout=40)
         try:
             conn.request(h.command,path,h.rfile.read(size) if size else None,headers)
             res = conn.getresponse()

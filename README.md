@@ -1,6 +1,6 @@
 # Sala de jogos
 
-Vinte e seis jogos. Vinte e cinco para jogar sozinho ou com os amigos, cada um na sua casa:
+Vinte e oito jogos. Vinte e sete para jogar sozinho ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
