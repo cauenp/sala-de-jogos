@@ -1,0 +1,353 @@
+/* ============================================================
+   Vida em Sociedade — estilos
+   Interface obrigatória (print de referência):
+   topo vermelho, faixa nome+saldo, diário branco,
+   barra azul com botão verde +Idade, barras de atributos.
+   Texturas leves só com CSS (gradientes), nada pesado.
+   ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --vermelho: #e42313;
+  --vermelho-escuro: #b81a0d;
+  --azul-barra: #0b5fa5;
+  --azul-nome: #1464b0;
+  --verde: #37b24d;
+  --verde-escuro: #2b8a3e;
+  --faixa: #e8eef4;
+  --texto: #333;
+  --texto-suave: #6b7280;
+  --borda: #dbe2ea;
+  --ambar: #f2b33d;
+  --perigo: #e03131;
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--texto);
+  background: #f4f6f8;
+  display: flex;
+  flex-direction: column;
+  /* espaço para a barra inferior fixa não cobrir o conteúdo */
+  padding-bottom: calc(118px + env(safe-area-inset-bottom));
+}
+
+button { font: inherit; cursor: pointer; border: none; background: none; }
+.escondida { display: none !important; }
+
+/* ---------- Topo vermelho ---------- */
+.topo {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px;
+  color: #fff;
+  background:
+    radial-gradient(600px 120px at 50% -40px, rgba(255,255,255,.28), transparent 60%),
+    linear-gradient(180deg, #f0341f, var(--vermelho) 55%, var(--vermelho-escuro));
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+.logo { font-size: 1.35rem; font-weight: 800; letter-spacing: .2px; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.logo-icone { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.topo-direita { display: flex; gap: 8px; }
+.icone-topo {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.85); color: #fff;
+  font-size: 1rem; display: grid; place-items: center;
+  transition: transform .16s ease, background .16s ease;
+}
+.icone-topo:active { transform: scale(.92); background: rgba(255,255,255,.2); }
+
+/* ---------- Faixa nome + saldo ---------- */
+.faixa-personagem {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; padding: 8px 14px;
+  background: linear-gradient(180deg, #f2f6fa, var(--faixa));
+  border-bottom: 1px solid var(--borda);
+}
+.personagem-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar-grande {
+  width: 42px; height: 42px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; font-size: 1.5rem;
+  background: #fff; border: 2px solid #cfe3d2;
+}
+.nome-linha { display: flex; align-items: center; gap: 6px; }
+.nome-linha strong { color: var(--azul-nome); font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.info-i {
+  width: 16px; height: 16px; border-radius: 3px; flex: none;
+  background: #4dabf7; color: #fff; font-size: .7rem; font-weight: 700;
+  display: grid; place-items: center;
+}
+.personagem-info small { color: var(--texto-suave); }
+.saldo { text-align: right; flex: none; }
+.saldo strong { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.saldo small { color: var(--texto-suave); }
+
+/* ---------- Layout jogo + painel ---------- */
+.layout { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; display: flex; gap: 14px; align-items: flex-start; }
+.coluna-jogo { flex: 1; min-width: 0; background: #fff; min-height: 60vh; display: flex; flex-direction: column; }
+.tela { padding: 16px; flex: 1; }
+
+/* Painel lateral: escondido no celular, aparece no computador */
+.painel { display: none; }
+@media (min-width: 900px) {
+  .painel {
+    display: block; width: 340px; flex: none;
+    position: sticky; top: 118px;
+    max-height: calc(100vh - 250px); overflow: auto;
+    background: #fff; border: 1px solid var(--borda); border-radius: 14px;
+    margin-top: 14px; padding: 12px;
+    box-shadow: 0 4px 18px rgba(15,35,60,.08);
+  }
+  .coluna-jogo { border: 1px solid var(--borda); border-radius: 14px; margin-top: 14px; overflow: hidden; }
+}
+
+/* ---------- Diário da vida ---------- */
+.diario { max-width: 640px; }
+.entrada { margin-bottom: 18px; animation: subir .24s ease both; }
+.entrada h3 { color: var(--azul-nome); font-size: 1rem; margin-bottom: 4px; }
+.entrada p { line-height: 1.45; margin-bottom: 3px; }
+.entrada .destaque { font-weight: 700; }
+@keyframes subir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Atributos ---------- */
+.atributos { padding: 14px 16px 18px; border-top: 1px solid var(--borda); background: #fff; }
+.atributo { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; margin-bottom: 8px; }
+.atributo label { font-size: .92rem; }
+.trilho { height: 20px; background: #e9ecef; border-radius: 3px; overflow: hidden; }
+.preenchimento {
+  height: 100%; min-width: 34px; padding-right: 6px;
+  display: flex; align-items: center; justify-content: flex-end;
+  color: #fff; font-size: .78rem; font-weight: 700;
+  background: linear-gradient(180deg, #51cf66, var(--verde));
+  transition: width .45s ease;
+}
+.preenchimento.medio { background: linear-gradient(180deg, #fab005, #f08c00); }
+.preenchimento.baixo { background: linear-gradient(180deg, #ff6b6b, var(--perigo)); }
+
+/* ---------- Barra inferior azul + botão verde ---------- */
+.barra-inferior {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: flex; align-items: flex-end; justify-content: space-around;
+  padding: 26px 6px calc(8px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(700px 90px at 50% -30px, rgba(255,255,255,.22), transparent 60%),
+    linear-gradient(180deg, #1273c4, var(--azul-barra));
+  box-shadow: 0 -2px 10px rgba(0,0,0,.25);
+}
+.nav-item { color: #fff; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 62px; min-height: 52px; }
+.nav-item small { font-size: .72rem; }
+.nav-icone {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 1.05rem;
+  border: 2px solid rgba(255,255,255,.35);
+  transition: transform .16s ease;
+}
+.nav-item:active .nav-icone { transform: scale(.9); }
+.nav-item.ativo .nav-icone { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+.nav-icone.laranja { background: #fd7e14; }
+.nav-icone.azul-claro { background: #4dabf7; }
+.nav-icone.verde-agua { background: #20c997; }
+
+.botao-idade {
+  width: 92px; height: 92px; border-radius: 50%; flex: none;
+  margin-top: -52px; /* sobe e fica sobreposto à barra, como no print */
+  background: radial-gradient(circle at 35% 30%, #69db7c, var(--verde) 55%, var(--verde-escuro));
+  border: 4px solid #fff; color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 1.05rem; line-height: 1.05;
+  box-shadow: 0 6px 16px rgba(0,0,0,.35);
+  transition: transform .16s ease;
+}
+.botao-idade .mais { font-size: 1.9rem; font-weight: 700; }
+.botao-idade:active { transform: scale(.93); }
+
+/* ---------- Sala de espera / overlays ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(10,18,30,.62);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 0;
+}
+@media (min-width: 700px) { .overlay { align-items: center; padding: 20px; } }
+
+.cartao-sala, .folha {
+  background: #fff; width: 100%; max-width: 560px; max-height: 92vh; overflow: auto;
+  border-radius: 20px 20px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  animation: subir .24s ease both;
+}
+@media (min-width: 700px) { .cartao-sala, .folha { border-radius: 20px; } }
+.cartao-sala h1 { font-size: 1.6rem; margin-bottom: 6px; }
+.subtitulo { color: var(--texto-suave); line-height: 1.45; margin-bottom: 16px; }
+.nota { color: var(--texto-suave); font-size: .82rem; line-height: 1.4; margin-top: 12px; }
+
+.codigo-sala {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--faixa); border: 1px dashed #9db8cf; border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 16px;
+}
+.codigo-sala strong { font-size: 1.25rem; letter-spacing: 2px; color: var(--azul-nome); }
+
+.campo { display: block; margin-bottom: 16px; }
+.campo > span { display: block; font-weight: 700; margin-bottom: 8px; }
+.campo input {
+  width: 100%; padding: 12px; font-size: 1rem;
+  border: 2px solid var(--borda); border-radius: 12px;
+}
+.campo input:focus { outline: none; border-color: var(--azul-nome); }
+
+.grade-avatares { display: flex; flex-wrap: wrap; gap: 8px; }
+.opcao-avatar {
+  width: 52px; height: 52px; border-radius: 50%; font-size: 1.7rem;
+  background: #f1f5f9; border: 3px solid transparent;
+  transition: transform .16s ease, border-color .16s ease;
+}
+.opcao-avatar.selecionado { border-color: var(--verde); background: #e6f7ea; transform: scale(1.06); }
+
+.grade-caminhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.opcao-caminho {
+  text-align: left; padding: 12px; border-radius: 14px;
+  border: 2px solid var(--borda); background: #fff; line-height: 1.3;
+  transition: border-color .16s ease, background .16s ease;
+}
+.opcao-caminho strong { display: block; }
+.opcao-caminho small { color: var(--texto-suave); }
+.opcao-caminho.selecionado { border-color: var(--verde); background: #e6f7ea; }
+
+.lista-espera { list-style: none; max-height: 150px; overflow: auto; border: 1px solid var(--borda); border-radius: 12px; }
+.lista-espera li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #eef2f6; }
+.lista-espera li:last-child { border-bottom: none; }
+.pronto { margin-left: auto; color: var(--verde-escuro); font-weight: 700; font-size: .85rem; }
+.aguardando { margin-left: auto; color: var(--texto-suave); font-size: .85rem; }
+
+.btn-principal, .btn-secundario {
+  width: 100%; padding: 15px; border-radius: 14px; font-weight: 800; font-size: 1rem;
+  transition: transform .16s ease;
+}
+.btn-principal { background: linear-gradient(180deg, #51cf66, var(--verde-escuro)); color: #fff; box-shadow: 0 4px 12px rgba(43,138,62,.35); }
+.btn-secundario { background: var(--faixa); color: var(--azul-nome); margin-bottom: 10px; }
+.btn-principal:active, .btn-secundario:active { transform: scale(.98); }
+.btn-mini { padding: 7px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--borda); font-weight: 700; font-size: .85rem; }
+
+/* ---------- Painel de participantes / sociedade ---------- */
+.painel-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.painel-cabecalho h2 { font-size: 1.05rem; }
+.abas { display: flex; gap: 6px; margin-bottom: 10px; }
+.aba { flex: 1; padding: 9px; border-radius: 999px; background: var(--faixa); font-weight: 700; }
+.aba.ativa { background: var(--azul-barra); color: #fff; }
+.ferramentas { display: flex; gap: 6px; margin-bottom: 10px; }
+.ferramentas input, .ferramentas select {
+  padding: 10px; border: 2px solid var(--borda); border-radius: 10px; font: inherit; min-width: 0;
+}
+.ferramentas input { flex: 1; }
+
+.cartao-jogador {
+  width: 100%; text-align: left; display: flex; gap: 10px; align-items: center;
+  padding: 10px; border: 1px solid var(--borda); border-radius: 14px; margin-bottom: 8px;
+  background: #fff; transition: transform .16s ease, border-color .16s ease;
+}
+.cartao-jogador:active { transform: scale(.985); }
+.cartao-jogador:hover { border-color: #9db8cf; }
+.cartao-jogador .avatar { width: 46px; height: 46px; border-radius: 50%; background: #f1f5f9; display: grid; place-items: center; font-size: 1.55rem; flex: none; }
+.cartao-jogador .dados { flex: 1; min-width: 0; }
+.cartao-jogador .linha1 { display: flex; gap: 6px; align-items: center; }
+.cartao-jogador .nome { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.selo { font-size: .68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #fff3bf; color: #856404; flex: none; }
+.selo.perigo { background: #ffe3e3; color: #a61e1e; }
+.cartao-jogador .atividade { color: var(--texto-suave); font-size: .86rem; line-height: 1.3; }
+.cartao-jogador .dinheiro { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Carinha de resumo geral */
+.carinha {
+  width: 38px; height: 38px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; font-size: 1.25rem;
+}
+.carinha.feliz { background: #d3f9d8; border: 2px solid var(--verde); }
+.carinha.seria { background: #fff3bf; border: 2px solid var(--ambar); }
+.carinha.triste { background: #ffe3e3; border: 2px solid var(--perigo); }
+
+/* ---------- Feed ---------- */
+.feed-item { padding: 10px 12px; border-left: 4px solid var(--borda); margin-bottom: 8px; background: #fbfcfe; border-radius: 0 10px 10px 0; line-height: 1.4; }
+.feed-item.comigo { border-left-color: var(--ambar); background: #fff9e8; }
+.feed-item small { color: var(--texto-suave); display: block; }
+
+/* ---------- Folha de ações / escolhas ---------- */
+.folha h2 { margin-bottom: 6px; }
+.folha .descricao { color: var(--texto-suave); line-height: 1.45; margin-bottom: 14px; }
+.grade-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.acao {
+  text-align: left; padding: 13px; border-radius: 14px;
+  border: 2px solid var(--borda); background: #fff; line-height: 1.35;
+}
+.acao strong { display: block; }
+.acao small { color: var(--texto-suave); }
+.acao:active { transform: scale(.98); }
+.acao:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Bens e atividades ---------- */
+.grade-simples { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.cartao-simples { border: 1px solid var(--borda); border-radius: 14px; padding: 14px; background: #fff; line-height: 1.4; }
+.cartao-simples .emoji { font-size: 1.8rem; display: block; margin-bottom: 6px; }
+.cartao-simples small { color: var(--texto-suave); display: block; margin: 4px 0 10px; }
+.titulo-tela { font-size: 1.25rem; margin-bottom: 12px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(132px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); z-index: 60;
+  background: #212529; color: #fff; padding: 12px 16px; border-radius: 999px;
+  max-width: min(92vw, 520px); text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+  animation: subir .24s ease both;
+}
+
+/* Respeita quem prefere menos movimento */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Atualização multiplayer: identidade própria, controles de sala e layout adaptável. */
+:root{--vermelho:#c63f39;--vermelho-escuro:#8b302b;--azul-barra:#244567;--azul-nome:#27547a;--verde:#259b75;--verde-escuro:#14674f}
+body{background:#edf1f5;padding-bottom:calc(100px + env(safe-area-inset-bottom));color:#18293a}
+.topo{background:linear-gradient(120deg,#a82f34,#d84b42);box-shadow:none;padding:12px 16px}
+.logo{display:flex;align-items:center;gap:7px;font-weight:850;letter-spacing:-.7px;text-shadow:none}
+.logo-icone{font-size:1.35rem;filter:none}.logo-small{font-weight:650;font-size:.85em}
+.icone-topo{background:#ffffff1a;border:1px solid #ffffff55;border-radius:13px;width:40px;height:40px}
+.status-online{font-size:.74rem;font-weight:750;background:#e0f5ea;color:#17684e;text-align:center;padding:5px 8px}
+.status-online.offline{background:#fff1d2;color:#80540b}
+.faixa-personagem{background:#fff;border:0;padding:13px 16px}
+.nome-linha strong{letter-spacing:-.4px}.avatar-grande{background:#eef4fa;border:0}.saldo strong{color:#14674f}
+.diario-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.diario-header h1{font-size:1.4rem;letter-spacing:-.6px}
+.status-ano{background:#e9f3fa;padding:10px 12px;border-radius:12px;font-size:.86rem;color:#244567;font-weight:650;margin:0 0 18px}
+.entrada{margin-bottom:10px;padding:12px 14px;background:#f9fafc;border:1px solid #e1e7ed;border-left:4px solid #8aa7c5;border-radius:10px;overflow-wrap:anywhere}
+.entrada h3{font-size:.86rem;letter-spacing:.01em;color:#27547a;margin-bottom:7px}
+.entrada p{color:#243447;font-size:.95rem}
+.atributos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;background:#f5f8fb;border-top:1px solid #dfe6ed}
+.atributo{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:0;background:#fff;padding:10px;border-radius:10px}
+.atributo label{font-weight:700;font-size:.8rem}.trilho{height:18px;border-radius:12px}.preenchimento{border-radius:10px;min-width:0;background:#259b75;transition:width .2s}
+.barra-inferior{max-width:720px;left:50%;right:auto;transform:translateX(-50%);width:100%;border-radius:18px 18px 0 0;background:#244567;padding:8px 6px calc(8px + env(safe-area-inset-bottom));align-items:center;box-shadow:0 -8px 30px #0c26322c}
+.nav-item{min-width:52px;flex:1}.nav-icone{border-radius:14px;border:0;background:#ffffff20!important}.nav-item.ativo .nav-icone{background:#ffffff42!important;box-shadow:none}
+.botao-idade{margin:0 2px;width:76px;height:68px;border-radius:20px;border:0;background:#259b75;box-shadow:0 3px 10px #0a322c44}.botao-idade .mais{font-size:1.5rem}.botao-idade:disabled{opacity:.6}
+.cartao-sala{padding:23px;border-radius:22px 22px 0 0}.cartao-sala h1{font-weight:850;letter-spacing:-.8px}
+.btn-principal{background:#259b75!important;color:#fff!important}.btn-principal:disabled,.btn-secundario:disabled{opacity:.5;cursor:not-allowed}
+.juntar{display:flex;gap:8px;margin:12px 0}.juntar input,.link-convite{min-width:0;flex:1;border:1px solid #ccd8e2;padding:12px;border-radius:10px;font:inherit}.juntar input{text-transform:uppercase}.juntar .btn-secundario{width:auto;flex:none;margin:0}
+.erro-sala{color:#af2c32;font-size:.9rem;margin-top:10px;overflow-wrap:anywhere}.pedido{padding:14px 0;border-bottom:1px solid #dae3eb}.pedido p{font-size:.9rem;margin:6px 0}.pedido-opcoes{display:flex;gap:8px}.pedido-opcoes button{margin:0;flex:1}
+.ferramentas{flex-wrap:wrap}.ferramentas .busca-jogador{min-width:100%;flex:1}.ferramentas select{flex:1;min-width:0}
+.lista-espera li strong{min-width:0;overflow-wrap:anywhere;font-size:.9rem}.lista-espera li .pronto,.lista-espera li .aguardando{margin-left:auto;flex:none}
+#btn-iniciar,#btn-200,#btn-sair-espera{margin-top:10px}
+@media(min-width:900px){.layout{max-width:1250px;padding:0 14px}.painel{width:375px;top:86px}.coluna-jogo{min-height:65vh}.diario{max-width:none}}
+@media(max-width:430px){.topo{padding:8px 10px}.logo{font-size:1.08rem;gap:4px}.topo-direita{gap:5px}.icone-topo{width:35px;height:35px}.faixa-personagem{padding:10px;gap:6px}.personagem-info{gap:6px}.personagem-info>div{min-width:0}.saldo strong{font-size:1.05rem}.saldo small{font-size:.7rem}.tela{padding:12px}.nav-item small{font-size:.66rem}.nav-item{min-width:46px}.nav-icone{width:36px;height:36px}.botao-idade{width:66px;height:64px}.cartao-sala{padding:16px}.grade-avatares{gap:6px}.status-ano{font-size:.8rem}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* O diário e os painéis rolam independentemente; os atributos permanecem visíveis. */
+html,body{height:100%;overflow:hidden}
+body{height:100dvh;min-height:0;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.topo,.status-online,.faixa-personagem{flex:none}
+.layout{min-height:0;align-items:stretch;overflow:hidden}
+.coluna-jogo{min-height:0!important;max-height:100%;overflow:hidden}
+.tela{min-height:0;overflow:auto;overscroll-behavior:contain}
+.atributos{flex:none}
+.painel{max-height:100%;position:static;align-self:stretch;overflow:auto}
+@media(max-height:680px){.atributo{padding:5px}.atributos{padding:6px;gap:5px}.status-online{padding:3px}.faixa-personagem{padding:7px}.tela{padding:9px}.status-ano{padding:7px;margin-bottom:8px}.barra-inferior{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}}
+@media(min-width:700px){.cartao-sala{border-radius:22px}}

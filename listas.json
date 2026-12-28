@@ -1,0 +1,2136 @@
+[
+  {
+    "id": "futebol",
+    "category": "Futebol",
+    "title": "As 100 seleções do ranking anual",
+    "description": "Classificação masculina em 12 meses, dez/2025–dez/2026, publicada pela FA.",
+    "source": "https://www.thefa.com/-/media/files/thefaportal/governance-docs/registrations/mens-fifa-rankings-december-2026-12-months.ashx",
+    "icon": "⚽",
+    "entries": [
+      {
+        "rank": 1,
+        "name": "Espanha",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 2,
+        "name": "Argentina",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 3,
+        "name": "França",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 4,
+        "name": "Inglaterra",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 5,
+        "name": "Portugal",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 6,
+        "name": "Brasil",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 7,
+        "name": "Marrocos",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 8,
+        "name": "Países Baixos",
+        "value": "",
+        "aliases": [
+          "holanda",
+          "netherlands"
+        ]
+      },
+      {
+        "rank": 9,
+        "name": "Bélgica",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 10,
+        "name": "Alemanha",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 11,
+        "name": "Colômbia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 12,
+        "name": "Croácia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 13,
+        "name": "México",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 14,
+        "name": "Itália",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 15,
+        "name": "Suíça",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 16,
+        "name": "Estados Unidos",
+        "value": "",
+        "aliases": [
+          "eua",
+          "usa",
+          "estados unidos da américa"
+        ]
+      },
+      {
+        "rank": 17,
+        "name": "Senegal",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 18,
+        "name": "Japão",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 19,
+        "name": "Uruguai",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 20,
+        "name": "Dinamarca",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 21,
+        "name": "Irã",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 22,
+        "name": "Áustria",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 23,
+        "name": "Equador",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 24,
+        "name": "Noruega",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 25,
+        "name": "Austrália",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 26,
+        "name": "Turquia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 27,
+        "name": "Coreia do Sul",
+        "value": "",
+        "aliases": [
+          "coreia",
+          "south korea"
+        ]
+      },
+      {
+        "rank": 28,
+        "name": "Canadá",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 29,
+        "name": "Egito",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 30,
+        "name": "Nigéria",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 31,
+        "name": "Argélia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 32,
+        "name": "Costa do Marfim",
+        "value": "",
+        "aliases": [
+          "cote d ivoire"
+        ]
+      },
+      {
+        "rank": 33,
+        "name": "Ucrânia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 34,
+        "name": "Rússia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 35,
+        "name": "Polônia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 36,
+        "name": "Paraguai",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 37,
+        "name": "Suécia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 38,
+        "name": "País de Gales",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 39,
+        "name": "Panamá",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 40,
+        "name": "Hungria",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 41,
+        "name": "Escócia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 42,
+        "name": "Sérvia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 43,
+        "name": "Grécia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 44,
+        "name": "República Democrática do Congo",
+        "value": "",
+        "aliases": [
+          "rd congo",
+          "congo kinshasa"
+        ]
+      },
+      {
+        "rank": 45,
+        "name": "Camarões",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 46,
+        "name": "Eslováquia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 47,
+        "name": "República Tcheca",
+        "value": "",
+        "aliases": [
+          "tchéquia",
+          "chequia",
+          "republica checa"
+        ]
+      },
+      {
+        "rank": 48,
+        "name": "Venezuela",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 49,
+        "name": "Mali",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 50,
+        "name": "Chile",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 51,
+        "name": "Peru",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 52,
+        "name": "Costa Rica",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 53,
+        "name": "Tunísia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 54,
+        "name": "Romênia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 55,
+        "name": "Eslovênia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 56,
+        "name": "África do Sul",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 57,
+        "name": "Uzbequistão",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 58,
+        "name": "Irlanda",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 59,
+        "name": "Catar",
+        "value": "",
+        "aliases": [
+          "qatar"
+        ]
+      },
+      {
+        "rank": 60,
+        "name": "Arábia Saudita",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 61,
+        "name": "Iraque",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 62,
+        "name": "Burkina Faso",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 63,
+        "name": "Bósnia e Herzegovina",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 64,
+        "name": "Albânia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 65,
+        "name": "Honduras",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 66,
+        "name": "Emirados Árabes Unidos",
+        "value": "",
+        "aliases": [
+          "eau"
+        ]
+      },
+      {
+        "rank": 67,
+        "name": "Irlanda do Norte",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 68,
+        "name": "Jordânia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 69,
+        "name": "Cabo Verde",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 70,
+        "name": "Macedônia do Norte",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 71,
+        "name": "Jamaica",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 72,
+        "name": "Gana",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 73,
+        "name": "Islândia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 74,
+        "name": "Geórgia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 75,
+        "name": "Finlândia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 76,
+        "name": "Israel",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 77,
+        "name": "Bolívia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 78,
+        "name": "Kosovo",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 79,
+        "name": "Montenegro",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 80,
+        "name": "Omã",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 81,
+        "name": "Guiné",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 82,
+        "name": "Curaçao",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 83,
+        "name": "Haiti",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 84,
+        "name": "Gabão",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 85,
+        "name": "Síria",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 86,
+        "name": "Nova Zelândia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 87,
+        "name": "Angola",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 88,
+        "name": "Uganda",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 89,
+        "name": "Bulgária",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 90,
+        "name": "Benin",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 91,
+        "name": "Zâmbia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 92,
+        "name": "Bahrein",
+        "value": "",
+        "aliases": [
+          "barein"
+        ]
+      },
+      {
+        "rank": 93,
+        "name": "Tailândia",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 94,
+        "name": "China",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 95,
+        "name": "Palestina",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 96,
+        "name": "Guatemala",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 97,
+        "name": "Bielorrússia",
+        "value": "",
+        "aliases": [
+          "belarus"
+        ]
+      },
+      {
+        "rank": 98,
+        "name": "El Salvador",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 99,
+        "name": "Moçambique",
+        "value": "",
+        "aliases": []
+      },
+      {
+        "rank": 100,
+        "name": "Tajiquistão",
+        "value": "",
+        "aliases": []
+      }
+    ]
+  },
+  {
+    "id": "nba",
+    "category": "Basquete",
+    "title": "100 maiores cestinhas da NBA",
+    "description": "Pontos de carreira na temporada regular; recorte de 16/12/2026 (empates compartilham posição).",
+    "source": "https://sogsports.com/most-points-scored-in-nba-history/",
+    "icon": "🏀",
+    "entries": [
+      {
+        "rank": 1,
+        "name": "LeBron James",
+        "value": "43.808 pts",
+        "aliases": [
+          "lebron",
+          "king james"
+        ]
+      },
+      {
+        "rank": 2,
+        "name": "Kareem Abdul-Jabbar",
+        "value": "38.387 pts",
+        "aliases": [
+          "kareem",
+          "abdul jabbar"
+        ]
+      },
+      {
+        "rank": 3,
+        "name": "Karl Malone",
+        "value": "36.928 pts",
+        "aliases": []
+      },
+      {
+        "rank": 4,
+        "name": "Kobe Bryant",
+        "value": "33.643 pts",
+        "aliases": [
+          "kobe",
+          "black mamba"
+        ]
+      },
+      {
+        "rank": 5,
+        "name": "Kevin Durant",
+        "value": "33.182 pts",
+        "aliases": [
+          "kd",
+          "durant"
+        ]
+      },
+      {
+        "rank": 6,
+        "name": "Michael Jordan",
+        "value": "32.292 pts",
+        "aliases": [
+          "jordan",
+          "mj"
+        ]
+      },
+      {
+        "rank": 7,
+        "name": "Dirk Nowitzki",
+        "value": "31.560 pts",
+        "aliases": [
+          "dirk"
+        ]
+      },
+      {
+        "rank": 8,
+        "name": "Wilt Chamberlain",
+        "value": "31.419 pts",
+        "aliases": [
+          "wilt"
+        ]
+      },
+      {
+        "rank": 9,
+        "name": "James Harden",
+        "value": "29.819 pts",
+        "aliases": [
+          "harden"
+        ]
+      },
+      {
+        "rank": 10,
+        "name": "Shaquille O’Neal",
+        "value": "28.596 pts",
+        "aliases": [
+          "shaq",
+          "shaquille",
+          "shaquille oneal"
+        ]
+      },
+      {
+        "rank": 11,
+        "name": "Carmelo Anthony",
+        "value": "28.289 pts",
+        "aliases": [
+          "melo",
+          "carmelo"
+        ]
+      },
+      {
+        "rank": 12,
+        "name": "Moses Malone",
+        "value": "27.409 pts",
+        "aliases": []
+      },
+      {
+        "rank": 13,
+        "name": "Elvin Hayes",
+        "value": "27.313 pts",
+        "aliases": []
+      },
+      {
+        "rank": 14,
+        "name": "Russell Westbrook",
+        "value": "27.176 pts",
+        "aliases": [
+          "westbrook"
+        ]
+      },
+      {
+        "rank": 15,
+        "name": "Hakeem Olajuwon",
+        "value": "26.946 pts",
+        "aliases": [
+          "hakeem",
+          "the dream"
+        ]
+      },
+      {
+        "rank": 16,
+        "name": "Stephen Curry",
+        "value": "26.940 pts",
+        "aliases": [
+          "steph curry",
+          "steph",
+          "curry"
+        ]
+      },
+      {
+        "rank": 16,
+        "name": "DeMar DeRozan",
+        "value": "26.940 pts",
+        "aliases": []
+      },
+      {
+        "rank": 18,
+        "name": "Oscar Robertson",
+        "value": "26.710 pts",
+        "aliases": []
+      },
+      {
+        "rank": 19,
+        "name": "Dominique Wilkins",
+        "value": "26.668 pts",
+        "aliases": []
+      },
+      {
+        "rank": 20,
+        "name": "Tim Duncan",
+        "value": "26.496 pts",
+        "aliases": []
+      },
+      {
+        "rank": 21,
+        "name": "Paul Pierce",
+        "value": "26.397 pts",
+        "aliases": []
+      },
+      {
+        "rank": 22,
+        "name": "John Havlicek",
+        "value": "26.395 pts",
+        "aliases": []
+      },
+      {
+        "rank": 23,
+        "name": "Kevin Garnett",
+        "value": "26.071 pts",
+        "aliases": []
+      },
+      {
+        "rank": 24,
+        "name": "Vince Carter",
+        "value": "25.728 pts",
+        "aliases": [
+          "vince"
+        ]
+      },
+      {
+        "rank": 25,
+        "name": "Alex English",
+        "value": "25.613 pts",
+        "aliases": []
+      },
+      {
+        "rank": 26,
+        "name": "Reggie Miller",
+        "value": "25.279 pts",
+        "aliases": []
+      },
+      {
+        "rank": 27,
+        "name": "Jerry West",
+        "value": "25.192 pts",
+        "aliases": []
+      },
+      {
+        "rank": 28,
+        "name": "Patrick Ewing",
+        "value": "24.815 pts",
+        "aliases": []
+      },
+      {
+        "rank": 29,
+        "name": "Ray Allen",
+        "value": "24.505 pts",
+        "aliases": []
+      },
+      {
+        "rank": 30,
+        "name": "Allen Iverson",
+        "value": "24.368 pts",
+        "aliases": [
+          "iverson",
+          "ai"
+        ]
+      },
+      {
+        "rank": 31,
+        "name": "Charles Barkley",
+        "value": "23.757 pts",
+        "aliases": []
+      },
+      {
+        "rank": 32,
+        "name": "Robert Parish",
+        "value": "23.334 pts",
+        "aliases": []
+      },
+      {
+        "rank": 33,
+        "name": "Adrian Dantley",
+        "value": "23.177 pts",
+        "aliases": []
+      },
+      {
+        "rank": 34,
+        "name": "Dwyane Wade",
+        "value": "23.165 pts",
+        "aliases": [
+          "wade"
+        ]
+      },
+      {
+        "rank": 35,
+        "name": "Elgin Baylor",
+        "value": "23.149 pts",
+        "aliases": []
+      },
+      {
+        "rank": 36,
+        "name": "Chris Paul",
+        "value": "23.058 pts",
+        "aliases": []
+      },
+      {
+        "rank": 37,
+        "name": "Damian Lillard",
+        "value": "22.974 pts",
+        "aliases": [
+          "dame",
+          "lillard"
+        ]
+      },
+      {
+        "rank": 38,
+        "name": "Clyde Drexler",
+        "value": "22.195 pts",
+        "aliases": []
+      },
+      {
+        "rank": 39,
+        "name": "Giannis Antetokounmpo",
+        "value": "22.184 pts",
+        "aliases": [
+          "giannis"
+        ]
+      },
+      {
+        "rank": 40,
+        "name": "Gary Payton",
+        "value": "21.813 pts",
+        "aliases": []
+      },
+      {
+        "rank": 41,
+        "name": "Larry Bird",
+        "value": "21.791 pts",
+        "aliases": []
+      },
+      {
+        "rank": 42,
+        "name": "Hal Greer",
+        "value": "21.586 pts",
+        "aliases": []
+      },
+      {
+        "rank": 43,
+        "name": "Walt Bellamy",
+        "value": "20.941 pts",
+        "aliases": []
+      },
+      {
+        "rank": 44,
+        "name": "Pau Gasol",
+        "value": "20.894 pts",
+        "aliases": []
+      },
+      {
+        "rank": 45,
+        "name": "Bob Pettit",
+        "value": "20.880 pts",
+        "aliases": []
+      },
+      {
+        "rank": 46,
+        "name": "David Robinson",
+        "value": "20.790 pts",
+        "aliases": []
+      },
+      {
+        "rank": 47,
+        "name": "George Gervin",
+        "value": "20.708 pts",
+        "aliases": []
+      },
+      {
+        "rank": 48,
+        "name": "LaMarcus Aldridge",
+        "value": "20.558 pts",
+        "aliases": []
+      },
+      {
+        "rank": 49,
+        "name": "Mitch Richmond",
+        "value": "20.497 pts",
+        "aliases": []
+      },
+      {
+        "rank": 50,
+        "name": "Joe Johnson",
+        "value": "20.407 pts",
+        "aliases": []
+      },
+      {
+        "rank": 51,
+        "name": "Tom Chambers",
+        "value": "20.049 pts",
+        "aliases": []
+      },
+      {
+        "rank": 52,
+        "name": "Antawn Jamison",
+        "value": "20.042 pts",
+        "aliases": []
+      },
+      {
+        "rank": 53,
+        "name": "Anthony Davis",
+        "value": "19.979 pts",
+        "aliases": []
+      },
+      {
+        "rank": 54,
+        "name": "Paul George",
+        "value": "19.720 pts",
+        "aliases": [
+          "pg13"
+        ]
+      },
+      {
+        "rank": 55,
+        "name": "John Stockton",
+        "value": "19.711 pts",
+        "aliases": []
+      },
+      {
+        "rank": 56,
+        "name": "Bernard King",
+        "value": "19.655 pts",
+        "aliases": []
+      },
+      {
+        "rank": 57,
+        "name": "Clifford Robinson",
+        "value": "19.591 pts",
+        "aliases": []
+      },
+      {
+        "rank": 58,
+        "name": "Walter Davis",
+        "value": "19.521 pts",
+        "aliases": []
+      },
+      {
+        "rank": 59,
+        "name": "Dwight Howard",
+        "value": "19.485 pts",
+        "aliases": []
+      },
+      {
+        "rank": 60,
+        "name": "Tony Parker",
+        "value": "19.473 pts",
+        "aliases": []
+      },
+      {
+        "rank": 61,
+        "name": "Terry Cummings",
+        "value": "19.460 pts",
+        "aliases": []
+      },
+      {
+        "rank": 62,
+        "name": "Jamal Crawford",
+        "value": "19.419 pts",
+        "aliases": []
+      },
+      {
+        "rank": 63,
+        "name": "Bob Lanier",
+        "value": "19.248 pts",
+        "aliases": []
+      },
+      {
+        "rank": 64,
+        "name": "Eddie Johnson",
+        "value": "19.202 pts",
+        "aliases": []
+      },
+      {
+        "rank": 65,
+        "name": "Gail Goodrich",
+        "value": "19.181 pts",
+        "aliases": []
+      },
+      {
+        "rank": 66,
+        "name": "Reggie Theus",
+        "value": "19.015 pts",
+        "aliases": []
+      },
+      {
+        "rank": 67,
+        "name": "Dale Ellis",
+        "value": "19.004 pts",
+        "aliases": []
+      },
+      {
+        "rank": 68,
+        "name": "Scottie Pippen",
+        "value": "18.940 pts",
+        "aliases": []
+      },
+      {
+        "rank": 69,
+        "name": "Jason Terry",
+        "value": "18.881 pts",
+        "aliases": []
+      },
+      {
+        "rank": 70,
+        "name": "Chet Walker",
+        "value": "18.831 pts",
+        "aliases": []
+      },
+      {
+        "rank": 71,
+        "name": "Isiah Thomas",
+        "value": "18.822 pts",
+        "aliases": [
+          "isiah"
+        ]
+      },
+      {
+        "rank": 72,
+        "name": "Kyrie Irving",
+        "value": "18.821 pts",
+        "aliases": [
+          "kyrie"
+        ]
+      },
+      {
+        "rank": 73,
+        "name": "Bob McAdoo",
+        "value": "18.787 pts",
+        "aliases": []
+      },
+      {
+        "rank": 74,
+        "name": "Devin Booker",
+        "value": "18.780 pts",
+        "aliases": []
+      },
+      {
+        "rank": 75,
+        "name": "Nikola Jokić",
+        "value": "18.587 pts",
+        "aliases": [
+          "jokic",
+          "joker"
+        ]
+      },
+      {
+        "rank": 76,
+        "name": "Zach Randolph",
+        "value": "18.578 pts",
+        "aliases": []
+      },
+      {
+        "rank": 77,
+        "name": "Brook Lopez",
+        "value": "18.474 pts",
+        "aliases": []
+      },
+      {
+        "rank": 78,
+        "name": "Mark Aguirre",
+        "value": "18.458 pts",
+        "aliases": []
+      },
+      {
+        "rank": 79,
+        "name": "Dolph Schayes",
+        "value": "18.438 pts",
+        "aliases": []
+      },
+      {
+        "rank": 80,
+        "name": "Rick Barry",
+        "value": "18.395 pts",
+        "aliases": []
+      },
+      {
+        "rank": 81,
+        "name": "Tracy McGrady",
+        "value": "18.381 pts",
+        "aliases": [
+          "tmac"
+        ]
+      },
+      {
+        "rank": 82,
+        "name": "Julius Erving",
+        "value": "18.364 pts",
+        "aliases": []
+      },
+      {
+        "rank": 83,
+        "name": "Glen Rice",
+        "value": "18.336 pts",
+        "aliases": []
+      },
+      {
+        "rank": 84,
+        "name": "Dave Bing",
+        "value": "18.327 pts",
+        "aliases": []
+      },
+      {
+        "rank": 85,
+        "name": "World B. Free",
+        "value": "17.955 pts",
+        "aliases": []
+      },
+      {
+        "rank": 86,
+        "name": "Calvin Murphy",
+        "value": "17.949 pts",
+        "aliases": []
+      },
+      {
+        "rank": 87,
+        "name": "Lou Hudson",
+        "value": "17.940 pts",
+        "aliases": []
+      },
+      {
+        "rank": 88,
+        "name": "Chris Mullin",
+        "value": "17.911 pts",
+        "aliases": []
+      },
+      {
+        "rank": 89,
+        "name": "Nikola Vučević",
+        "value": "17.777 pts",
+        "aliases": []
+      },
+      {
+        "rank": 90,
+        "name": "Lenny Wilkens",
+        "value": "17.772 pts",
+        "aliases": []
+      },
+      {
+        "rank": 91,
+        "name": "Bailey Howell",
+        "value": "17.770 pts",
+        "aliases": []
+      },
+      {
+        "rank": 92,
+        "name": "Magic Johnson",
+        "value": "17.707 pts",
+        "aliases": [
+          "magic"
+        ]
+      },
+      {
+        "rank": 93,
+        "name": "Klay Thompson",
+        "value": "17.702 pts",
+        "aliases": []
+      },
+      {
+        "rank": 94,
+        "name": "Shawn Marion",
+        "value": "17.700 pts",
+        "aliases": []
+      },
+      {
+        "rank": 95,
+        "name": "Rudy Gay",
+        "value": "17.642 pts",
+        "aliases": []
+      },
+      {
+        "rank": 96,
+        "name": "Rolando Blackman",
+        "value": "17.623 pts",
+        "aliases": []
+      },
+      {
+        "rank": 97,
+        "name": "Otis Thorpe",
+        "value": "17.600 pts",
+        "aliases": []
+      },
+      {
+        "rank": 98,
+        "name": "Jrue Holiday",
+        "value": "17.591 pts",
+        "aliases": []
+      },
+      {
+        "rank": 99,
+        "name": "Jason Kidd",
+        "value": "17.529 pts",
+        "aliases": []
+      },
+      {
+        "rank": 100,
+        "name": "Earl Monroe",
+        "value": "17.454 pts",
+        "aliases": []
+      }
+    ]
+  },
+  {
+    "id": "geral",
+    "category": "Conhecimentos gerais",
+    "title": "100 maiores países por área",
+    "description": "Área de superfície, conforme compilação do anuário da ONU 2024 e FAO 2023.",
+    "source": "https://www.populationpyramids.org/largest-countries",
+    "icon": "🌍",
+    "entries": [
+      {
+        "rank": 1,
+        "name": "Rússia",
+        "value": "17.098.246 km²",
+        "aliases": [
+          "Russia"
+        ]
+      },
+      {
+        "rank": 2,
+        "name": "Canadá",
+        "value": "9.984.670 km²",
+        "aliases": [
+          "Canada"
+        ]
+      },
+      {
+        "rank": 3,
+        "name": "Estados Unidos",
+        "value": "9.833.517 km²",
+        "aliases": [
+          "United States",
+          "eua",
+          "usa",
+          "estados unidos da américa"
+        ]
+      },
+      {
+        "rank": 4,
+        "name": "China",
+        "value": "9.600.000 km²",
+        "aliases": [
+          "China"
+        ]
+      },
+      {
+        "rank": 5,
+        "name": "Brasil",
+        "value": "8.510.417 km²",
+        "aliases": [
+          "Brazil"
+        ]
+      },
+      {
+        "rank": 6,
+        "name": "Austrália",
+        "value": "7.692.060 km²",
+        "aliases": [
+          "Australia"
+        ]
+      },
+      {
+        "rank": 7,
+        "name": "Índia",
+        "value": "3.287.263 km²",
+        "aliases": [
+          "India"
+        ]
+      },
+      {
+        "rank": 8,
+        "name": "Argentina",
+        "value": "2.780.400 km²",
+        "aliases": [
+          "Argentina"
+        ]
+      },
+      {
+        "rank": 9,
+        "name": "Cazaquistão",
+        "value": "2.724.910 km²",
+        "aliases": [
+          "Kazakhstan"
+        ]
+      },
+      {
+        "rank": 10,
+        "name": "Argélia",
+        "value": "2.381.741 km²",
+        "aliases": [
+          "Algeria"
+        ]
+      },
+      {
+        "rank": 11,
+        "name": "República Democrática do Congo",
+        "value": "2.345.410 km²",
+        "aliases": [
+          "Democratic Republic of the Congo",
+          "rd congo",
+          "congo kinshasa"
+        ]
+      },
+      {
+        "rank": 12,
+        "name": "Arábia Saudita",
+        "value": "2.206.714 km²",
+        "aliases": [
+          "Saudi Arabia"
+        ]
+      },
+      {
+        "rank": 13,
+        "name": "México",
+        "value": "1.964.375 km²",
+        "aliases": [
+          "Mexico"
+        ]
+      },
+      {
+        "rank": 14,
+        "name": "Indonésia",
+        "value": "1.892.410 km²",
+        "aliases": [
+          "Indonesia"
+        ]
+      },
+      {
+        "rank": 15,
+        "name": "Sudão",
+        "value": "1.878.000 km²",
+        "aliases": [
+          "Sudan"
+        ]
+      },
+      {
+        "rank": 16,
+        "name": "Líbia",
+        "value": "1.676.198 km²",
+        "aliases": [
+          "Libya"
+        ]
+      },
+      {
+        "rank": 17,
+        "name": "Irã",
+        "value": "1.630.848 km²",
+        "aliases": [
+          "Iran"
+        ]
+      },
+      {
+        "rank": 18,
+        "name": "Mongólia",
+        "value": "1.564.116 km²",
+        "aliases": [
+          "Mongolia"
+        ]
+      },
+      {
+        "rank": 19,
+        "name": "Peru",
+        "value": "1.285.216 km²",
+        "aliases": [
+          "Peru"
+        ]
+      },
+      {
+        "rank": 20,
+        "name": "Chade",
+        "value": "1.284.000 km²",
+        "aliases": [
+          "Chad"
+        ]
+      },
+      {
+        "rank": 21,
+        "name": "Níger",
+        "value": "1.267.000 km²",
+        "aliases": [
+          "Niger"
+        ]
+      },
+      {
+        "rank": 22,
+        "name": "Angola",
+        "value": "1.246.700 km²",
+        "aliases": [
+          "Angola"
+        ]
+      },
+      {
+        "rank": 23,
+        "name": "Mali",
+        "value": "1.240.192 km²",
+        "aliases": [
+          "Mali"
+        ]
+      },
+      {
+        "rank": 24,
+        "name": "África do Sul",
+        "value": "1.221.037 km²",
+        "aliases": [
+          "South Africa"
+        ]
+      },
+      {
+        "rank": 25,
+        "name": "Colômbia",
+        "value": "1.141.748 km²",
+        "aliases": [
+          "Colombia"
+        ]
+      },
+      {
+        "rank": 26,
+        "name": "Etiópia",
+        "value": "1.104.300 km²",
+        "aliases": [
+          "Ethiopia"
+        ]
+      },
+      {
+        "rank": 27,
+        "name": "Bolívia",
+        "value": "1.098.581 km²",
+        "aliases": [
+          "Bolivia"
+        ]
+      },
+      {
+        "rank": 28,
+        "name": "Mauritânia",
+        "value": "1.030.700 km²",
+        "aliases": [
+          "Mauritania"
+        ]
+      },
+      {
+        "rank": 29,
+        "name": "Egito",
+        "value": "1.002.000 km²",
+        "aliases": [
+          "Egypt"
+        ]
+      },
+      {
+        "rank": 30,
+        "name": "Tanzânia",
+        "value": "947.303 km²",
+        "aliases": [
+          "Tanzania"
+        ]
+      },
+      {
+        "rank": 31,
+        "name": "Venezuela",
+        "value": "929.690 km²",
+        "aliases": [
+          "Venezuela"
+        ]
+      },
+      {
+        "rank": 32,
+        "name": "Nigéria",
+        "value": "923.768 km²",
+        "aliases": [
+          "Nigeria"
+        ]
+      },
+      {
+        "rank": 33,
+        "name": "Namíbia",
+        "value": "825.229 km²",
+        "aliases": [
+          "Namibia"
+        ]
+      },
+      {
+        "rank": 34,
+        "name": "Moçambique",
+        "value": "799.380 km²",
+        "aliases": [
+          "Mozambique"
+        ]
+      },
+      {
+        "rank": 35,
+        "name": "Paquistão",
+        "value": "796.096 km²",
+        "aliases": [
+          "Pakistan"
+        ]
+      },
+      {
+        "rank": 36,
+        "name": "Turquia",
+        "value": "783.562 km²",
+        "aliases": [
+          "Turkey"
+        ]
+      },
+      {
+        "rank": 37,
+        "name": "Chile",
+        "value": "756.102 km²",
+        "aliases": [
+          "Chile"
+        ]
+      },
+      {
+        "rank": 38,
+        "name": "Zâmbia",
+        "value": "752.612 km²",
+        "aliases": [
+          "Zambia"
+        ]
+      },
+      {
+        "rank": 39,
+        "name": "Mianmar",
+        "value": "676.577 km²",
+        "aliases": [
+          "Myanmar",
+          "myanmar",
+          "birmânia"
+        ]
+      },
+      {
+        "rank": 40,
+        "name": "Sudão do Sul",
+        "value": "658.841 km²",
+        "aliases": [
+          "South Sudan"
+        ]
+      },
+      {
+        "rank": 41,
+        "name": "Afeganistão",
+        "value": "652.864 km²",
+        "aliases": [
+          "Afghanistan"
+        ]
+      },
+      {
+        "rank": 42,
+        "name": "Somália",
+        "value": "637.657 km²",
+        "aliases": [
+          "Somalia"
+        ]
+      },
+      {
+        "rank": 43,
+        "name": "República Centro-Africana",
+        "value": "622.984 km²",
+        "aliases": [
+          "Central African Republic"
+        ]
+      },
+      {
+        "rank": 44,
+        "name": "Ucrânia",
+        "value": "603.500 km²",
+        "aliases": [
+          "Ukraine"
+        ]
+      },
+      {
+        "rank": 45,
+        "name": "Quênia",
+        "value": "591.958 km²",
+        "aliases": [
+          "Kenya"
+        ]
+      },
+      {
+        "rank": 46,
+        "name": "Madagascar",
+        "value": "587.041 km²",
+        "aliases": [
+          "Madagascar"
+        ]
+      },
+      {
+        "rank": 47,
+        "name": "Botsuana",
+        "value": "581.730 km²",
+        "aliases": [
+          "Botswana",
+          "botswana"
+        ]
+      },
+      {
+        "rank": 48,
+        "name": "França",
+        "value": "551.500 km²",
+        "aliases": [
+          "France"
+        ]
+      },
+      {
+        "rank": 49,
+        "name": "Iêmen",
+        "value": "527.968 km²",
+        "aliases": [
+          "Yemen"
+        ]
+      },
+      {
+        "rank": 50,
+        "name": "Tailândia",
+        "value": "513.140 km²",
+        "aliases": [
+          "Thailand"
+        ]
+      },
+      {
+        "rank": 51,
+        "name": "Espanha",
+        "value": "506.009 km²",
+        "aliases": [
+          "Spain"
+        ]
+      },
+      {
+        "rank": 52,
+        "name": "Turcomenistão",
+        "value": "488.100 km²",
+        "aliases": [
+          "Turkmenistan"
+        ]
+      },
+      {
+        "rank": 53,
+        "name": "Camarões",
+        "value": "475.650 km²",
+        "aliases": [
+          "Cameroon"
+        ]
+      },
+      {
+        "rank": 54,
+        "name": "Papua-Nova Guiné",
+        "value": "462.840 km²",
+        "aliases": [
+          "Papua New Guinea"
+        ]
+      },
+      {
+        "rank": 55,
+        "name": "Uzbequistão",
+        "value": "448.969 km²",
+        "aliases": [
+          "Uzbekistan"
+        ]
+      },
+      {
+        "rank": 56,
+        "name": "Marrocos",
+        "value": "446.550 km²",
+        "aliases": [
+          "Morocco"
+        ]
+      },
+      {
+        "rank": 57,
+        "name": "Suécia",
+        "value": "438.574 km²",
+        "aliases": [
+          "Sweden"
+        ]
+      },
+      {
+        "rank": 58,
+        "name": "Iraque",
+        "value": "435.052 km²",
+        "aliases": [
+          "Iraq"
+        ]
+      },
+      {
+        "rank": 59,
+        "name": "Paraguai",
+        "value": "406.752 km²",
+        "aliases": [
+          "Paraguay"
+        ]
+      },
+      {
+        "rank": 60,
+        "name": "Zimbábue",
+        "value": "390.757 km²",
+        "aliases": [
+          "Zimbabwe"
+        ]
+      },
+      {
+        "rank": 61,
+        "name": "Noruega",
+        "value": "386.194 km²",
+        "aliases": [
+          "Norway"
+        ]
+      },
+      {
+        "rank": 62,
+        "name": "Japão",
+        "value": "377.930 km²",
+        "aliases": [
+          "Japan"
+        ]
+      },
+      {
+        "rank": 63,
+        "name": "Alemanha",
+        "value": "357.581 km²",
+        "aliases": [
+          "Germany"
+        ]
+      },
+      {
+        "rank": 64,
+        "name": "República do Congo",
+        "value": "342.000 km²",
+        "aliases": [
+          "Congo",
+          "congo brazzaville",
+          "congo"
+        ]
+      },
+      {
+        "rank": 65,
+        "name": "Finlândia",
+        "value": "338.467 km²",
+        "aliases": [
+          "Finland"
+        ]
+      },
+      {
+        "rank": 66,
+        "name": "Vietnã",
+        "value": "331.345 km²",
+        "aliases": [
+          "Vietnam"
+        ]
+      },
+      {
+        "rank": 67,
+        "name": "Malásia",
+        "value": "330.621 km²",
+        "aliases": [
+          "Malaysia"
+        ]
+      },
+      {
+        "rank": 68,
+        "name": "Costa do Marfim",
+        "value": "322.462 km²",
+        "aliases": [
+          "Côte d'Ivoire",
+          "cote d ivoire"
+        ]
+      },
+      {
+        "rank": 69,
+        "name": "Polônia",
+        "value": "312.679 km²",
+        "aliases": [
+          "Poland"
+        ]
+      },
+      {
+        "rank": 70,
+        "name": "Omã",
+        "value": "309.980 km²",
+        "aliases": [
+          "Oman"
+        ]
+      },
+      {
+        "rank": 71,
+        "name": "Itália",
+        "value": "302.068 km²",
+        "aliases": [
+          "Italy"
+        ]
+      },
+      {
+        "rank": 72,
+        "name": "Filipinas",
+        "value": "300.000 km²",
+        "aliases": [
+          "Philippines"
+        ]
+      },
+      {
+        "rank": 73,
+        "name": "Burkina Faso",
+        "value": "272.969 km²",
+        "aliases": [
+          "Burkina Faso"
+        ]
+      },
+      {
+        "rank": 74,
+        "name": "Nova Zelândia",
+        "value": "268.164 km²",
+        "aliases": [
+          "New Zealand"
+        ]
+      },
+      {
+        "rank": 75,
+        "name": "Gabão",
+        "value": "267.668 km²",
+        "aliases": [
+          "Gabon"
+        ]
+      },
+      {
+        "rank": 76,
+        "name": "Equador",
+        "value": "257.215 km²",
+        "aliases": [
+          "Ecuador"
+        ]
+      },
+      {
+        "rank": 77,
+        "name": "Guiné",
+        "value": "245.836 km²",
+        "aliases": [
+          "Guinea"
+        ]
+      },
+      {
+        "rank": 78,
+        "name": "Reino Unido",
+        "value": "244.376 km²",
+        "aliases": [
+          "United Kingdom",
+          "uk",
+          "united kingdom",
+          "grã-bretanha"
+        ]
+      },
+      {
+        "rank": 79,
+        "name": "Uganda",
+        "value": "241.550 km²",
+        "aliases": [
+          "Uganda"
+        ]
+      },
+      {
+        "rank": 80,
+        "name": "Gana",
+        "value": "238.537 km²",
+        "aliases": [
+          "Ghana"
+        ]
+      },
+      {
+        "rank": 81,
+        "name": "Romênia",
+        "value": "238.398 km²",
+        "aliases": [
+          "Romania"
+        ]
+      },
+      {
+        "rank": 82,
+        "name": "Laos",
+        "value": "236.800 km²",
+        "aliases": [
+          "Laos"
+        ]
+      },
+      {
+        "rank": 83,
+        "name": "Guiana",
+        "value": "214.969 km²",
+        "aliases": [
+          "Guyana"
+        ]
+      },
+      {
+        "rank": 84,
+        "name": "Bielorrússia",
+        "value": "207.600 km²",
+        "aliases": [
+          "Belarus",
+          "belarus"
+        ]
+      },
+      {
+        "rank": 85,
+        "name": "Quirguistão",
+        "value": "199.949 km²",
+        "aliases": [
+          "Kyrgyzstan"
+        ]
+      },
+      {
+        "rank": 86,
+        "name": "Senegal",
+        "value": "196.712 km²",
+        "aliases": [
+          "Senegal"
+        ]
+      },
+      {
+        "rank": 87,
+        "name": "Síria",
+        "value": "185.180 km²",
+        "aliases": [
+          "Syria"
+        ]
+      },
+      {
+        "rank": 88,
+        "name": "Camboja",
+        "value": "181.035 km²",
+        "aliases": [
+          "Cambodia"
+        ]
+      },
+      {
+        "rank": 89,
+        "name": "Uruguai",
+        "value": "173.626 km²",
+        "aliases": [
+          "Uruguay"
+        ]
+      },
+      {
+        "rank": 90,
+        "name": "Suriname",
+        "value": "163.820 km²",
+        "aliases": [
+          "Suriname"
+        ]
+      },
+      {
+        "rank": 91,
+        "name": "Tunísia",
+        "value": "163.610 km²",
+        "aliases": [
+          "Tunisia"
+        ]
+      },
+      {
+        "rank": 92,
+        "name": "Bangladesh",
+        "value": "148.460 km²",
+        "aliases": [
+          "Bangladesh"
+        ]
+      },
+      {
+        "rank": 93,
+        "name": "Nepal",
+        "value": "147.181 km²",
+        "aliases": [
+          "Nepal"
+        ]
+      },
+      {
+        "rank": 94,
+        "name": "Tajiquistão",
+        "value": "141.400 km²",
+        "aliases": [
+          "Tajikistan"
+        ]
+      },
+      {
+        "rank": 95,
+        "name": "Grécia",
+        "value": "131.957 km²",
+        "aliases": [
+          "Greece"
+        ]
+      },
+      {
+        "rank": 96,
+        "name": "Nicarágua",
+        "value": "130.374 km²",
+        "aliases": [
+          "Nicaragua"
+        ]
+      },
+      {
+        "rank": 97,
+        "name": "Eritreia",
+        "value": "121.144 km²",
+        "aliases": [
+          "Eritrea"
+        ]
+      },
+      {
+        "rank": 98,
+        "name": "Coreia do Norte",
+        "value": "120.538 km²",
+        "aliases": [
+          "North Korea"
+        ]
+      },
+      {
+        "rank": 99,
+        "name": "Malawi",
+        "value": "117.726 km²",
+        "aliases": [
+          "Malawi"
+        ]
+      },
+      {
+        "rank": 100,
+        "name": "Benin",
+        "value": "114.763 km²",
+        "aliases": [
+          "Benin"
+        ]
+      }
+    ]
+  }
+]

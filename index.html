@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport: essencial para o jogo caber certinho no celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vida em Sociedade — Sala de Jogos</title>
+  <meta name="description" content="Simulador de vida em sociedade: sala de espera, diário da vida, botão +Idade e interações entre jogadores.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Cabeçalho e identidade visual do simulador -->
+  <header class="topo">
+    <button class="icone-topo" id="btn-menu" aria-label="Menu">☰</button>
+    <div class="logo"><span class="logo-icone">🌆</span> <span>Vida<span class="logo-small"> em Sociedade</span></span></div>
+    <div class="topo-direita">
+      <button class="icone-topo" id="btn-trofeu" aria-label="Ranking">🏆</button>
+      <button class="icone-topo" id="btn-sala" aria-label="Sala de espera">👥</button>
+    </div>
+  </header>
+
+  <!-- ===== Faixa do personagem: nome + profissão | saldo ===== -->
+  <div class="status-online" id="status-online" role="status">Conectando ao servidor…</div>
+  <section class="faixa-personagem">
+    <div class="personagem-info">
+      <span class="avatar-grande" id="meu-avatar">🙂</span>
+      <div>
+        <div class="nome-linha">
+          <strong id="meu-nome">Você</strong>
+          <span class="info-i" title="Sua ficha na sociedade">i</span>
+        </div>
+        <small id="minha-profissao">Aguardando entrar na sala…</small>
+      </div>
+    </div>
+    <div class="saldo">
+      <strong id="meu-saldo">R$ 0</strong>
+      <small>Saldo bancário</small>
+    </div>
+  </section>
+
+  <!-- ===== Layout: jogo à esquerda, painel de participantes à direita (PC) ===== -->
+  <div class="layout">
+
+    <main class="coluna-jogo">
+      <!-- Diário da vida -->
+      <section class="tela" id="tela-vida">
+        <div class="diario-header"><h1>Meu diário</h1><button class="btn-mini" id="btn-pedidos">Propostas <span id="contagem-pedidos">0</span></button></div>
+        <div id="status-ano" class="status-ano" role="status"></div>
+        <div class="diario" id="diario" aria-live="polite"></div>
+      </section>
+
+      <!-- Sociedade (no celular, o painel vira esta tela) -->
+      <section class="tela escondida" id="tela-sociedade"></section>
+
+      <!-- Bens -->
+      <section class="tela escondida" id="tela-bens"></section>
+
+      <!-- Atividades -->
+      <section class="tela escondida" id="tela-atividades"></section>
+
+      <!-- Barras de atributos (embaixo, como no print) -->
+      <section class="atributos" id="atributos"></section>
+    </main>
+
+    <!-- Painel lateral: só aparece em tela larga (computador) -->
+    <aside class="painel" id="painel-lateral"></aside>
+  </div>
+
+  <!-- ===== Barra inferior azul com o botão verde +Idade no centro ===== -->
+  <nav class="barra-inferior">
+    <button class="nav-item ativo" data-tela="vida">
+      <span class="nav-icone laranja">👤</span><small id="nav-fase">Vida</small>
+    </button>
+    <button class="nav-item" data-tela="bens">
+      <span class="nav-icone azul-claro">🏠</span><small>Bens</small>
+    </button>
+    <button class="botao-idade" id="btn-idade" aria-label="Avançar um ano">
+      <span class="mais">+</span><span id="rotulo-idade">Idade</span>
+    </button>
+    <button class="nav-item" data-tela="sociedade">
+      <span class="nav-icone verde-agua">❤️</span><small>Sociedade</small>
+    </button>
+    <button class="nav-item" data-tela="atividades">
+      <span class="nav-icone azul-claro">•••</span><small>Atividades</small>
+    </button>
+  </nav>
+
+  <!-- ===== Sala de espera (tela inicial) ===== -->
+  <div class="overlay" id="overlay-sala">
+    <div class="cartao-sala">
+      <h1>🌆 Vida em Sociedade</h1>
+      <p class="subtitulo">Entre na sala, escolha seu personagem e viva na mesma sociedade que todo mundo — roubando, investindo, contratando e virando lenda (ou falindo).</p>
+
+      <section id="entrada-sala">
+        <label class="campo"><span>Seu nome</span><input id="input-nome" type="text" maxlength="24" placeholder="Seu nome" autocomplete="nickname"></label>
+        <div class="campo"><span>Escolha seu personagem</span><div class="grade-avatares" id="grade-avatares"></div></div>
+        <button class="btn-principal" id="btn-criar">Criar sociedade</button>
+        <div class="juntar"><input id="input-codigo" maxlength="6" placeholder="Código de 6 caracteres" aria-label="Código da sala" autocomplete="off"><button class="btn-secundario" id="btn-entrar">Entrar</button></div>
+        <p class="nota">Todos começam com zero anos e R$ 0. Sua profissão surge com suas escolhas.</p>
+      </section>
+      <section id="espera-sala" class="escondida">
+        <div class="codigo-sala"><span>Código de convite</span><strong id="codigo-sala">—</strong><button class="btn-mini" id="btn-copiar">Copiar convite</button></div>
+        <p id="espera-status" class="nota"></p>
+        <div class="campo"><span>Participantes <small id="contagem-sala"></small></span><ul class="lista-espera" id="lista-espera"></ul></div>
+        <button class="btn-principal" id="btn-comecar">Estou pronto</button>
+        <button class="btn-principal escondida" id="btn-iniciar">Iniciar sociedade</button>
+        <button class="btn-secundario escondida" id="btn-200">Adicionar 200 robôs para teste</button>
+        <button class="btn-secundario" id="btn-sair-espera">Sair da sala</button>
+      </section>
+      <p id="erro-sala" class="erro-sala" role="alert"></p>
+    </div>
+  </div>
+
+  <!-- ===== Folha inferior: escolhas, ações e resultados ===== -->
+  <div class="overlay escondida" id="overlay-folha">
+    <div class="folha" id="folha"></div>
+  </div>
+
+  <div class="toast escondida" id="toast" role="status"></div>
+
+  <script src="game.js"></script>
+  <script src="online.js"></script>
+</body>
+</html>
