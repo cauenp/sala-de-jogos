@@ -116,7 +116,7 @@ function cartaoJogador(j) {
     <span class="avatar">${j.avatar}</span>
     <span class="dados">
       <span class="linha1"><span class="nome">${escapar(j.nome)}${j.id === estado.eu?.id ? " (você)" : j.humano ? " · pessoa" : " · robô"}</span>${selo(j)}</span>
-      <span class="atividade">${escapar(j.profissao)} · ${j.idade} anos<br>${escapar(j.nome.split(" ")[0])} está ${escapar(j.atividade)}</span>
+      <span class="atividade">${escapar(j.profissao)} · ${j.idade} ${j.idade===1?"ano":"anos"}<br>${escapar(j.nome.split(" ")[0])} está ${escapar(j.atividade)}</span>
     </span>
     <span class="dinheiro">${moeda(j.dinheiro)}</span>
     <span class="carinha ${c.classe}" aria-label="${c.rotulo}">${c.emoji}</span>
@@ -147,7 +147,7 @@ function painelHTML() {
   const total = estado.jogadores.length;
   return `
     <div class="painel-cabecalho">
-      <h2>👥 Sociedade</h2><span>${total} participantes · sala ${estado.codigoSala}</span>
+      <h2>👥 Sociedade</h2><span>${total} ${total===1?"participante":"participantes"} · sala ${estado.codigoSala}</span>
     </div>
     <div class="abas">
       <button class="aba ${estado.abaPainel === "participantes" ? "ativa" : ""}" data-aba="participantes">Participantes</button>
@@ -272,14 +272,14 @@ function abrirJogador(id) {
   const c = carinha(j);
   if (j.id === estado.eu?.id) {
     mostrarFolha(`<h2>${j.avatar} ${escapar(j.nome)} (você)</h2>
-      <p class="descricao">${escapar(j.profissao)}, ${j.idade} anos. Poupança: <strong>${moeda(j.dinheiro)}</strong>.<br>
+      <p class="descricao">${escapar(j.profissao)}, ${j.idade} ${j.idade===1?"ano":"anos"}. Poupança: <strong>${moeda(j.dinheiro)}</strong>.<br>
       Resumo da vida: ${resumo(j)} ${c.emoji} (${c.rotulo}) — Felicidade ${j.felicidade}, Saúde ${j.saude}, Inteligência ${j.inteligencia}, Aparência ${j.aparencia}.</p>
       <button class="btn-principal" data-fechar>Fechar</button>`);
     return;
   }
   mostrarFolha(`
     <h2>${j.avatar} ${escapar(j.nome)} ${selo(j)}</h2>
-    <p class="descricao">${escapar(j.profissao)}, ${j.idade} anos. Está ${escapar(j.atividade)}.<br>
+    <p class="descricao">${escapar(j.profissao)}, ${j.idade} ${j.idade===1?"ano":"anos"}. Está ${escapar(j.atividade)}.<br>
     Poupança: <strong>${moeda(j.dinheiro)}</strong> · Resumo da vida: ${resumo(j)} ${c.emoji} (${c.rotulo})<br>Vínculo com você: ${estado.eu.relacoes?.[j.id]??50}/100 ${estado.eu.namoro===j.id?"· 💌 Namorando":""}</p>
     <div class="grade-acoes">
       ${ACOES.map((a) => {

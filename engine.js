@@ -33,8 +33,9 @@ function start(room,p){
   ensure(p.id===room.host,"Somente o anfitrião inicia.");
   ensure(humans(room).filter(j=>!j.retirado).every(j=>j.pronto),"Todos precisam estar prontos.");
   room.comecou=true;
-  for(const j of room.jogadores){register(j,[`Nasci em São Paulo, Brasil. Meu nome é ${j.nome}.`,`Meu pai é ${j.pai}. Minha mãe é ${j.mae}.`,`Entrei numa sociedade com ${room.jogadores.length} pessoas. Nascemos juntos!`]);}
-  feed(room,`👶 Nasceu uma sociedade com ${room.jogadores.length} pessoas!`);
+  const total=room.jogadores.length;
+  for(const j of room.jogadores){register(j,[`Nasci em São Paulo, Brasil. Meu nome é ${j.nome}.`,`Meu pai é ${j.pai}. Minha mãe é ${j.mae}.`,total===1?"Entrei numa sociedade. Minha história começou!":`Entrei numa sociedade com ${total} pessoas. Nascemos juntos!`]);}
+  feed(room,`👶 Nasceu uma sociedade com ${total} ${total===1?"pessoa":"pessoas"}!`);
 }
 function bots(room,p){
   ensure(!room.comecou,"Só na sala de espera.");ensure(p.id===room.host,"Só o anfitrião pode adicionar robôs.");

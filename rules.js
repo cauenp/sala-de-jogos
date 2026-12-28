@@ -19,6 +19,9 @@ const NOMES = [
   "Leandro", "Vanessa", "Caio", "Bianca", "Daniel", "Priscila", "Eduardo",
   "Natália", "Henrique", "Débora", "Fábio",
 ];
+// Nomes de família coerentes com os papéis narrados no diário.
+const NOMES_PAI = ["Roberto","Pedro","João","Lucas","Gabriel","Rafael","Bruno","Diego","Thiago","Vinícius","André","Felipe","Gustavo","Rodrigo","Marcos","Leandro","Caio","Daniel","Eduardo","Henrique","Fábio"];
+const NOMES_MAE = ["Ana","Maria","Beatriz","Larissa","Juliana","Camila","Fernanda","Amanda","Patrícia","Mariana","Renata","Carolina","Aline","Tatiane","Vanessa","Bianca","Priscila","Natália","Débora"];
 const SOBRENOMES = ["Silva", "Santos", "Oliveira", "Souza", "Costa", "Pereira", "Almeida", "Ferreira", "Rodrigues", "Gomes"];
 
 /* Fases da vida conforme a idade */
@@ -52,8 +55,8 @@ function atividadeAleatoria(p) {
 
 let proximoId = 1;
 function novoJogador(nome, avatar, humano = false) {
-  const pai = `${escolher(NOMES)} ${escolher(SOBRENOMES)}`;
-  const mae = `${escolher(NOMES)} ${escolher(SOBRENOMES)}`;
+  const pai = `${escolher(NOMES_PAI)} ${escolher(SOBRENOMES)}`;
+  const mae = `${escolher(NOMES_MAE)} ${escolher(SOBRENOMES)}`;
   return {
     id: proximoId++,
     nome,

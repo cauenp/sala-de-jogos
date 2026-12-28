@@ -351,3 +351,9 @@ body{height:100dvh;min-height:0;padding-bottom:calc(90px + env(safe-area-inset-b
 .painel{max-height:100%;position:static;align-self:stretch;overflow:auto}
 @media(max-height:680px){.atributo{padding:5px}.atributos{padding:6px;gap:5px}.status-online{padding:3px}.faixa-personagem{padding:7px}.tela{padding:9px}.status-ano{padding:7px;margin-bottom:8px}.barra-inferior{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}}
 @media(min-width:700px){.cartao-sala{border-radius:22px}}
+
+/* Alinhamento do cabeçalho com as colunas em telas amplas. */
+@media(min-width:1250px){.topo,.faixa-personagem{padding-inline:max(16px,calc((100% - 1222px)/2))}}
+#busca-espera{width:100%;padding:10px 12px;border:1px solid #ccd8e2;border-radius:10px;font:inherit;margin:8px 0}
+#btn-mais-espera[hidden]{display:none}
+.voltar-portal{display:block;color:#27547a;text-align:center;text-decoration:none;font-weight:700;margin-top:12px;padding:10px}

@@ -5,8 +5,27 @@ const byId=id=>document.getElementById(id);
 const sessionKey="vida-sociedade-session-v2";
 const base=new URL(".",location.href);
 const url=route=>new URL(route,base).href;
-function stored(){try{return JSON.parse(localStorage.getItem(sessionKey)||"null");}catch{return null;}}
-function remember(){try{session?localStorage.setItem(sessionKey,JSON.stringify(session)):localStorage.removeItem(sessionKey);}catch{}}
+function stored(code=""){try{
+  const last=JSON.parse(localStorage.getItem(sessionKey)||"null");
+  if(!code||last?.codigo===code)return last;
+  return JSON.parse(localStorage.getItem(sessionKey+":"+code)||"null");
+}catch{return null;}}
+function remember(){if(!session)return;try{const value=JSON.stringify(session);localStorage.setItem(sessionKey,value);localStorage.setItem(sessionKey+":"+session.codigo,value);}catch{}}
+function forget(old){if(!old)return;try{
+  if(stored()?.token===old.token)localStorage.removeItem(sessionKey);
+  const key=sessionKey+":"+old.codigo;
+  if(JSON.parse(localStorage.getItem(key)||"null")?.token===old.token)localStorage.removeItem(key);
+}catch{}}
+function updateAddress(code=""){try{const u=new URL(".",location.href);if(code)u.searchParams.set("sala",code);history.replaceState(null,"",u);}catch{}}
+let lobbyLimit=40;
+function renderLobbyList(){
+  const all=(snapshot?.jogadores||[]).filter(p=>!p.retirado);
+  const q=byId("busca-espera").value.trim().toLocaleLowerCase("pt-BR");
+  const list=all.filter(p=>p.nome.toLocaleLowerCase("pt-BR").includes(q));
+  byId("lista-espera").innerHTML=list.slice(0,lobbyLimit).map(p=>`<li><span>${p.avatar}</span><strong>${escapar(p.nome)}${p.id===snapshot.host?" · anfitrião":""}</strong><span class="${p.pronto?"pronto":"aguardando"}">${p.pronto?"Pronto ✓":"Aguardando"}</span></li>`).join("")||"<li>Nenhum participante encontrado.</li>";
+  byId("btn-mais-espera").hidden=list.length<=lobbyLimit;
+  byId("btn-mais-espera").textContent=`Mostrar mais (${Math.max(0,list.length-lobbyLimit)})`;
+}
 function setConnection(ok){online=ok;byId("status-online").textContent=ok?"● Sociedade conectada":"○ Reconectando…";byId("status-online").classList.toggle("offline",!ok);}
 async function api(route,method="GET",data=null,auth=true){
   const headers={};if(data)headers["Content-Type"]="application/json";if(auth&&session)headers.Authorization="Bearer "+session.token;
@@ -42,10 +61,10 @@ function renderLobby(){
   byId("codigo-sala").textContent=snapshot.codigo;
   const list=snapshot.jogadores.filter(p=>!p.retirado);
   const people=list.filter(p=>p.humano), ready=people.filter(p=>p.pronto).length;
-  byId("contagem-sala").textContent=`(${people.length} pessoas · ${list.length-people.length} robôs)`;
-  byId("lista-espera").innerHTML=list.slice(0,60).map(p=>`<li><span>${p.avatar}</span><strong>${escapar(p.nome)}${p.id===snapshot.host?" · anfitrião":""}</strong><span class="${p.pronto?"pronto":"aguardando"}">${p.pronto?"Pronto ✓":"Aguardando"}</span></li>`).join("")+(list.length>60?`<li>Mais ${list.length-60} participantes</li>`:"");
+  byId("contagem-sala").textContent=`(${people.length} ${people.length===1?"pessoa":"pessoas"} · ${list.length-people.length} robôs)`;
+  renderLobbyList();
   const host=snapshot.host===estado.eu.id;
-  byId("espera-status").textContent=`${ready}/${people.length} pessoas prontas. ${host?"Inicie quando todos estiverem prontos.":"Aguardando o anfitrião."}`;
+  byId("espera-status").textContent=`${ready}/${people.length} ${people.length===1?"pessoa pronta":"pessoas prontas"}. ${host?"Inicie quando todos estiverem prontos.":"Aguardando o anfitrião."}`;
   byId("btn-comecar").textContent=estado.eu.pronto?"Cancelar pronto":"Estou pronto";
   byId("btn-iniciar").classList.toggle("escondida",!host);
   byId("btn-iniciar").disabled=ready!==people.length;
@@ -84,7 +103,7 @@ async function poll(){
 }
 function showError(msg){byId("erro-sala").textContent=msg;mostrarToast(msg);}
 function reset(){
-  session=null;snapshot=null;lastVersion=-1;diaryCount=0;lastDecisionAge=null;lastDeath=false;remember();
+  const old=session;forget(old);session=null;snapshot=null;lastVersion=-1;diaryCount=0;lastDecisionAge=null;lastDeath=false;updateAddress();lobbyLimit=40;byId("busca-espera").value="";
   estado.eu=null;estado.jogadores=[];byId("meu-nome").textContent="Você";byId("meu-saldo").textContent="R$ 0";byId("minha-profissao").textContent="Aguardando entrar na sala…";estado.comecou=false;estado.escolhaPendente=null;estado.busca="";estado.mostrarQuantos=40;byId("diario").textContent="";fecharFolha();renderLobby();
 }
 async function enter(create){
@@ -95,7 +114,7 @@ async function enter(create){
     if(!nome)throw new Error("Digite seu nome.");
     if(!create&&!/^[A-Z0-9]{6}$/.test(codigo))throw new Error("Digite um código válido.");
     const r=await api(create?"api/rooms":"api/rooms/"+codigo+"/join","POST",{nome,avatar},false);
-    session={codigo:r.estado.codigo,token:r.token};remember();setConnection(true);renderSnapshot(r.estado);poll();
+    session={codigo:r.estado.codigo,token:r.token};remember();updateAddress(session.codigo);setConnection(true);renderSnapshot(r.estado);poll();
   }catch(e){showError(e.message==="Failed to fetch"?"Não foi possível alcançar o servidor. Abra o jogo pelo link online.":e.message);}
   finally{busy=false;}
 }
@@ -157,6 +176,7 @@ document.addEventListener("click",ev=>{
 });
 document.addEventListener("input",ev=>{if(ev.target.classList.contains("busca-jogador")){estado.busca=ev.target.value;estado.mostrarQuantos=40;atualizarListas();document.querySelectorAll(".busca-jogador").forEach(i=>{if(i!==ev.target)i.value=estado.busca;});}});
 document.addEventListener("change",ev=>{if(ev.target.classList.contains("ordenar-jogador")){estado.ordenacao=ev.target.value;desenharPaineis();}if(ev.target.classList.contains("filtrar-jogador")){estado.filtro=ev.target.value;estado.mostrarQuantos=40;desenharPaineis();}});
+byId("busca-espera").oninput=()=>{lobbyLimit=40;renderLobbyList();};byId("btn-mais-espera").onclick=()=>{lobbyLimit+=40;renderLobbyList();};
 byId("btn-criar").onclick=()=>enter(true);byId("btn-entrar").onclick=()=>enter(false);
 byId("btn-comecar").onclick=()=>command("ready",{ready:!estado.eu.pronto});
 byId("btn-iniciar").onclick=()=>command("start");byId("btn-200").onclick=()=>command("bots");
@@ -167,6 +187,6 @@ byId("btn-trofeu").onclick=()=>{estado.abaPainel="participantes";estado.ordenaca
 byId("overlay-folha").addEventListener("click",e=>{if(e.target===byId("overlay-folha")&&!snapshot?.decisao)fecharFolha();});
 byId("grade-avatares").innerHTML=AVATARES.map(a=>`<button class="opcao-avatar ${a===estado.avatarEscolhido?"selecionado":""}" data-avatar="${a}" aria-label="Personagem ${a}">${a}</button>`).join("");
 const invitation=new URLSearchParams(location.search).get("sala");if(invitation)byId("input-codigo").value=invitation.toUpperCase();
-session=stored();
+session=stored(invitation?.toUpperCase()||"");
 if(session&&typeof session.codigo==="string"&&typeof session.token==="string"){byId("entrada-sala").classList.add("escondida");byId("erro-sala").textContent="Restaurando sua sessão…";poll();}
 else {session=null;setConnection(false);api("health","GET",null,false).then(()=>setConnection(true)).catch(()=>setConnection(false));}
