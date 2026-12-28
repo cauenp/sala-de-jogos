@@ -96,7 +96,7 @@ function atualizarTudo() {
     .join("");
 
   desenharPaineis();
-  desenharBens();
+  desenharFamilia();
   desenharAtividades();
 }
 
@@ -176,62 +176,104 @@ function atualizarListas() {
   $$(".lista-jogadores").forEach((el) => (el.innerHTML = listaJogadoresHTML()));
 }
 
-/* ---------- Bens ---------- */
-const LOJA = [
-  { id: "bike", emoji: "🚲", nome: "Bicicleta", preco: 800, idadeMin: 10, felicidade: 6 },
-  { id: "celular", emoji: "📱", nome: "Celular novo", preco: 2500, idadeMin: 12, felicidade: 8 },
-  { id: "pc", emoji: "💻", nome: "Computador gamer", preco: 6000, idadeMin: 14, felicidade: 10, inteligencia: 4 },
-  { id: "moto", emoji: "🏍️", nome: "Moto", preco: 18000, idadeMin: 18, felicidade: 12 },
-  { id: "carro", emoji: "🚗", nome: "Carro", preco: 65000, idadeMin: 18, felicidade: 14 },
-  { id: "casa", emoji: "🏡", nome: "Casa própria", preco: 450000, idadeMin: 18, felicidade: 20 },
-  { id: "mansao", emoji: "🏰", nome: "Mansão", preco: 5000000, idadeMin: 18, felicidade: 25 },
-];
-function desenharBens() {
-  const eu = estado.eu;
-  if (!eu) return;
-  $("#tela-bens").innerHTML =
-    `<h2 class="titulo-tela">🏠 Meus bens</h2>
-     <p style="margin-bottom:12px">Saldo: <strong>${moeda(eu.dinheiro)}</strong> · ${eu.bens.length ? "Você tem: " + eu.bens.map(escapar).join(", ") : "Você ainda não tem nada."}</p>
-     <div class="grade-simples">` +
-    LOJA.map((item) => {
-      const jaTem = eu.bens.includes(item.nome);
-      const pode = !eu.anoPronto && !eu.morto && !jaTem && eu.idade >= item.idadeMin && eu.dinheiro >= item.preco;
-      const motivo = jaTem ? "Você já tem" : eu.idade < item.idadeMin ? `Só com ${item.idadeMin}+ anos` : eu.dinheiro < item.preco ? "Sem dinheiro" : "Comprar";
-      return `<div class="cartao-simples"><span class="emoji">${item.emoji}</span><strong>${item.nome}</strong>
-        <small>${moeda(item.preco)} · +${item.felicidade} felicidade</small>
-        <button class="btn-mini" data-comprar="${item.id}" ${pode ? "" : "disabled"}>${motivo}</button></div>`;
-    }).join("") +
-    "</div>";
+/* ---------- Família, amor, amizades e bichos ---------- */
+const barraVinculo = (n) => `<span class="vinculo" role="img" aria-label="Vínculo ${n} de 100"><i class="${n < 30 ? "baixo" : n < 55 ? "medio" : ""}" style="width:${n}%"></i></span>`;
+const primeiroNome = (x) => (x.tipo === "pet" ? x.nome : x.nome.split(" ")[0]);
+const anos = (n) => `${n} ${n === 1 ? "ano" : "anos"}`;
+function desenharFamilia() {
+  const eu = estado.eu, f = eu?.familia;
+  if (!f) return;
+  const cartao = (x) => `<button class="pessoa" data-pessoa="${x.id}"><span class="avatar">${VIDA.rosto(x)}</span>
+    <span class="dados"><strong>${escapar(x.nome)}</strong><small>${VIDA.papel(x)} · ${anos(x.idade)}</small>${barraVinculo(x.vinculo)}</span></button>`;
+  const grupo = (titulo, tipos, vazio = "") => {
+    const l = VIDA.vivos(eu, ...tipos);
+    return l.length || vazio ? `<h3 class="grupo">${titulo}</h3>${l.length ? `<div class="pessoas">${l.map(cartao).join("")}</div>` : `<p class="vazio">${vazio}</p>`}` : "";
+  };
+  const amor = estado.jogadores.find((j) => j.id === eu.namoro);
+  const lembrancas = f.filter((x) => !x.vivo);
+  $("#tela-familia").innerHTML = `<h2 class="titulo-tela">Minha gente</h2>
+    ${amor ? `<h3 class="grupo">Amor</h3><div class="pessoas"><button class="pessoa" data-jogador="${amor.id}"><span class="avatar">${amor.avatar}</span><span class="dados"><strong>${escapar(amor.nome)}</strong><small>${eu.casadoCom === amor.id ? "Casamento" : "Namoro"} · joga com você</small>${barraVinculo(eu.relacoes?.[amor.id] ?? 50)}</span></button></div>` : grupo("Amor", ["parceiro"])}
+    ${grupo("Filhos", ["filho"])}
+    ${grupo("Família", ["mae", "pai", "irmao", "avo"], "Sua família agora mora nas lembranças.")}
+    ${grupo("Bichos", ["pet"], "Nenhum bicho em casa ainda.")}
+    <button class="btn-secundario" data-pets>🐾 Adotar um bicho</button>
+    ${grupo("Amigos", ["amigo"], "Faça amigos na escola, na rua e nas escolhas do ano.")}
+    ${lembrancas.length ? `<h3 class="grupo">Lembranças</h3><p class="vazio">${lembrancas.map((x) => `${VIDA.rosto(x)} ${escapar(primeiroNome(x))} (${VIDA.papel(x).toLowerCase()}, ${anos(x.idade)})`).join("<br>")}</p>` : ""}`;
+}
+const JEITOS = { calmo: "Tem calma para tudo", brincalhao: "Leva tudo na brincadeira", exigente: "Cobra bastante", generoso: "Tem a mão aberta", sensivel: "Sente tudo em dobro" };
+const travado = (eu) => (eu.morto ? "Sua história terminou" : eu.anoPronto ? "Aguardando o próximo ano" : null);
+function abrirPessoa(id) {
+  const eu = estado.eu, x = eu.familia.find((x) => x.id === id);
+  if (!x) return fecharFolha();
+  const pet = x.tipo === "pet";
+  const extra = pet ? `Saúde ${x.saude}/100${x.truques ? ` · ${x.truques} ${x.truques === 1 ? "truque" : "truques"}` : ""}` : `${JEITOS[x.jeito]}${x.netos ? ` · ${x.netos} ${x.netos === 1 ? "criança" : "crianças"} em casa` : ""}`;
+  mostrarFolha(`<div class="perfil"><span class="avatar">${VIDA.rosto(x)}</span><div><h2>${escapar(x.nome)}</h2><small>${VIDA.papel(x)} · ${anos(x.idade)}<br>${extra}</small></div></div>
+    <div class="perfil-vinculo"><span>Vínculo</span>${barraVinculo(x.vinculo)}<strong>${x.vinculo}</strong></div>
+    <div class="linhas">${VIDA.ACOES_PESSOA.filter((a) => VIDA.servePessoa(eu, x, a)).map((a) => {
+      const m = travado(eu) || VIDA.motivoPessoa(eu, x, a);
+      return linhaAcao(a, m, a.id === "nome" ? `data-renomear="${x.id}"` : `data-familia="${a.id}" data-alvo="${x.id}"`);
+    }).join("")}</div>
+    <button class="btn-secundario" data-fechar>Fechar</button>`);
+}
+function linhaAcao(a, motivo, dados) {
+  const desc = motivo || (a.custo ? `${a.desc ? a.desc + " · " : ""}${moeda(a.custo)}${a.pais && VIDA.temPais(estado.eu) ? " (a família paga)" : ""}` : a.desc || "");
+  return `<button class="linha-acao" ${dados} ${motivo ? "disabled" : ""}><span class="emoji">${a.emoji}</span><span><strong>${a.nome}</strong>${desc ? `<small>${desc}</small>` : ""}</span></button>`;
+}
+function abrirRenomear(id) {
+  const x = estado.eu.familia.find((x) => x.id === id);
+  mostrarFolha(`<h2>🏷️ Trocar o nome</h2><label class="campo"><span>Novo nome</span><input id="novo-nome" maxlength="18" value="${escapar(primeiroNome(x))}"></label>
+    <button class="btn-principal" data-salvar-nome="${id}">Salvar</button><button class="btn-secundario espaco" data-pessoa="${id}">Voltar</button>`);
+}
+function abrirPets() {
+  const eu = estado.eu, a = VIDA.ATIVIDADES.find((a) => a.id === "adotar-pet"), comPais = VIDA.temPais(eu);
+  const geral = travado(eu) || VIDA.motivoAtividade(eu, a) || (VIDA.vivos(eu, "pet").length >= 5 ? "A casa está cheia de bichos" : null);
+  mostrarFolha(`<h2>🐾 Adotar um bicho</h2><p class="descricao">${comPais ? "Quem decide é a sua família. Um bom vínculo ajuda no sim." : "Você paga a adoção e cuida dele pela vida toda."} Um pedido por ano.</p>
+    <label class="campo"><span>Nome (opcional)</span><input id="nome-pet" maxlength="18" placeholder="Paçoca, Thor, Luna…"></label>
+    <div class="linhas">${VIDA.ESPECIES.map((e) => linhaAcao({ ...e, desc: comPais ? "Pedir à família" : moeda(e.preco) }, geral || (eu.idade < (e.min || 0) ? `Só com ${e.min}+ anos` : !comPais && eu.dinheiro < e.preco ? `Custa ${moeda(e.preco)}` : null), `data-adotar="${e.id}"`)).join("")}</div>
+    <button class="btn-secundario" data-fechar>Fechar</button>`);
 }
 
-/* ---------- Atividades (decisões que constroem a vida) ---------- */
-const ATIVIDADES = [
-  { id: "estudar", emoji: "📚", nome: "Estudar sério", idadeMin: 6, desc: "+Inteligência, abre portas no futuro" },
-  { id: "exercicio", emoji: "🏃", nome: "Fazer exercício", idadeMin: 6, desc: "+Saúde e +Aparência" },
-  { id: "amigos", emoji: "🎉", nome: "Sair com amigos", idadeMin: 8, desc: "+Felicidade" },
-  { id: "bico", emoji: "🧹", nome: "Fazer um bico", idadeMin: 14, desc: "Ganhar um dinheirinho" },
-  { id: "emprego", emoji: "💼", nome: "Procurar emprego", idadeMin: 16, desc: "Trabalho honesto, salário todo ano" },
-  { id: "faculdade", emoji: "🎓", nome: "Entrar na faculdade", idadeMin: 17, desc: "4 anos estudando para uma profissão top" },
-  { id: "empreender", emoji: "🚀", nome: "Abrir uma empresa", idadeMin: 18, desc: "Risco alto, pode virar multimilionário" },
-  { id: "crime", emoji: "🥷", nome: "Entrar para o crime", idadeMin: 16, desc: "Dinheiro rápido, risco de prisão" },
-  { id: "morar-fora", emoji: "🧳", nome: "Morar fora / sair de casa", idadeMin: 18, desc: "Independência, mas paga aluguel" },
-];
+/* ---------- Atividades, trabalho e bens ---------- */
+estado.categoria = "lazer";
+function desenharBens(eu) {
+  return `<p class="vazio">Saldo: <strong>${moeda(eu.dinheiro)}</strong></p>` + VIDA.LOJA.map((i) => {
+    const tem = eu.bens.includes(i.nome), m = travado(eu) || VIDA.motivoCompra(eu, i);
+    return tem
+      ? `<div class="linha-acao tem"><span class="emoji">${i.emoji}</span><span><strong>${i.nome}</strong><small>É seu</small></span><button class="btn-mini" data-vender="${i.nome}" ${travado(eu) ? "disabled" : ""}>Vender</button></div>`
+      : linhaAcao({ ...i, desc: moeda(i.preco) }, m && `${moeda(i.preco)} · ${m}`, `data-comprar="${i.id}"`);
+  }).join("");
+}
 function desenharAtividades() {
   const eu = estado.eu;
-  if (!eu) return;
-  $("#tela-atividades").innerHTML =
-    `<h2 class="titulo-tela">••• Atividades</h2>
-     <p style="margin-bottom:12px">Suas decisões constroem sua vida. Cada atividade pode ser feita 1 vez por ano.</p>
-     <div class="grade-simples">` +
-    ATIVIDADES.map((a) => {
-      const feita = estado.atividadesFeitasNoAno.has(a.id);
-      const pode = !eu.anoPronto && !eu.morto && eu.idade >= a.idadeMin && !feita;
-      const motivo = feita ? "Feito este ano ✓" : eu.idade < a.idadeMin ? `Só com ${a.idadeMin}+ anos` : "Fazer";
-      return `<div class="cartao-simples"><span class="emoji">${a.emoji}</span><strong>${a.nome}</strong>
-        <small>${a.desc}</small>
-        <button class="btn-mini" data-atividade="${a.id}" ${pode ? "" : "disabled"}>${motivo}</button></div>`;
-    }).join("") +
-    "</div>";
+  if (!eu?.familia) return;
+  const cat = estado.categoria, tela = $("#tela-atividades"), rolagem = tela.querySelector(".chips")?.scrollLeft || 0;
+  const status = cat === "estudo" && eu.idade >= 6 && eu.idade < 18 ? `Notas: ${(eu.notas / 10).toFixed(1).replace(".", ",")}${eu.clube ? ` · Clube: ${eu.clube}` : ""}`
+    : cat === "estudo" && eu.diplomas.length ? `Diplomas: ${eu.diplomas.map((d) => VIDA.CURSOS.find((c) => c.id === d).nome).join(", ")}`
+    : cat === "trabalho" && eu.salario ? `${escapar(eu.profissao)} · ${moeda(eu.salario)} por ano${eu.caminho === "trabalho" ? ` · Desempenho ${eu.desempenho}/100` : ""}`
+    : cat === "saude" && eu.problemas.length ? `Incomodando: ${eu.problemas.join(" e ")}` : "";
+  tela.innerHTML = `<h2 class="titulo-tela">O que fazer este ano</h2>
+    <div class="chips">${VIDA.CATEGORIAS.map(([id, nome]) => `<button class="chip ${id === cat ? "ativo" : ""}" data-categoria="${id}">${nome}</button>`).join("")}</div>
+    ${status ? `<p class="status-ano">${status}</p>` : ""}
+    <div class="linhas">${cat === "bens" ? desenharBens(eu) : VIDA.ATIVIDADES.filter((a) => a.cat === cat).map((a) => linhaAcao(a, travado(eu) || VIDA.motivoAtividade(eu, a), a.tela ? `data-${a.tela}` : `data-atividade="${a.id}"`)).join("")}</div>`;
+  const chips = tela.querySelector(".chips"), ativo = chips.querySelector(".ativo");
+  chips.scrollLeft = rolagem;
+  if (ativo.offsetLeft < chips.scrollLeft || ativo.offsetLeft + ativo.offsetWidth > chips.scrollLeft + chips.clientWidth) chips.scrollLeft = ativo.offsetLeft - 20;
+}
+function abrirVagas() {
+  const eu = estado.eu;
+  const lista = eu.vagas.map((id) => VIDA.EMPREGOS.find((v) => v.id === id)).sort((a, b) => b.salario - a.salario);
+  mostrarFolha(`<h2>🗞️ Vagas do ano</h2><p class="descricao">Sua inteligência: ${eu.inteligencia}. Estudar abre vagas melhores.</p>
+    <div class="linhas">${lista.map((v) => {
+      const m = travado(eu) || (eu.caminho === "trabalho" && eu.cargo === v.nome ? "É o seu emprego atual" : VIDA.motivoVaga(eu, v));
+      return linhaAcao({ emoji: "💼", nome: v.nome, desc: `${moeda(v.salario)} por ano` }, m && `${moeda(v.salario)} · ${m}`, `data-vaga="${v.id}"`);
+    }).join("")}</div><button class="btn-secundario" data-fechar>Fechar</button>`);
+}
+
+/* Resultado de cada escolha, com o que mudou */
+function mostrarResultado(r, voltarPara) {
+  const chips = r.efeitos.map(([n, v]) => `<span class="efeito ${v < 0 ? "menos" : ""}">${escapar(n)} ${v > 0 ? "+" : "−"}${n === "Dinheiro" ? moeda(Math.abs(v)) : Math.abs(v)}</span>`).join("");
+  mostrarFolha(`<div class="resultado"><h2>${escapar(r.titulo)}</h2><p>${escapar(r.texto)}</p>${chips ? `<div class="efeitos">${chips}</div>` : ""}</div>
+    <button class="btn-principal" ${voltarPara ? `data-pessoa="${voltarPara}"` : "data-fechar"}>Continuar</button>`);
 }
 
 /* ---------- Folha inferior (escolhas e ações) ---------- */
@@ -244,10 +286,10 @@ function fecharFolha() { $("#overlay-folha").classList.add("escondida"); }
 function mostrarEscolha(decisao) {
   estado.escolhaPendente = decisao;
   mostrarFolha(`
-    <h2>${decisao.titulo}</h2>
-    <p class="descricao">${decisao.texto}</p>
-    <div class="grade-acoes">
-      ${decisao.opcoes.map((o, i) => `<button class="acao" data-escolha="${i}"><strong>${o.rotulo}</strong></button>`).join("")}
+    <h2>${escapar(decisao.titulo)}</h2>
+    <p class="descricao escolha">${escapar(decisao.texto)}</p>
+    <div class="linhas">
+      ${decisao.opcoes.map((o, i) => `<button class="acao" data-escolha="${i}" ${o.trava ? "disabled" : ""}><strong>${escapar(o.rotulo)}</strong>${o.nota ? `<small>${escapar(o.nota)}${o.trava ? " · sem saldo" : ""}</small>` : ""}</button>`).join("")}
     </div>`);
 }
 
@@ -257,6 +299,9 @@ const ACOES = [
   {id:"amizade",emoji:"🫶",nome:"Fazer amizade",idadeMin:6,desc:"Fortalecer o vínculo",risco:"Sem custo"},
   {id:"namorar",emoji:"💌",nome:"Pedir namoro",idadeMin:16,desc:"Enviar pedido de namoro",risco:"Precisa aceitar"},
   {id:"terminar",emoji:"💬",nome:"Terminar namoro",idadeMin:16,desc:"Encerrar vínculo romântico",risco:"Afeta felicidade"},
+  {id:"casar",emoji:"💒",nome:"Pedir em casamento",idadeMin:18,desc:"Casar com quem você namora",risco:"Precisa aceitar"},
+  {id:"filho",emoji:"👶",nome:"Ter um filho juntos",idadeMin:18,desc:"A criança entra nas duas famílias",risco:"Precisa aceitar"},
+  {id:"pegadinha",emoji:"🤡",nome:"Fazer pegadinha",idadeMin:6,desc:"Pode render risada ou raiva",risco:"Depende do vínculo"},
   { id: "presentear", emoji: "🎁", nome: "Presentear", idadeMin: 8, desc: "Dar R$ 500 e fazer amizade", risco: "Sem risco" },
   { id: "desafiar", emoji: "⚔️", nome: "Desafiar", idadeMin: 8, desc: "Disputa valendo até R$ 1.000", risco: "Precisa aceitar" },
   { id: "denunciar", emoji: "📣", nome: "Denunciar", idadeMin: 10, desc: "Chamar a polícia para a pessoa", risco: "Pode dar treta" },
@@ -280,12 +325,12 @@ function abrirJogador(id) {
   mostrarFolha(`
     <h2>${j.avatar} ${escapar(j.nome)} ${selo(j)}</h2>
     <p class="descricao">${escapar(j.profissao)}, ${j.idade} ${j.idade===1?"ano":"anos"}. Está ${escapar(j.atividade)}.<br>
-    Poupança: <strong>${moeda(j.dinheiro)}</strong> · Resumo da vida: ${resumo(j)} ${c.emoji} (${c.rotulo})<br>Vínculo com você: ${estado.eu.relacoes?.[j.id]??50}/100 ${estado.eu.namoro===j.id?"· 💌 Namorando":""}</p>
+    Poupança: <strong>${moeda(j.dinheiro)}</strong> · Resumo da vida: ${resumo(j)} ${c.emoji} (${c.rotulo})<br>Vínculo com você: ${estado.eu.relacoes?.[j.id]??50}/100 ${estado.eu.namoro===j.id?estado.eu.casadoCom===j.id?"· 💒 Casamento":"· 💌 Namorando":""}</p>
     <div class="grade-acoes">
       ${ACOES.map((a) => {
         const liberadaEm = estado.recargas[`${a.id}:${j.id}`] || 0;
-        const bloqueada = (a.id==="terminar"&&estado.eu.namoro!==j.id) || (a.id==="namorar"&&!!estado.eu.namoro) || j.morto || j.retirado || estado.eu.morto || estado.eu.anoPronto || estado.eu.idade < a.idadeMin || estado.eu.idade < liberadaEm;
-        const motivo = a.id==="terminar"&&estado.eu.namoro!==j.id ? "Vocês não estão namorando" : estado.eu.idade < a.idadeMin ? `Só com ${a.idadeMin}+ anos` : estado.eu.idade < liberadaEm ? `De novo aos ${liberadaEm} anos` : `${a.desc} · ${a.risco}`;
+        const bloqueada = (a.id==="terminar"&&estado.eu.namoro!==j.id) || (["casar","filho"].includes(a.id)&&estado.eu.namoro!==j.id) || (a.id==="casar"&&!!estado.eu.casadoCom) || (a.id==="namorar"&&(!!estado.eu.namoro||!!VIDA.parceiro(estado.eu))) || j.morto || j.retirado || estado.eu.morto || estado.eu.anoPronto || estado.eu.idade < a.idadeMin || estado.eu.idade < liberadaEm;
+        const motivo = ["terminar","casar","filho"].includes(a.id)&&estado.eu.namoro!==j.id ? "Vocês não estão namorando" : estado.eu.idade < a.idadeMin ? `Só com ${a.idadeMin}+ anos` : estado.eu.idade < liberadaEm ? `De novo aos ${liberadaEm} anos` : `${a.desc} · ${a.risco}`;
         return `<button class="acao" data-acao-jogador="${a.id}" data-alvo="${j.id}" ${bloqueada ? "disabled" : ""}>
           <strong>${a.emoji} ${a.nome}</strong><small>${motivo}</small></button>`;
       }).join("")}

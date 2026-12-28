@@ -43,8 +43,11 @@ function renderDiary(){
   const scroller=byId("tela-vida");
   const shouldScroll=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<160||!node.childElementCount;
   const fragment=document.createDocumentFragment();
+  let ultima=node.lastElementChild;
   for(const entry of entries.slice(diaryCount)){
-    const el=document.createElement("article");el.className="entrada";
+    // Tudo o que acontece no mesmo ano fica no mesmo cartão.
+    if(ultima?.dataset.idade===String(entry.idade)){for(const line of entry.linhas){const p=document.createElement("p");p.textContent=line;ultima.append(p);}continue;}
+    const el=document.createElement("article");el.className="entrada";el.dataset.idade=entry.idade;ultima=el;
     const h=document.createElement("h3");h.textContent=`Idade: ${entry.idade} ${entry.idade===1?"ano":"anos"}`;el.append(h);
     for(const line of entry.linhas){const p=document.createElement("p");p.textContent=line;el.append(p);}
     fragment.append(el);
@@ -90,9 +93,9 @@ function renderSnapshot(s){
   byId("btn-idade").disabled=me.morto||me.decisao||me.retirado;
   byId("rotulo-idade").textContent=me.anoPronto?"Cancelar":"Idade";byId("btn-idade").querySelector(".mais").textContent=me.anoPronto?"✓":"+";
   byId("contagem-pedidos").textContent=s.pedidos.length;
-  if(s.decisao&&lastDecisionAge!==s.idade){lastDecisionAge=s.idade;mostrarEscolha(s.decisao);}
+  if(s.decisao&&lastDecisionAge!==s.decisao.id){lastDecisionAge=s.decisao.id;mostrarEscolha(s.decisao);}
   else if(!s.decisao){if(estado.escolhaPendente)fecharFolha();estado.escolhaPendente=null;lastDecisionAge=null;}
-  if(me.morto&&!lastDeath){lastDeath=true;mostrarFolha(`<h2>🕊️ Sua história terminou</h2><p class="descricao">Você viveu até os ${me.idade} anos e deixou ${moeda(me.dinheiro)}.</p><button class="btn-principal" data-fechar>Acompanhar sociedade</button><button class="btn-secundario" data-sair>Voltar para o início</button>`);}
+  if(me.morto&&!lastDeath){lastDeath=true;mostrarFolha(`<div class="resultado"><div class="medalha">${me.fim?.emoji||"🕊️"}</div><h2>${me.fim?.titulo||"Sua história terminou"}</h2><p>${(me.fim?.linhas||[`Viveu ${me.idade} anos`,`Deixou ${moeda(me.dinheiro)}`]).map(escapar).join("<br>")}</p></div><button class="btn-principal" data-fechar>Acompanhar sociedade</button><button class="btn-secundario" data-sair>Voltar para o início</button>`);}
 }
 async function poll(){
   if(polling||!session||stopped)return;
@@ -127,8 +130,12 @@ async function command(type,extra={}){
     if(current!==session)return;
     if(type==="leave"){reset();return;}
     setConnection(true);renderSnapshot(r.estado);
-    if(["buy","activity","interact","respond"].includes(type)){fecharFolha();mostrarToast("Ação registrada na sociedade.");}
-    if(type==="decision")fecharFolha();
+    if(["interact","respond"].includes(type)){fecharFolha();mostrarToast("Ação registrada na sociedade.");}
+    const fez=r.estado.eu.ultimo;
+    if(["buy","sell","activity","family","job","pet","decision"].includes(type)&&fez){
+      const volta=type==="family"&&!r.estado.decisao&&r.estado.eu.familia.some(x=>x.id===cmd.target)?cmd.target:null;
+      mostrarResultado(fez,volta);
+    }
   }catch(e){showError(e.message);if(e.status===409){const r=await api(roomRoute("state")).catch(()=>null);if(r)renderSnapshot(r.estado);}}
   finally{busy=false;}
 }
@@ -156,7 +163,7 @@ document.addEventListener("click",ev=>{
   const target=ev.target.closest("button");if(!target||target.disabled)return;
   const d=target.dataset;
   if(d.avatar){estado.avatarEscolhido=d.avatar;document.querySelectorAll(".opcao-avatar").forEach(b=>b.classList.toggle("selecionado",b.dataset.avatar===d.avatar));}
-  if(d.tela){document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("ativo",b===target));["vida","sociedade","bens","atividades"].forEach(t=>byId("tela-"+t).classList.toggle("escondida",t!==d.tela));}
+  if(d.tela){document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("ativo",b===target));["vida","sociedade","familia","atividades"].forEach(t=>byId("tela-"+t).classList.toggle("escondida",t!==d.tela));}
   if(d.jogador)abrirJogador(Number(d.jogador));
   if(d.aba){estado.abaPainel=d.aba;desenharPaineis();}
   if(d.acao==="mostrar-mais"){estado.mostrarQuantos+=40;atualizarListas();}
@@ -166,6 +173,16 @@ document.addEventListener("click",ev=>{
   if(target.hasAttribute("data-fechar")){if(snapshot?.decisao)mostrarEscolha(snapshot.decisao);else fecharFolha();}
   if(d.escolha!==undefined)command("decision",{index:Number(d.escolha)});
   if(d.comprar)command("buy",{id:d.comprar});
+  if(d.vender)command("sell",{id:d.vender});
+  if(d.pessoa)abrirPessoa(Number(d.pessoa));
+  if(d.familia)command("family",{id:d.familia,target:Number(d.alvo)});
+  if(d.renomear)abrirRenomear(Number(d.renomear));
+  if(d.salvarNome)command("family",{id:"nome",target:Number(d.salvarNome),nome:byId("novo-nome").value});
+  if(d.adotar)command("pet",{id:d.adotar,nome:byId("nome-pet").value});
+  if(d.vaga)command("job",{id:d.vaga});
+  if(d.pets!==undefined)abrirPets();
+  if(d.vagas!==undefined)abrirVagas();
+  if(d.categoria){estado.categoria=d.categoria;desenharAtividades();}
   if(d.atividade)command("activity",{id:d.atividade});
   if(d.resposta)command("respond",{id:Number(d.resposta),accept:d.aceitar==="1"});
   if(target.hasAttribute("data-convite"))copyInvite();
@@ -183,6 +200,7 @@ byId("btn-iniciar").onclick=()=>command("start");byId("btn-200").onclick=()=>com
 byId("btn-sair-espera").onclick=confirmLeave;byId("btn-copiar").onclick=copyInvite;
 byId("btn-idade").onclick=()=>{if(snapshot)command("age",{age:snapshot.idade,ready:!estado.eu.anoPronto});};
 byId("btn-menu").onclick=openMenu;byId("btn-sala").onclick=openMenu;byId("btn-pedidos").onclick=openRequests;
+byId("btn-saldo").onclick=()=>{if(!estado.eu)return;estado.categoria="bens";desenharAtividades();document.querySelector('[data-tela="atividades"]').click();};
 byId("btn-trofeu").onclick=()=>{estado.abaPainel="participantes";estado.ordenacao="riqueza";desenharPaineis();document.querySelector('[data-tela="sociedade"]').click();};
 byId("overlay-folha").addEventListener("click",e=>{if(e.target===byId("overlay-folha")&&!snapshot?.decisao)fecharFolha();});
 byId("grade-avatares").innerHTML=AVATARES.map(a=>`<button class="opcao-avatar ${a===estado.avatarEscolhido?"selecionado":""}" data-avatar="${a}" aria-label="Personagem ${a}">${a}</button>`).join("");

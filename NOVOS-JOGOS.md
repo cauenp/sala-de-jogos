@@ -2,7 +2,7 @@
 
 ## Acessos
 - `/top100`: Top 100 Arena, com rankings de basquete, futebol e conhecimentos gerais. Solo ou grupos de até 8 pessoas.
-- `/vida-em-sociedade/`: simulador de vida em sociedade com salas por convite, decisões por idade, atividades, bens, relacionamentos, ranking e interações fictícias.
+- `/vida-em-sociedade/`: simulador de vida em sociedade com salas por convite, decisões por idade, atividades, bens, relacionamentos, ranking e interações fictícias. Cada pessoa tem família, bichos, amizades, amor, filhos, estudo e carreira. As escolhas do ano ficam em `eventos-vida.js` (o começo do arquivo explica como criar novas), as listas em `dados-vida.js` e os efeitos em `vida.js`.
 
 ## Executar localmente
 Instale Python 3.10+ e Node.js 20+ (preferencialmente 22 LTS ou mais recente).

@@ -87,27 +87,6 @@ function resumo(p) {
   return Math.round((p.felicidade + p.saude + p.inteligencia + p.aparencia) / 4);
 }
 
-const LOJA = [
-  { id: "bike", emoji: "🚲", nome: "Bicicleta", preco: 800, idadeMin: 10, felicidade: 6 },
-  { id: "celular", emoji: "📱", nome: "Celular novo", preco: 2500, idadeMin: 12, felicidade: 8 },
-  { id: "pc", emoji: "💻", nome: "Computador gamer", preco: 6000, idadeMin: 14, felicidade: 10, inteligencia: 4 },
-  { id: "moto", emoji: "🏍️", nome: "Moto", preco: 18000, idadeMin: 18, felicidade: 12 },
-  { id: "carro", emoji: "🚗", nome: "Carro", preco: 65000, idadeMin: 18, felicidade: 14 },
-  { id: "casa", emoji: "🏡", nome: "Casa própria", preco: 450000, idadeMin: 18, felicidade: 20 },
-  { id: "mansao", emoji: "🏰", nome: "Mansão", preco: 5000000, idadeMin: 18, felicidade: 25 },
-];
-
-const ATIVIDADES = [
-  { id: "estudar", emoji: "📚", nome: "Estudar sério", idadeMin: 6, desc: "+Inteligência, abre portas no futuro", efeito: (eu) => { eu.inteligencia = limitar(eu.inteligencia + aleatorio(3, 7)); eu.felicidade = limitar(eu.felicidade - 2); return "Você estudou sério esse ano. Sua cabeça agradece."; } },
-  { id: "exercicio", emoji: "🏃", nome: "Fazer exercício", idadeMin: 6, desc: "+Saúde e +Aparência", efeito: (eu) => { eu.saude = limitar(eu.saude + aleatorio(3, 6)); eu.aparencia = limitar(eu.aparencia + aleatorio(1, 4)); return "Você se exercitou e se sentiu muito bem."; } },
-  { id: "amigos", emoji: "🎉", nome: "Sair com amigos", idadeMin: 8, desc: "+Felicidade", efeito: (eu) => { eu.felicidade = limitar(eu.felicidade + aleatorio(4, 9)); return "Você curtiu com os amigos da sociedade."; } },
-  { id: "bico", emoji: "🧹", nome: "Fazer um bico", idadeMin: 14, desc: "Ganhar um dinheirinho", efeito: (eu) => { const g = aleatorio(300, 2500); eu.dinheiro += g; return `Você fez uns bicos e ganhou ${moeda(g)}.`; } },
-  { id: "emprego", emoji: "💼", nome: "Procurar emprego", idadeMin: 16, desc: "Trabalho honesto, salário todo ano", efeito: (eu) => definirEmprego(eu, "trabalho") },
-  { id: "faculdade", emoji: "🎓", nome: "Entrar na faculdade", idadeMin: 17, desc: "4 anos estudando para uma profissão top", efeito: (eu) => { eu.caminho = "faculdade"; eu.estudando = true; eu.profissao = "Universitário"; eu.atividadeFixa = "estudando na faculdade"; return "Você entrou na faculdade! Formatura em 4 anos."; } },
-  { id: "empreender", emoji: "🚀", nome: "Abrir uma empresa", idadeMin: 18, desc: "Risco alto, pode virar multimilionário", efeito: (eu) => { eu.caminho = "empresa"; eu.profissao = "Empresário"; eu.atividadeFixa = "abrindo uma empresa"; return "Você abriu sua empresa. Agora é fazer ela crescer!"; } },
-  { id: "crime", emoji: "🥷", nome: "Entrar para o crime", idadeMin: 16, desc: "Dinheiro rápido, risco de prisão", efeito: (eu) => { eu.caminho = "crime"; eu.profissao = "Fora da lei"; eu.atividadeFixa = "planejando um golpe"; return "Você entrou para o crime. Que comece o jogo sujo…"; } },
-  { id: "morar-fora", emoji: "🧳", nome: "Morar fora / sair de casa", idadeMin: 18, desc: "Independência, mas paga aluguel", efeito: (eu) => { eu.moraFora = true; eu.felicidade = limitar(eu.felicidade + 6); return "Você saiu da casa dos seus pais. Liberdade!"; } },
-];
 
 function definirEmprego(eu, tipo) {
   // O emprego depende da inteligência construída estudando
@@ -139,6 +118,9 @@ const ACOES = [
   {id:"amizade",emoji:"🫶",nome:"Fazer amizade",idadeMin:6,desc:"Fortalecer o vínculo com a pessoa",risco:"Sem custo"},
   {id:"namorar",emoji:"💌",nome:"Pedir namoro",idadeMin:16,desc:"Enviar um pedido de namoro",risco:"Precisa aceitar"},
   {id:"terminar",emoji:"💬",nome:"Terminar namoro",idadeMin:16,desc:"Encerrar o vínculo romântico",risco:"Afeta felicidade"},
+  {id:"casar",emoji:"💒",nome:"Pedir em casamento",idadeMin:18,desc:"Casar com quem você namora na sociedade",risco:"Precisa aceitar"},
+  {id:"filho",emoji:"👶",nome:"Ter um filho juntos",idadeMin:18,desc:"A criança entra nas duas famílias",risco:"Precisa aceitar"},
+  {id:"pegadinha",emoji:"🤡",nome:"Fazer pegadinha",idadeMin:6,desc:"Pode render risada ou raiva",risco:"Depende do vínculo"},
   { id: "presentear", emoji: "🎁", nome: "Presentear", idadeMin: 8, desc: "Dar R$ 500 e fazer amizade", risco: "Sem risco" },
   { id: "desafiar", emoji: "⚔️", nome: "Desafiar", idadeMin: 8, desc: "Disputa valendo R$ 1.000 e moral", risco: "Risco médio" },
   { id: "denunciar", emoji: "📣", nome: "Denunciar", idadeMin: 10, desc: "Chamar a polícia para a pessoa", risco: "Pode dar treta" },
@@ -149,44 +131,6 @@ const ACOES = [
 ];
 
 
-function decisaoDoAno(idade, eu) {
-  if (idade === 10) return {
-    titulo: "📚 Escola",
-    texto: "A professora disse que você tem potencial. Como você encara os estudos?",
-    opcoes: [
-      { rotulo: "Estudar pra valer", efeito: () => { eu.inteligencia = limitar(eu.inteligencia + 10); return "Você virou o CDF da turma. Inteligência +10."; } },
-      { rotulo: "Só brincar e aprontar", efeito: () => { eu.felicidade = limitar(eu.felicidade + 10); eu.inteligencia = limitar(eu.inteligencia - 4); return "Você se divertiu muito, mas as notas caíram."; } },
-    ],
-  };
-  if (idade === 16) return {
-    titulo: "🧭 Adolescência",
-    texto: "Seus amigos estão entrando em caminhos bem diferentes. E você?",
-    opcoes: [
-      { rotulo: "Focar nos estudos", efeito: () => { eu.inteligencia = limitar(eu.inteligencia + 9); return "Você focou no futuro. Inteligência +9."; } },
-      { rotulo: "Arrumar um bico", efeito: () => { eu.dinheiro += 4000; return "Você começou a ganhar seu próprio dinheiro: +R$ 4.000."; } },
-      { rotulo: "Andar com a turma errada", efeito: () => { eu.felicidade = limitar(eu.felicidade + 6); eu.inteligencia = limitar(eu.inteligencia - 6); return "Muita festa, pouca escola…"; } },
-    ],
-  };
-  if (idade === 18) return {
-    titulo: "🎓 18 anos: e agora?",
-    texto: "Você virou adulto. Ninguém escolhe por você: qual é o seu próximo passo?",
-    opcoes: [
-      { rotulo: "Entrar na faculdade", efeito: () => { eu.caminho = "faculdade"; eu.estudando = true; eu.profissao = "Universitário"; eu.atividadeFixa = "estudando na faculdade"; return "Você entrou na faculdade!"; } },
-      { rotulo: "Procurar emprego", efeito: () => definirEmprego(eu, "trabalho") },
-      { rotulo: "Abrir uma empresa", efeito: () => { eu.caminho = "empresa"; eu.profissao = "Empresário"; eu.atividadeFixa = "abrindo uma empresa"; return "Você abriu sua empresa!"; } },
-      { rotulo: "Entrar para o crime", efeito: () => { eu.caminho = "crime"; eu.profissao = "Fora da lei"; eu.atividadeFixa = "planejando um golpe"; return "Você entrou para o crime…"; } },
-    ],
-  };
-  if (idade === 21 && !eu.moraFora) return {
-    titulo: "🧳 Sair de casa?",
-    texto: "Seus pais perguntaram quando você vai morar fora. E aí?",
-    opcoes: [
-      { rotulo: "Morar fora agora", efeito: () => { eu.moraFora = true; eu.felicidade = limitar(eu.felicidade + 8); return "Você saiu de casa. Liberdade (e aluguel)!"; } },
-      { rotulo: "Ficar mais um tempo", efeito: () => { eu.dinheiro += 6000; return "Você ficou e economizou: +R$ 6.000."; } },
-    ],
-  };
-  return null;
-}
 
 
-module.exports={aleatorio,chance,limitar,escolher,moeda,escapar,AVATARES,NOMES,SOBRENOMES,faseDaVida,atividadeAleatoria,novoJogador,resumo,LOJA,ATIVIDADES,definirEmprego,EVENTOS,ACOES,decisaoDoAno};
+module.exports={NOMES_PAI,NOMES_MAE,aleatorio,chance,limitar,escolher,moeda,escapar,AVATARES,NOMES,SOBRENOMES,faseDaVida,atividadeAleatoria,novoJogador,resumo,definirEmprego,EVENTOS,ACOES};

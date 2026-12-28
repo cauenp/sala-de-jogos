@@ -1,7 +1,7 @@
 "use strict";
 const crypto = require("node:crypto");
-const R = require("./rules");
-const {aleatorio,chance,limitar,escolher,moeda,AVATARES,NOMES,SOBRENOMES,atividadeAleatoria,definirEmprego,EVENTOS,ACOES,LOJA,ATIVIDADES,decisaoDoAno,resumo}=R;
+const R = require("./rules"), V = require("./vida"), LOJA=V.D.LOJA;
+const {aleatorio,chance,limitar,escolher,moeda,AVATARES,NOMES,SOBRENOMES,atividadeAleatoria,definirEmprego,EVENTOS,ACOES,resumo}=R;
 function fail(message,status=400){const e=new Error(message);e.status=status;throw e;}
 function ensure(condition,message,status){if(!condition)fail(message,status);}
 function code(){return Array.from({length:6},()=>escolher("ABCDEFGHJKLMNPQRSTUVWXYZ23456789".split(""))).join("");}
@@ -34,7 +34,7 @@ function start(room,p){
   ensure(humans(room).filter(j=>!j.retirado).every(j=>j.pronto),"Todos precisam estar prontos.");
   room.comecou=true;
   const total=room.jogadores.length;
-  for(const j of room.jogadores){register(j,[`Nasci em São Paulo, Brasil. Meu nome é ${j.nome}.`,`Meu pai é ${j.pai}. Minha mãe é ${j.mae}.`,total===1?"Entrei numa sociedade. Minha história começou!":`Entrei numa sociedade com ${total} pessoas. Nascemos juntos!`]);}
+  for(const j of room.jogadores){register(j,[`Nasci em São Paulo, Brasil. Meu nome é ${j.nome}.`,`Meu pai é ${j.pai}. Minha mãe é ${j.mae}.`,...(j.humano?V.apresentar(V.garantir(j)):[]),total===1?"Entrei numa sociedade. Minha história começou!":`Entrei numa sociedade com ${total} pessoas. Nascemos juntos!`]);}
   feed(room,`👶 Nasceu uma sociedade com ${total} ${total===1?"pessoa":"pessoas"}!`);
 }
 function bots(room,p){
@@ -54,14 +54,16 @@ const EXTRA={
 function grow(room,j){
   if(j.morto)return;
   j.idade=room.idade;j.anoPronto=false;j.feitas=[];
-  const a=j.idade, lines=[];
+  const a=j.idade, lines=[];let perda=null,formou=false;
+  if(j.humano)perda=V.ano(j,lines);
   if(a===6){j.profissao="Estudante";lines.push("🎒 Você entrou na escola!");}
   else if(a===12)lines.push("Começou a adolescência.");
   else if(a===18){if(!j.caminho)j.profissao="Jovem adulto";lines.push("🎂 Você fez 18 anos. Agora é hora de decidir seu futuro!");}
   else if(!j.caminho&&a<6)j.profissao=R.faseDaVida(a);
   if(!j.humano&&a===18&&!j.caminho){j.caminho=escolher(["trabalho","trabalho","faculdade","empresa","crime"]);if(j.caminho==="trabalho")lines.push(definirEmprego(j,"trabalho"));else {j.profissao={faculdade:"Universitário",empresa:"Empresário",crime:"Fora da lei"}[j.caminho];j.estudando=j.caminho==="faculdade";j.faculdadeInicio=a;}}
-  if(j.caminho==="faculdade"&&j.estudando&&a>=(j.faculdadeInicio??18)+4){j.estudando=false;lines.push("🎓 Você se formou na faculdade!",definirEmprego(j,"trabalho"));}
-  if(j.presoAte>a){j.felicidade=limitar(j.felicidade-12);lines.push("🚔 Você passou o ano preso.");}
+  if(j.humano)formou=V.formar(j,lines);
+  if(!j.curso&&j.caminho==="faculdade"&&j.estudando&&a>=(j.faculdadeInicio??18)+4){j.estudando=false;lines.push("🎓 Você se formou na faculdade!",definirEmprego(j,"trabalho"));}
+  if(j.presoAte>a){j.felicidade=limitar(j.felicidade-12);lines.push(j.presoAte===a+1?"🚔 Último ano na prisão.":"🚔 Mais um ano na prisão.");}
   else if(j.caminho==="empresa"){
     const resultado=Math.round((Math.random()-.32)*900000);
     j.dinheiro+=resultado;lines.push(resultado>=0?`🚀 Sua empresa lucrou ${moeda(resultado)}!`:`📉 Sua empresa perdeu ${moeda(-resultado)}.`);
@@ -71,15 +73,15 @@ function grow(room,j){
     else{const g=aleatorio(15000,160000);j.dinheiro+=g;lines.push(`🥷 Você ganhou ${moeda(g)} com atividades ilegais no jogo.`);}
   }else if(j.salario>0){j.dinheiro+=j.salario;lines.push(`💼 Você recebeu ${moeda(j.salario)} como ${j.profissao}.`);}
   else if(a>=6&&a<18&&chance(50)){const m=aleatorio(100,900);j.dinheiro+=m;lines.push(`Você juntou ${moeda(m)} de mesada e presentes.`);}
-  if(j.moraFora&&a>=18){j.dinheiro-=18000;lines.push("🏠 Você pagou aluguel e contas de R$ 18.000.");}
+  if(j.moraFora&&a>=18&&!V.D.temCasa(j)){j.dinheiro-=18000;lines.push("🏠 Você pagou aluguel e contas de R$ 18.000.");}
   for(const d of j.dividas){const b=room.jogadores.find(x=>x.id===d.credor);const pg=Math.min(d.valor,Math.max(j.dinheiro,0));if(b&&pg){j.dinheiro-=pg;b.dinheiro+=pg;d.valor-=pg;lines.push(`Você pagou ${moeda(pg)} de uma dívida.`);register(b,[`${j.nome} pagou ${moeda(pg)} do empréstimo.`]);}}
   j.dividas=j.dividas.filter(x=>x.valor>0);
   lines.push(escolher([...EVENTOS[phaseKey(a)],...EXTRA[phaseKey(a)]]));
   j.felicidade=limitar(j.felicidade+aleatorio(-4,4));j.saude=limitar(j.saude+(a>50?aleatorio(-5,1):aleatorio(-2,3)));j.aparencia=limitar(j.aparencia+aleatorio(-3,3));if(a>=6&&a<=22)j.inteligencia=limitar(j.inteligencia+aleatorio(0,3));
   j.atividade=atividadeAleatoria(j);
   register(j,lines);
-  if(j.saude<=0||(a>85&&chance((a-85)*8))){j.morto=true;j.decisao=false;if(j.namoro){const partner=room.jogadores.find(p=>p.id===j.namoro);if(partner)partner.namoro=null;j.namoro=null;}j.atividade="descansando em paz";register(j,[`🕊️ Sua vida terminou aos ${a} anos.`]);feed(room,`🕊️ ${j.nome} faleceu aos ${a} anos.`,j.id);}
-  else j.decisao=!!(j.humano&&!j.retirado&&decisaoDoAno(a,j));
+  if(j.saude<=0||(a>85&&chance((a-85)*8))){j.morto=true;j.decisao=false;if(j.namoro){const partner=room.jogadores.find(p=>p.id===j.namoro);if(partner){partner.namoro=null;partner.casadoCom=null;}j.namoro=null;}j.casadoCom=null;j.evento=null;if(j.humano)V.fim(j);j.atividade="descansando em paz";register(j,[`🕊️ Sua vida terminou aos ${a} anos.`]);feed(room,`🕊️ ${j.nome} faleceu aos ${a} anos.`,j.id);}
+  else j.decisao=!!(j.humano&&!j.retirado&&V.escolhaDoAno(j,perda,formou));
 }
 function advance(room){
   const alive=living(room);
@@ -93,34 +95,38 @@ function advance(room){
   return true;
 }
 function active(p){ensure(!p.retirado,"Você deixou a sociedade.");ensure(!p.morto,"Sua vida terminou.");ensure(!p.anoPronto,"Você já está pronto para o próximo ano. Aguarde os demais ou cancele.");}
-function decision(p,idx){
-  ensure(p.decisao,"Não há uma escolha pendente.");const d=decisaoDoAno(p.idade,p);ensure(d&&Number.isInteger(idx)&&d.opcoes[idx],"Escolha inválida.");
-  register(p,[d.opcoes[idx].efeito()]);if(p.estudando)p.faculdadeInicio??=p.idade;else p.faculdadeInicio=null;p.decisao=false;p.atividade=atividadeAleatoria(p);
-}
-function buy(p,id){active(p);const item=LOJA.find(i=>i.id===id);ensure(item&&p.idade>=item.idadeMin,"Item indisponível.");ensure(!p.bens.includes(item.nome),"Você já tem esse bem.");ensure(p.dinheiro>=item.preco,"Saldo insuficiente.");p.dinheiro-=item.preco;p.bens.push(item.nome);p.felicidade=limitar(p.felicidade+item.felicidade);if(item.inteligencia)p.inteligencia=limitar(p.inteligencia+item.inteligencia);register(p,[`${item.emoji} Você comprou ${item.nome} por ${moeda(item.preco)}.`]);}
-function activity(room,p,id){active(p);const a=ATIVIDADES.find(i=>i.id===id);ensure(a&&p.idade>=a.idadeMin,"Atividade indisponível.");ensure(!p.feitas.includes(id),"Você já fez essa atividade neste ano.");ensure(p.presoAte<=p.idade||["estudar","exercicio"].includes(id),"Atividade indisponível enquanto preso.");ensure(id!=="faculdade"||!p.estudando,"Você já está na faculdade.");ensure(id!=="morar-fora"||!p.moraFora,"Você já mora fora.");p.feitas.push(id);const msg=a.efeito(p);if(id==="faculdade")p.faculdadeInicio=p.idade;if(["emprego","crime","empreender"].includes(id)){p.estudando=false;p.faculdadeInicio=null;}p.atividade=atividadeAleatoria(p);register(p,[msg]);if(["emprego","crime","empreender","faculdade"].includes(id))feed(room,`${p.nome} está ${p.atividade}.`,p.id);}
+function decision(room,p,idx){register(p,[V.decidir(p,idx,t=>feed(room,t,p.id))]);}
+function buy(p,id){active(p);const item=LOJA.find(i=>i.id===id);ensure(item,"Item indisponível.");const m=V.D.motivoCompra(p,item);ensure(!m,m);const antes=V.foto(p);p.dinheiro-=item.preco;p.bens.push(item.nome);p.felicidade=limitar(p.felicidade+item.felicidade);if(item.inteligencia)p.inteligencia=limitar(p.inteligencia+item.inteligencia);const msg=`${item.emoji} Você comprou ${item.nome} por ${moeda(item.preco)}.`;V.resultado(p,antes,"🛍️ É seu!",msg);register(p,[msg]);}
+function pessoal(room,p,b){active(p);const f=t=>feed(room,t,p.id);const msg=b.type==="activity"?V.atividade(p,b.id,f):b.type==="family"?V.comPessoa(p,b.target,b.id,b.nome,f):b.type==="job"?V.vaga(p,b.id,f):b.type==="pet"?V.adotarPet(p,b.id,b.nome):V.vender(p,b.id);register(p,[msg]);}
 function related(p,t,delta){p.relacoes[t.id]=limitar((p.relacoes[t.id]??50)+delta);}
 function announce(room,p,t,msg){register(p,[msg]);register(t,[msg]);feed(room,msg,p.id,t.id);}
 function transfer(a,b,value){ensure(a.dinheiro>=value,"Saldo insuficiente.");a.dinheiro-=value;b.dinheiro+=value;}
 function applyInteraction(room,p,t,id){
   let msg="";
   if(id==="amizade"){related(p,t,12);related(t,p,12);p.felicidade=limitar(p.felicidade+3);t.felicidade=limitar(t.felicidade+3);msg=`🫶 ${p.nome} e ${t.nome} fortaleceram a amizade.`;}
-  else if(id==="namorar"){ensure(!p.namoro&&!t.namoro,"Uma das pessoas já está namorando.");p.namoro=t.id;t.namoro=p.id;p.felicidade=limitar(p.felicidade+8);t.felicidade=limitar(t.felicidade+8);related(p,t,15);related(t,p,15);msg=`💌 ${p.nome} e ${t.nome} começaram a namorar.`;}
-  else if(id==="terminar"){ensure(p.namoro===t.id&&t.namoro===p.id,"Vocês não estão namorando.");p.namoro=null;t.namoro=null;p.felicidade=limitar(p.felicidade-4);t.felicidade=limitar(t.felicidade-8);msg=`💬 ${p.nome} e ${t.nome} terminaram o namoro.`;}
+  else if(id==="namorar"){ensure(livre(p)&&livre(t),"Uma das pessoas já está com alguém.");p.namoro=t.id;t.namoro=p.id;p.felicidade=limitar(p.felicidade+8);t.felicidade=limitar(t.felicidade+8);related(p,t,15);related(t,p,15);msg=`💌 ${p.nome} e ${t.nome} começaram a namorar.`;}
+  else if(id==="casar"){ensure(p.namoro===t.id&&!p.casadoCom,"Vocês precisam estar namorando.");p.casadoCom=t.id;t.casadoCom=p.id;p.felicidade=limitar(p.felicidade+15);t.felicidade=limitar(t.felicidade+15);related(p,t,15);related(t,p,15);msg=`💒 ${p.nome} e ${t.nome} se casaram!`;}
+  else if(id==="filho"){ensure(p.namoro===t.id,"Vocês precisam estar juntos.");const nome=escolher(NOMES),genero=R.NOMES_MAE.includes(nome)?"f":"m";for(const j of [p,t])if(j.humano)V.pessoa(V.garantir(j),"filho",{nome,genero,idade:0,vinculo:85});p.felicidade=limitar(p.felicidade+12);t.felicidade=limitar(t.felicidade+12);msg=`👶 ${p.nome} e ${t.nome} agora cuidam de ${nome}!`;}
+  else if(id==="pegadinha"){const riu=chance(30+(p.relacoes[t.id]??50)*.6);related(t,p,riu?6:-10);related(p,t,riu?6:-4);p.felicidade=limitar(p.felicidade+5);t.felicidade=limitar(t.felicidade+(riu?5:-5));msg=riu?`🤡 ${p.nome} pregou uma peça em ${t.nome}. Os dois riram muito.`:`🤡 ${p.nome} pregou uma peça em ${t.nome}, que não achou graça.`;}
+  else if(id==="terminar"){ensure(p.namoro===t.id&&t.namoro===p.id,"Vocês não estão namorando.");p.namoro=null;t.namoro=null;p.casadoCom=null;t.casadoCom=null;p.felicidade=limitar(p.felicidade-4);t.felicidade=limitar(t.felicidade-8);msg=`💬 ${p.nome} e ${t.nome} terminaram o namoro.`;}
   else if(id==="presentear"){transfer(p,t,500);p.felicidade=limitar(p.felicidade+4);t.felicidade=limitar(t.felicidade+8);related(p,t,8);related(t,p,8);msg=`🎁 ${p.nome} presenteou ${t.nome} com R$ 500.`;}
   else if(id==="desafiar"){const win=resumo(p)+aleatorio(-25,25)>resumo(t)?p:t;const lose=win===p?t:p;const amt=Math.min(1000,Math.max(0,lose.dinheiro));if(amt)transfer(lose,win,amt);win.felicidade=limitar(win.felicidade+7);lose.felicidade=limitar(lose.felicidade-6);msg=`⚔️ ${win.nome} venceu ${lose.nome} e ganhou ${moeda(amt)}.`;}
   else if(id==="denunciar"){if(t.caminho==="crime"&&chance(70)){t.presoAte=t.idade+aleatorio(1,3);msg=`📣 A denúncia de ${p.nome} levou ${t.nome} à prisão.`;}else msg=`📣 ${p.nome} denunciou ${t.nome}, mas ninguém foi preso.`;}
   else if(id==="emprestar"){transfer(t,p,5000);p.dividas.push({credor:t.id,valor:5000});related(p,t,5);msg=`🤝 ${t.nome} emprestou R$ 5.000 a ${p.nome}, com pagamento automático nos próximos anos.`;}
   else if(id==="investir"){ensure(p.dinheiro>=10000&&t.dinheiro>=10000,"Os dois precisam ter R$ 10.000 para investir.");const r=chance(58)?aleatorio(4000,30000):-10000;p.dinheiro+=r;t.dinheiro+=r;msg=`📈 ${p.nome} e ${t.nome} investiram juntos: ${r>=0?"lucro":"prejuízo"} de ${moeda(Math.abs(r))} para cada um.`;}
-  else if(id==="contratar"){ensure(p.caminho==="empresa","Você precisa de uma empresa.");transfer(p,t,8000);t.caminho="trabalho";t.profissao=`Funcionário de ${p.nome}`;t.atividadeFixa=`trabalhando na empresa de ${p.nome}`;t.atividade=t.atividadeFixa;t.salario=48000;t.estudando=false;msg=`🧑‍💼 ${p.nome} contratou ${t.nome} por R$ 48.000 anuais e pagou R$ 8.000 de bônus.`;}
+  else if(id==="contratar"){ensure(p.caminho==="empresa","Você precisa de uma empresa.");transfer(p,t,8000);t.caminho="trabalho";t.profissao=`Funcionário de ${p.nome}`;t.atividadeFixa=`trabalhando na empresa de ${p.nome}`;t.atividade=t.atividadeFixa;t.salario=48000;t.cargo=t.profissao;t.nivel=0;t.desempenho=50;t.estudando=false;msg=`🧑‍💼 ${p.nome} contratou ${t.nome} por R$ 48.000 anuais e pagou R$ 8.000 de bônus.`;}
   else if(id==="roubar"){if(chance(p.caminho==="crime"?68:45)&&t.dinheiro>0){const amt=Math.min(t.dinheiro,aleatorio(1000,60000));transfer(t,p,amt);related(t,p,-20);msg=`🥷 ${p.nome} roubou ${moeda(amt)} de ${t.nome}!`;}else if(chance(45)){p.presoAte=p.idade+aleatorio(1,3);msg=`🚔 ${p.nome} foi preso tentando roubar ${t.nome}.`;}else msg=`🥷 ${p.nome} tentou roubar ${t.nome}, sem sucesso.`;}
   announce(room,p,t,msg);
 }
+const livre=j=>!j.namoro&&!(j.familia&&V.D.parceiro(j));
 function interact(room,p,id,target){
   active(p);const a=ACOES.find(a=>a.id===id);const t=room.jogadores.find(j=>j.id===target);
   ensure(a&&t&&t.id!==p.id&&!t.morto&&!t.retirado,"Ação ou participante inválido.");ensure(p.idade>=a.idadeMin&&t.idade>=a.idadeMin,"Idade insuficiente.");ensure(p.presoAte<=p.idade,"Você está preso.");const key=`${id}:${t.id}`;ensure((p.recargas[key]||0)<=p.idade,"Essa ação está em recarga.");
-  const consent=["emprestar","investir","contratar","desafiar","namorar"].includes(id);
-  if(id==="namorar")ensure(!p.namoro&&!t.namoro,"Uma das pessoas já está namorando.");
+  const consent=["emprestar","investir","contratar","desafiar","namorar","casar","filho"].includes(id);
+  if(id==="namorar")ensure(livre(p)&&livre(t),"Uma das pessoas já está com alguém.");
+  if(id==="namorar")ensure((p.idade<18)===(t.idade<18),"Idades incompatíveis.");
+  if(id==="casar")ensure(p.namoro===t.id&&!p.casadoCom,"Vocês precisam estar namorando.");
+  if(id==="filho")ensure(p.namoro===t.id,"Vocês precisam estar juntos.");
   if(id==="emprestar")ensure(t.dinheiro>=5000,"A pessoa não tem R$ 5.000.");
   if(id==="investir")ensure(p.dinheiro>=10000&&t.dinheiro>=10000,"Ambos devem ter R$ 10.000.");
   if(id==="contratar")ensure(p.caminho==="empresa"&&p.dinheiro>=8000,"Você precisa ter empresa e R$ 8.000.");
@@ -136,7 +142,7 @@ function act(room,p,body){
   else if(type==="start")start(room,p);
   else if(type==="bots")bots(room,p);
   else if(type==="leave"){
-    p.retirado=true;if(p.namoro){const partner=room.jogadores.find(j=>j.id===p.namoro);if(partner)partner.namoro=null;p.namoro=null;}p.pronto=true;p.anoPronto=true;p.decisao=false;
+    p.retirado=true;if(p.namoro){const partner=room.jogadores.find(j=>j.id===p.namoro);if(partner){partner.namoro=null;partner.casadoCom=null;}p.namoro=null;}p.pronto=true;p.anoPronto=true;p.decisao=false;
     if(p.id===room.host){const next=humans(room).find(j=>!j.retirado);if(next)room.host=next.id;}
     if(!room.comecou)room.jogadores=room.jogadores.filter(j=>j.id!==p.id);
     else {feed(room,`${p.nome} deixou a sociedade.`,p.id);advance(room);}
@@ -145,15 +151,15 @@ function act(room,p,body){
     ensure(p.id===room.host&&room.comecou,"Somente o anfitrião pode liberar inativos.");
     const stale=living(room).filter(j=>!j.anoPronto&&j.id!==p.id&&Date.now()-j.ultimaAtividade>120000);
     ensure(stale.length,"Não há participantes inativos há mais de 2 minutos.");
-    for(const j of stale){if(j.decisao)decision(j,0);j.anoPronto=true;}
+    for(const j of stale){for(let i=0;j.decisao&&i<5;i++)decision(room,j,0);j.anoPronto=true;}
     advance(room);
   }
   else {
     ensure(room.comecou,"A sociedade ainda não nasceu.");
     if(type==="age"){ensure(!p.morto,"Sua vida terminou.");ensure(!p.decisao,"Resolva sua decisão antes de avançar.");ensure(!p.retirado,"Você deixou a sociedade.");p.anoPronto=body.ready===true;advance(room);}
-    else if(type==="decision"){active(p);decision(p,index);}
+    else if(type==="decision"){active(p);decision(room,p,index);}
     else if(type==="buy")buy(p,id);
-    else if(type==="activity")activity(room,p,id);
+    else if(["activity","family","job","pet","sell"].includes(type))pessoal(room,p,body);
     else if(type==="interact")interact(room,p,id,target);
     else if(type==="respond")respond(room,p,id,accept===true);
     else fail("Comando inválido.");
@@ -163,8 +169,8 @@ function act(room,p,body){
 }
 function view(room,p){
   const publicPlayers=room.jogadores.map(j=>({id:j.id,nome:j.nome,avatar:j.avatar,humano:j.humano,idade:j.idade,dinheiro:j.dinheiro,felicidade:j.felicidade,saude:j.saude,inteligencia:j.inteligencia,aparencia:j.aparencia,profissao:j.profissao,caminho:j.caminho,presoAte:j.presoAte,atividade:j.atividade,pronto:j.pronto,anoPronto:j.anoPronto,morto:j.morto,retirado:!!j.retirado}));
-  const {token,lastCommand,...me}=p;
-  const choice=p.decisao?decisaoDoAno(p.idade,p):null;
-  return {codigo:room.codigo,idade:room.idade,comecou:room.comecou,host:room.host,versao:room.versao,eu:me,jogadores:publicPlayers,feed:room.feed.map(f=>({...f,comigo:f.atores.includes(p.id)})),decisao:choice?{titulo:choice.titulo,texto:choice.texto,opcoes:choice.opcoes.map(o=>({rotulo:o.rotulo}))}:null,pedidos:room.pedidos.filter(q=>(q.para===p.id&&q.status==="pendente")),humanos:humans(room).filter(j=>!j.retirado).length,prontos:living(room).filter(j=>j.anoPronto).length,vivos:living(room).length,inativos:living(room).filter(j=>!j.anoPronto&&j.id!==p.id&&Date.now()-j.ultimaAtividade>120000).length};
+  const {token,lastCommand,evento,vistos,...me}=p;
+  const choice=p.decisao?V.decisaoAtual(p):null;
+  return {codigo:room.codigo,idade:room.idade,comecou:room.comecou,host:room.host,versao:room.versao,eu:me,jogadores:publicPlayers,feed:room.feed.map(f=>({...f,comigo:f.atores.includes(p.id)})),decisao:choice,pedidos:room.pedidos.filter(q=>(q.para===p.id&&q.status==="pendente")),humanos:humans(room).filter(j=>!j.retirado).length,prontos:living(room).filter(j=>j.anoPronto).length,vivos:living(room).length,inativos:living(room).filter(j=>!j.anoPronto&&j.id!==p.id&&Date.now()-j.ultimaAtividade>120000).length};
 }
 module.exports={createRoom,joinRoom,getPlayer,act,view,advance,fail,ensure};

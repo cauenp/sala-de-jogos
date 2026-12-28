@@ -1,12 +1,12 @@
 "use strict";
 // Servidor HTTP sem dependências externas. Node 20+.
 const http=require("node:http"), fs=require("node:fs"), path=require("node:path");
-const E=require("./engine");
+const E=require("./engine"), V=require("./vida");
 const PUBLIC=__dirname, DATA=path.resolve(process.env.DATA_DIR||path.join(__dirname,"data"));
 fs.mkdirSync(DATA,{recursive:true});
 const rooms=Object.create(null);
 for(const f of fs.readdirSync(DATA).filter(f=>/^[A-Z0-9]{6}\.json$/.test(f))){
-  try{const r=JSON.parse(fs.readFileSync(path.join(DATA,f),"utf8"));if(r.codigo===f.slice(0,-5))rooms[r.codigo]=r;}catch(e){console.error("Falha ao ler uma sala:",f,e.message);}
+  try{const r=JSON.parse(fs.readFileSync(path.join(DATA,f),"utf8"));if(r.codigo===f.slice(0,-5)){r.jogadores.forEach(V.garantir);rooms[r.codigo]=r;}}catch(e){console.error("Falha ao ler uma sala:",f,e.message);}
 }
 function save(room){
   const f=path.join(DATA,room.codigo+".json"), tmp=f+".tmp";
@@ -21,7 +21,7 @@ async function body(req){
 function findRoom(code){const r=rooms[code];E.ensure(r,"Sala não encontrada.",404);return r;}
 function session(req,room){return E.getPlayer(room,(req.headers.authorization||"").replace(/^Bearer /,""));}
 function changed(r){r.versao++;save(r);}
-const fileMap={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/game.js":"game.js","/online.js":"online.js"};
+const fileMap={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/dados-vida.js":"dados-vida.js","/game.js":"game.js","/online.js":"online.js"};
 const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8"};
 const server=http.createServer(async(req,res)=>{
   res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","same-origin");res.setHeader("X-Frame-Options","SAMEORIGIN");

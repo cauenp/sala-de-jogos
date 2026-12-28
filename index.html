@@ -33,10 +33,10 @@
         <small id="minha-profissao">Aguardando entrar na sala…</small>
       </div>
     </div>
-    <div class="saldo">
+    <button class="saldo" id="btn-saldo" aria-label="Ver meus bens">
       <strong id="meu-saldo">R$ 0</strong>
-      <small>Saldo bancário</small>
-    </div>
+      <small>Saldo · ver bens</small>
+    </button>
   </section>
 
   <!-- ===== Layout: jogo à esquerda, painel de participantes à direita (PC) ===== -->
@@ -53,8 +53,8 @@
       <!-- Sociedade (no celular, o painel vira esta tela) -->
       <section class="tela escondida" id="tela-sociedade"></section>
 
-      <!-- Bens -->
-      <section class="tela escondida" id="tela-bens"></section>
+      <!-- Família, amor, amizades e bichos -->
+      <section class="tela escondida" id="tela-familia"></section>
 
       <!-- Atividades -->
       <section class="tela escondida" id="tela-atividades"></section>
@@ -72,17 +72,17 @@
     <button class="nav-item ativo" data-tela="vida">
       <span class="nav-icone laranja">👤</span><small id="nav-fase">Vida</small>
     </button>
-    <button class="nav-item" data-tela="bens">
-      <span class="nav-icone azul-claro">🏠</span><small>Bens</small>
+    <button class="nav-item" data-tela="familia">
+      <span class="nav-icone azul-claro">👪</span><small>Família</small>
     </button>
     <button class="botao-idade" id="btn-idade" aria-label="Avançar um ano">
       <span class="mais">+</span><span id="rotulo-idade">Idade</span>
     </button>
     <button class="nav-item" data-tela="sociedade">
-      <span class="nav-icone verde-agua">❤️</span><small>Sociedade</small>
+      <span class="nav-icone verde-agua">🌆</span><small>Sociedade</small>
     </button>
     <button class="nav-item" data-tela="atividades">
-      <span class="nav-icone azul-claro">•••</span><small>Atividades</small>
+      <span class="nav-icone azul-claro">✨</span><small>Atividades</small>
     </button>
   </nav>
 
@@ -119,6 +119,7 @@
 
   <div class="toast escondida" id="toast" role="status"></div>
 
+  <script src="dados-vida.js"></script>
   <script src="game.js"></script>
   <script src="online.js"></script>
 </body>
