@@ -1,5 +1,6 @@
 """Monta base.json do Donos da Bola a partir de um CSV de elencos (separado por ;).
-Uso: python montar_base.py Jogadores-Mundial.csv people.csv
+Uso: python montar_base.py Jogadores-Mundial.csv people.csv Jogadores-Serie-C-e-D-2026.xlsx (precisa do openpyxl)
+Gera base2.json. O base.json antigo fica: as carreiras criadas com ele apontam para os jogadores pela posição na lista.
 people.csv: registro aberto Reep (CC0), github.com/withqwerty/reep, de onde vêm nascimento, nacionalidade e posição
 Usa só nome, clube, divisão, posição e situação. Força, idade e preço são avaliação própria do jogo."""
 import os, csv, sys, json, re, unicodedata, hashlib
@@ -69,7 +70,55 @@ def achar(R, nome, pos, pais):
     if len(c) > 1 and nota(c[0]) - nota(c[1]) < (2 if ' ' in nome else 6): return None
     return c[0]
 
-def principal(arq, arqReg):
+# Clubes da Série D de 2027 que não jogaram em 2026: o elenco vem do clube atual no registro da CBF.
+NOVOS_D = {'Anapolina S.A.F.-GO':'Anapolina-GO','CAP S.A.F.-PI':'Atlético-PI','Associacao Atletica Bataguassu-MS':'Bataguassu-MS','Boavista SAF-RJ':'Boavista-RJ','Capivariano-SP':'Capivariano-SP','North Ec Saf-MG':'North-MG','Novo Hamburgo-RS':'Novo Hamburgo-RS','São José EC SAF-SP':'São José-SP','Urt-MG':'URT-MG'}
+# Jogaram a Série D de 2026 e não estão na de 2027: dão lugar aos de cima.
+SAIRAM_D = set("Araguaína-TO,America-RJ,Atlético-BA,Atlético-CE,Blumenau-SC,CSE-AL,Central-PE,Democrata GV-MG,Galvez-AC,Independência-AC,Inhumas-GO,Lagarto-SE,Laguna-RN,Maricá-RJ,Monte Roraima-RR,Noroeste-SP,Operário-MT,Oratório-AP,Parnahyba-PI,Porto-BA,Primavera-MT,Real Noroeste-ES,Rio Branco-ES,Sampaio Corrêa-RJ,São Raimundo-RR,Tirol-CE,União-MT,Vitória-ES,Água Santa-SP".split(','))
+def planilhaCD(arq, nomes27, ab, rel):
+    import openpyxl
+    wb = openpyxl.load_workbook(arq, data_only=True); cbf = {k: v for k, v in NOVOS_D.items()}
+    for l in wb['Clubes'].iter_rows(values_only=True):
+        if l[1] and l[3] and ' - ' in str(l[3]): a, uf = l[3].rsplit(' - ', 1); cbf[a + '-' + uf] = l[1]
+    cru = lambda c: norma(re.sub(r'\s+', ' ', c or '')); cbf = {cru(k): v for k, v in cbf.items()}
+    troca = {'União Rondonópolis-MT': 'União-MT'}; G = defaultdict(list); vistos = {}; pessoas = {}; resto = defaultdict(list)
+    linhas = [l[1:] for w in ('Série C', 'Série D') for l in wb[w].iter_rows(values_only=True) if l[1] and l[3] in ('Série C', 'Série D')]
+    linhas.sort(key=lambda l: (not l[8], l[3] is None, 'não reconciliado' in l[11], sorte(str(l[0]) + str(l[1]))))
+    for nome, onde, div, pos, _, _, idade, completo, atual, idogol, idcbf, origem, *_ in linhas:
+        nome = str(nome).strip(); so = 'não reconciliado' in origem; clube = onde
+        if nome.isupper(): nome = nome.title()
+        if atual:
+            clube = cbf.get(cru(atual))
+            if not clube: # já saiu para um clube que o jogo não tem; só volta se faltar gente
+                resto[troca.get(onde, onde)].append((nome, pos, idade, idogol)); rel['C e D: já estão em clube fora da base'] += 1; continue
+            if clube != onde: rel['C e D: colocados no clube atual da CBF'] += 1
+        clube = troca.get(clube, clube)
+        if clube in ab: rel['C e D: clube já tem elenco de 2027 no arquivo mundial'] += 1; continue
+        if ' ' in nome and (norma(nome), pos) in nomes27: rel['C e D: já nas Séries A e B'] += 1; continue
+        if idogol and idogol in pessoas: rel['C e D: mesma pessoa em dois clubes'] += 1; continue
+        if idcbf and vistos.get(idcbf): rel['C e D: mesmo registro da CBF repetido'] += 1; continue
+        # o registro da CBF sem par pode ser alguém que a lista já tem com outro apelido
+        palavras = set(norma(completo or nome).split()) | {norma(nome).split()[0] if norma(nome) else ''}
+        if so and any(norma(j['nome']).split() and norma(j['nome']).split()[0] in palavras for j in G[clube]): rel['C e D: provável repetição com outro apelido'] += 1; continue
+        if any(norma(j['nome']) == norma(nome) and (j['pos'] == POS.get(pos, '?') or so) for j in G[clube]): rel['C e D: repetidos no mesmo clube'] += 1; continue
+        if idcbf: vistos[idcbf] = True
+        if idogol: pessoas[idogol] = True
+        j = dict(nome=nome, pos=POS.get(pos, '?'), sit='', ref='2026', gol=idogol, conf=(2 if atual else 0) + (0 if so else 1) + (1 if pos else 0))
+        if idade: j['ano'] = 2026 - int(idade); j['fonteIdade'] = True
+        G[clube].append(j)
+    for c, l in resto.items():
+        for nome, pos, idade, idogol in l:
+            if len(G[c]) >= 23 or c in ab: break
+            if idogol in pessoas or not idade and any(norma(nome).split()[0] in norma(j['nome']).split() for j in G[c]) or any(norma(j['nome']) == norma(nome) for j in G[c]): continue
+            j = dict(nome=nome.title() if nome.isupper() else nome, pos=POS.get(pos, '?'), sit='', ref='2026', gol=idogol, conf=0); G[c].append(j); rel['C e D: jogaram em 2026 e completam elenco curto'] += 1
+            if idade: j['ano'] = 2026 - int(idade)
+    for c, js in G.items(): # elenco de 2026 inclui quem passou no ano; fica com os mais confirmados
+        lim = {'G': 5, 'D': 14, 'M': 14, 'A': 11, '?': 4 if len(js) > 24 else 30}; n = Counter(); fica = []
+        for j in sorted(js, key=lambda j: (-j['conf'], sorte(j['nome'] + c))):
+            if n[j['pos']] < lim[j['pos']]: n[j['pos']] += 1; fica.append(j)
+        rel['C e D: fora por excesso no elenco'] += len(js) - len(fica); G[c] = fica
+    return G
+
+def principal(arq, arqReg, arqCD):
     R = registro(arqReg)
     linhas = list(csv.DictReader(open(arq, encoding='utf-8-sig'), delimiter=';'))
     clubes, elenco = {}, defaultdict(list)
@@ -78,13 +127,14 @@ def principal(arq, arqReg):
     ab = {l['Onde joga'] for l in linhas if l['Grupo de dados'].startswith('Arquivo') and l['Divisão'].startswith('Série')}
     apelido = {'Vasco':'Vasco da Gama','Athletic Club':'Athletic','Operário-PR':'Operário'}
     galaxy27 = any('2027' in l['Divisão'] and l['Onde joga'] == 'LA Galaxy' for l in linhas)
-    vistos = set()
+    vistos = set(); CD = planilhaCD(arqCD, nomes27, ab, rel); daPlanilha = {c for c, js in CD.items() if len(js) > 8}
+    for c in sorted(SAIRAM_D, key=lambda c: -len(CD.get(c, [])))[24:]: CD.pop(c, None); avisos.append('ficou fora da Série D: ' + c) # 96 clubes, como na vida real
     for l in linhas:
         g, pais, div, clube, nome = l['Grupo de dados'], l['País da liga'], l['Divisão'], l['Onde joga'].strip(), l['Jogador'].strip()
         if not nome or not clube: continue
         if div == 'Emprestado fora da lista': rel['emprestados sem clube na base'] += 1; continue
-        if g.startswith('Brasil'):
-            if apelido.get(clube, clube) in ab: rel['registros de 2026 trocados pelos de 2027'] += 1; continue
+        if g.startswith('Brasil'): # os elencos das Séries C e D vêm da planilha própria
+            if apelido.get(clube, clube) in ab or clube in SAIRAM_D and clube not in CD: continue
             if (norma(nome), l['Posição']) in nomes27: rel['jogadores que já mudaram para as Séries A e B'] += 1; continue
             liga = ('BRA3', 'Série C', 3) if clube in SERIE_C_2027 else ('BRA4', 'Série D', 4)
         elif g.startswith('Arquivo'): liga = ('BRA1', 'Série A', 1) if div == 'Série A' else ('BRA2', 'Série B', 2)
@@ -100,15 +150,23 @@ def principal(arq, arqReg):
             fo = FORCA.get(clube)
             if fo is None: fo = PADRAO.get({1:'Série A',2:'Série B',3:'Série C',4:'Série D'}[liga[2]] if pais == 'Brasil' else div if div in PADRAO else pais, 66) + sorte(clube, 7) - 3
             clubes[ch] = dict(nome=limpo, pais=pais, conf=CONF.get(pais, 'UEFA'), liga=liga[0], ligaNome=liga[1], nivel=liga[2], uf=uf, forca=fo, **({'lado': 'Leste' if clube in LESTE else 'Oeste'} if liga[0] == 'MLS1' else {}))
+        if g.startswith('Brasil') and clube in daPlanilha: continue
         chave = (ch, norma(nome), l['Posição'])
         if chave in vistos: rel['repetidos no mesmo clube'] += 1; continue
         vistos.add(chave)
         elenco[ch].append(dict(nome=nome, pos=POS.get(l['Posição'], '?'), sit=l['Situação'], ref=l['Temporada ou referência']))
+    for clube, js in CD.items():
+        ch = ('Brasil', clube)
+        if clube not in daPlanilha: continue
+        if ch not in clubes:
+            clubes[ch] = dict(nome=clube, pais='Brasil', conf='CONMEBOL', liga='BRA4', ligaNome='Série D', nivel=4, uf=ESTADO.get(clube) or clube[-2:], forca=FORCA.get(clube, 54 + sorte(clube, 7) - 3))
+            if clube not in NOVOS_D.values(): avisos.append('clube novo: ' + clube)
+        elenco[ch] = js
     # O mesmo nome completo, na mesma posição, em dois clubes do mesmo país: fica em um só.
     onde = defaultdict(list)
     for ch, js in elenco.items():
         for j in js:
-            if ' ' in j['nome']: onde[(ch[0], norma(j['nome']), j['pos'])].append((ch, j))
+            if ' ' in j['nome'] and not j.get('gol'): onde[(ch[0], norma(j['nome']), j['pos'])].append((ch, j))
     for k, v in onde.items():
         if len(v) > 1:
             v.sort(key=lambda t: (t[1]['ref'] != '2027', sorte(t[0][1] + k[1])))
@@ -121,6 +179,10 @@ def principal(arq, arqReg):
     for ch, js in elenco.items():
         for j in js:
             x = achar(R, j['nome'], j['pos'], ch[0])
+            if 'ano' in j:
+                rel['idades reais'] += 1
+                if x and abs(x[0] - j['ano']) <= 1: j['ano'], j['nac'], j['fama'] = x[0], x[1], x[3]
+                continue
             if not x: rel['idades estimadas'] += 1; continue
             j['ano'], j['nac'], j['fama'] = x[0], x[1], x[3]; rel['idades reais'] += 1
             if j['pos'] == '?' and x[2]: j['pos'] = x[2]; rel['posições completadas pelo registro aberto'] += 1
@@ -142,6 +204,7 @@ def principal(arq, arqReg):
             if int(o) - fo > 16: avisos.append(f"{n} em {ch[1]}"); continue
             nota[(ch, i)] = (int(o), int(a))
         else: avisos.append(n)
+    if ('Brasil', 'ABECAT-GO') in clubes: clubes[('Brasil', 'ABECAT-GO')]['nome'] = 'Agro-GO' # nome novo do clube na CBF
     saida_c, saida_j = [], []
     for ch in sorted(clubes, key=lambda c: (clubes[c]['pais'], clubes[c]['nivel'], c[1])):
         c, js = clubes[ch], elenco[ch]
@@ -163,9 +226,9 @@ def principal(arq, arqReg):
             # marcas: 1 posição estimada, 2 idade estimada
             saida_j.append([j['nome'], ci, p, max(35, min(94, round(ovr))), idade, (1 if j.get('est') else 0) | (0 if certa else 2), j.get('nac', '')])
     base = dict(data='2026-12-28', clubes=saida_c, jogadores=saida_j, relatorio=dict(rel), seriesD=dict(
-        faltam="Agro,Anapolina,Atlético-PI,Bangu,Baré,Bataguassu,Boavista,Camboriú,Cametá,Campinense,Capivariano,Castanhal,Desportiva,Foz do Iguaçu,Gramadense,Horizonte,Jataiense,Jequié,Murici,North,Novo Hamburgo,Porto Vitória,Potiguar,Rio Branco-AC,Rio Branco-VN,Rondoniense,Santa Cruz-AC,Santos-AP,São José-AP,São José-SP,Sobradinho,URT".split(',')))
-    json.dump(base, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+faltam="Bangu,Baré,Camboriú,Cametá,Campinense,Castanhal,Desportiva,Foz do Iguaçu,Gramadense,Horizonte,Jataiense,Jequié,Murici,Porto Vitória,Potiguar,Primavera-SP,Rio Branco-AC,Rio Branco-VN,Rondoniense,Santa Cruz-AC,Santos-AP,São José-AP,Sobradinho,União-TO".split(',')))
+    json.dump(base, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base2.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print(len(saida_c), 'clubes', len(saida_j), 'jogadores', dict(rel)); print('craques achados', len(nota), 'fora:', avisos)
     print(Counter(c['liga'] for c in saida_c)); print('sem goleiro:', [c['nome'] for i, c in enumerate(saida_c) if not any(j[1] == i and j[2] == 'G' for j in saida_j)])
     n = Counter(j[1] for j in saida_j); print('menos de 18:', [(saida_c[i]['nome'], n[i]) for i in range(len(saida_c)) if n[i] < 18]); print(Counter(c['uf'] for c in saida_c if c['pais'] == 'Brasil'))
-principal(sys.argv[1], sys.argv[2])
+if __name__ == '__main__': principal(*sys.argv[1:4])
