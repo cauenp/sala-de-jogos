@@ -1,5 +1,6 @@
 import http.client, os, subprocess, threading, time, socket
 from pathlib import Path
+import aplicativo
 from top100 import Handler, ThreadingHTTPServer
 lock = threading.Lock()
 nodes = {}
@@ -52,6 +53,7 @@ def atender(h):
         finally: conn.close()
     except (OSError,ValueError,http.client.HTTPException,TimeoutError):
         return h.envia({'error':'Jogo indisponível'},503)
+    if res.getheader('Content-Type','').startswith('text/html'): data = aplicativo.veste(data.decode()).encode()
     h.send_response(res.status)
     h.send_header('Content-Type',res.getheader('Content-Type','application/json'))
     h.send_header('Cache-Control','no-store')

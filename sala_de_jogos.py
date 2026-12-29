@@ -25,6 +25,8 @@ import webbrowser
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import aplicativo
+
 # O código de cada jogo, inteiro. As aspas triplas dele aparecem como §§§ e voltam ao normal na hora de abrir.
 JOGOS = {}
 
@@ -40240,12 +40242,16 @@ footer{text-align:center}footer button{padding:10px 18px;font-size:15px}
 
 .lugar .fichas .ficha{animation:none!important}.maquina .cena .raio{opacity:1}.maquina .cena .barra{transform:none} .maquina small{margin-top:0} 
 
-</style></head><body><header><h1>Sala de jogos</h1><p>Vinte e oito jogos para jogar sozinho ou com a turma.</p></header>
+#cabP{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px}#instala{display:inline-flex;align-items:center;gap:9px;background:var(--ficha)}#instala svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body><header id="cabP"><div><h1>Sala de jogos</h1><p>Vinte e oito jogos para jogar sozinho ou com a turma.</p></div><button id="instala" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0-4-4m4 4 4-4M5 19h14"/></svg>Instalar o aplicativo</button></header>
 <div class="tipos" id="abas" role="tablist" aria-label="Tipo de jogo" hidden><button type="button" role="tab" id="aTurma" aria-controls="modos fila">Jogos da turma</button><button type="button" role="tab" id="aSobre" aria-controls="sobre">Jogos de sobrevivência</button></div>
 <div id="modos"></div><div id="tiposP" class="tipos" hidden></div><div id="fila" class="fila"></div>
 <section id="sobre" role="tabpanel" aria-labelledby="aSobre" hidden><img src="/vigilia/capa.webp" width="1280" height="720" alt="Um sobrevivente de capacete e mochila encara um bando de zumbis na rua, no fim da tarde" loading="lazy"><div><h2>Última Vigília</h2><p>O estado de São Paulo em 3D, tomado por zumbis. Você começa só com a roupa do corpo. Procure mochila, colete e armas, dirija, monte a sua base e encare cinco chefes.</p><p id="vDia" hidden></p><a class="forte" id="vJoga" href="/vigilia/">Jogar</a><p class="mini">Sozinho ou com até 8 pessoas, cada uma no seu celular ou computador. Na primeira vez baixa cerca de 4 MB.</p></div></section><footer><button id="anima" class="outro" type="button"></button></footer>
 <dialog id="ficha"><h2 id="fT"></h2><p id="fD"></p><form method="dialog"><label>Seu nome<input id="meu" maxlength="14" autocomplete="off"></label><button class="forte" id="bSegue" type="button">Continuar de onde parei</button><button class="forte" id="bSo" type="button">Jogar sozinho</button><button id="bTurma" type="button">Jogar com amigos</button><p class="erro" id="fE" role="alert"></p><button class="leve" value="">Fechar</button></form></dialog>
 <script>
+// O navegador avisa quando dá para instalar o site; só aí o botão aparece
+{let convite=null;const b=document.getElementById('instala');addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;b.hidden=false});b.onclick=async()=>{const c=convite;if(!c)return;convite=null;b.hidden=true;await c.prompt()};addEventListener('appinstalled',()=>{convite=null;b.hidden=true})}
+</script><script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const JOGOS={
  top100:{l:['TOP 100','ARENA'],nome:'Top 100 Arena',cor:'#c8ff58',d:'Adivinhe as posições dos rankings, sozinho ou com amigos.',rota:'/top100'},
@@ -41772,6 +41778,8 @@ class Atendente(BaseHTTPRequestHandler):
         pass
 
     def envia(self, corpo, codigo=200, tipo="application/json"):
+        if tipo == "text/html" and isinstance(corpo, str):
+            corpo = aplicativo.veste(corpo)
         dados = (corpo if isinstance(corpo, str) else json.dumps(corpo, separators=(",", ":"))).encode()
         self.send_response(codigo)
         self.send_header("Content-Type", tipo + "; charset=utf-8")
@@ -41918,6 +41926,8 @@ class Atendente(BaseHTTPRequestHandler):
             return atender(self)
         if self.path == "/saude":
             return self.envia({"ok": True})
+        if self.path.partition("?")[0] in aplicativo.ARQUIVOS:
+            return aplicativo.entrega(self, self.path.partition("?")[0])
         if self.path.partition("?")[0] == "/desenho":
             return self.envia(PAGINA_DESENHO, tipo="text/html")
         rota, _, versao = self.path.partition("?")

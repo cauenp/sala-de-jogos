@@ -51,3 +51,7 @@ Projeto de fã, sem ligação com as marcas citadas. Os corpos e as roupas do Ú
 ```
 python sala_de_jogos.py
 ```
+
+## Instalar como aplicativo
+
+O site é um PWA: no Chrome e no Edge aparece o botão de instalar na barra de endereço e na vitrine. Os arquivos ficam em `app/` e quem entrega é `aplicativo.py`. O `sw.js` não guarda nada dos jogos, só o aviso de falta de internet.
