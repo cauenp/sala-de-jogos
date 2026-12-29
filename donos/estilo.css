@@ -40,3 +40,12 @@ table{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:
 .notas{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}.notas p{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff14;padding:5px 0;font-size:.9rem;min-width:0}.notas span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.notas .bom{color:var(--v)}.notas .mau{color:var(--o)}
 .pens p{margin:6px 0;line-height:1.9}.evo{display:flex;align-items:flex-end;gap:10px;overflow-x:auto;padding-bottom:4px}.evo div{display:grid;justify-items:center;font-size:.8rem;color:var(--s)}.evo b{color:var(--t)}.evo i{width:26px;background:var(--v);border-radius:6px 6px 0 0}
 @media(prefers-reduced-motion:no-preference){.pisca{animation:p .5s}@keyframes p{from{transform:scale(1.25);color:var(--a)}}}
+.est{color:var(--a);letter-spacing:1px}.est i{color:var(--l);font-style:normal}
+.pas{display:flex;align-items:center;gap:10px;padding:5px 0}.pas span{flex:1;min-width:0;overflow-wrap:anywhere}.pas b{width:22px;text-align:center;font-size:1.2rem;font-variant-numeric:tabular-nums}.pas button{width:44px;height:44px;border-radius:12px;background:var(--c2);font-weight:800;font-size:1.2rem}
+.int{background:#0e2e30;border-radius:12px;padding:12px;margin:12px 0}.int>p:first-child{display:flex;justify-content:space-between;gap:8px}.int .bar{background:var(--c2)}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tri .b{padding:12px 4px;font-size:.92rem}.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.duo .bs{white-space:normal}.certo{color:var(--v);font-weight:800;margin-bottom:8px}#vPal .s{margin-bottom:8px}
+.rea{margin-top:8px}.rea .bs{padding:9px 12px}.lk{color:var(--a);text-decoration:underline;padding:8px 2px}
+.baloes{position:sticky;top:0;height:0;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}.balao{background:var(--t);color:#10292a;border-radius:14px 14px 3px 14px;padding:5px 11px;font-size:.9rem;box-shadow:0 4px 12px #0006;max-width:80%}
+.grama i{cursor:pointer}.grama i::after{content:"";position:absolute;inset:-9px}
+#abas button{min-width:0}@media(max-width:420px){#abas button{font-size:.7rem}}
+@media(prefers-reduced-motion:no-preference){.balao{animation:sobe .25s ease-out}@keyframes sobe{from{transform:translateY(12px);opacity:0}}}

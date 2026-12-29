@@ -19,8 +19,11 @@ Referência: atualização com os itens 45 a 66. O prompt anterior (itens 1 a 44
 - Salvamento automático no servidor e cópia cifrada no aparelho, que recupera a carreira se a hospedagem apagar os arquivos. Save em arquivo.
 - Relatório de cobertura e editor de jogadores com registro das mudanças (opção da sala).
 
+- Lista do Beto (29/12/2026): aba Base com treino por garoto, peneira, sub-20 e subida para o profissional; empréstimo nos dois sentidos, com tempo, divisão de salário, opção de compra e volta antecipada; interesse do jogador de 0 a 100 com motivos (nível, liga, país, vaga, rivalidade, idade); banco, bicho, amistoso, coletiva e conversa com o jogador; reações entre amigos, palpites, gritos, pausa e som durante a partida, sem efeito no resultado.
+- `ajustar_base.py` corrige idade, posição e nível de base2.json sem mudar a ordem. Carreiras em andamento recebem só a idade nova.
+
 ## Parcial
-- Dados: idade real de cerca de 73% dos jogadores (92% nas Séries C e D); o resto é estimado e marcado. 838 posições também são estimadas. Nível, atributos, potencial e preço são avaliação própria do jogo.
+- Dados: idade real de cerca de 80% dos jogadores (100% na Premier League e na LaLiga); o resto é estimado e marcado. O nível sai do valor de mercado real e da idade, por conta própria do jogo. Notas do eFootball e do FIFA não foram copiadas, como pede a regra do projeto.
 - Série D: 96 clubes, 72 deles da edição de 2027. Os outros 24 de 2027 ainda não têm elenco suficiente e dão lugar a clubes de 2026. Alguns elencos são curtos (Joinville tem 12).
 - Duas bases: `base.json` atende as carreiras criadas até 28/12/2026 e `base2.json` as novas. Não apagar nem reordenar nenhuma das duas.
 - O campo 2D é ilustração: o resultado sai do motor, não do desenho.

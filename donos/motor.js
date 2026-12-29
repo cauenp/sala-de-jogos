@@ -35,6 +35,8 @@ function ligar(s) {
   for (const k in at) Object.defineProperty(s, k, { value: at[k], enumerable: false, configurable: true });
   const el = BASE.clubes.map(() => []); s.j.forEach((j, i) => { if (j[CL] >= 0) el[j[CL]].push(i); });
   memo.set(s, { el });
+  // A base de 2027 teve idades corrigidas: quem já joga recebe a idade certa e mantém nível e clube.
+  if (s.b === 2 && s.j.length && s.idades !== BASE.corrigida) { BASE.jogadores.forEach((b, i) => { const j = s.j[i]; if (j && j[CL] !== FORA) j[ID] = b[4] + s.ano - 2027; }); s.idades = BASE.corrigida; }
   // Saves de versões antigas ganham aqui o que ainda não existia.
   for (const h of s.humanos) if (!h.saiu && h.clube != null) completar(s, h);
   return s;
@@ -43,6 +45,32 @@ function completar(s, h) {
   const k = s.c[h.clube], t = k.tat; if (!t) return;
   t.marca = t.marca || "zona"; t.foco = t.foco || "misto"; t.bat = t.bat || {}; if (t.assist == null) t.assist = true; if (k.torc == null) k.torc = 60;
   if (!k.patro && !k.ofertas) k.ofertas = ofertasPatro(s, h.clube); if (!h.meta && s.comps.length) h.meta = metaDe(s, h.clube);
+  if (!k.jov) { k.jov = []; for (let n = 9 + (k.obra?.base || 0); n > 0; n--) garoto(s, h.clube, rnd(15, 19)); } k.s20 ||= { v: 0, e: 0, d: 0, ult: [] };
+}
+/* ---------- Categorias de base ---------- */
+const FOCOS_BASE = { geral: [1, 0], intenso: [1.5, 7], posicao: [1.2, 2], calma: [0.7, 0] }; // quanto evolui, risco de se machucar em %
+function garoto(s, c, idade, bonus = 0) {
+  const [a, b] = SILABAS[grupoNome(s.pais(c))], k = s.c[c], n = k.obra?.base || 0, sobe = sorte(4 + n * 2) ? rnd(5, 10) : 0;
+  const o = Math.round(lim(k.f - 27 + (idade - 15) * 2.4 + rnd(-4, 4) + n * 0.6 + bonus * 0.4, 25, 74)), pt = Math.round(lim(k.f - 7 + rnd(-8, 9) + n * 1.2 + bonus + sobe, o + 4, 95));
+  const g = { id: (k.jn = (k.jn || 0) + 1), n: `${escolher(a)} ${escolher(b)}`, p: escolher("GDDDMMMAAA".split("")), o, pt, a: idade, f: "geral", g: 0, j: 0, m: 0, e: rnd(-3, 3) }; k.jov.push(g); return g;
+}
+const garotoV = (s, k, y) => { const n = k.obra?.base || 0, r = Math.max(1, 6 - n); return { id: y.id, n: y.n, p: y.p, o: Math.round(y.o), a: y.a, f: y.f, g: y.g, j: y.j, m: y.m > agora(s) ? y.m - agora(s) : 0, pt: s.op.ocultos ? [Math.max(Math.round(y.o), y.pt + y.e - r), Math.min(96, y.pt + y.e + r)] : [y.pt, y.pt], subiu: Math.round((y.o - (y.o0 ?? y.o)) * 10) / 10 }; };
+function promover(s, c, y) { const i = s.j.length; s.extra.push([y.n, y.p, s.pais(c)]); s.j.push([-1, y.o, y.pt, Math.max(16, y.a), s.ano + 3, 100, 82, 0, 0, 0, 0, 0, 0, -1, 0, salarioDe(y.o), 0]); mover(s, i, c); s.c[c].jov = s.c[c].jov.filter((x) => x !== y); return i; }
+function semanaBase(s, h) {
+  const c = h.clube, k = s.c[c], sem = Math.floor(s.t / 2), bons = k.jov.filter((y) => !(y.m > agora(s)));
+  for (const y of k.jov) { if (y.m > agora(s)) continue; const [ritmo, risco] = FOCOS_BASE[y.f] || [1, 0]; y.o0 ??= y.o; if (y.o < y.pt) y.o = Math.min(y.pt, y.o + 0.075 * ritmo * (1 + k.obra.base * 0.12) * (0.6 + Math.random() * 0.8) * (y.pt - y.o > 15 ? 1.4 : 1)); if (sorte(risco / 8)) { y.m = agora(s) + rnd(3, 10); avisar(s, h, `🩹 Base: ${y.n} sentiu o treino puxado e para por ${Math.ceil((y.m - agora(s)) / 2)} semanas.`); } }
+  if (sem % 2 || sem < 3 || bons.length < 5) return;
+  // jogo do sub-20: só para acompanhar, não mexe na tabela do profissional
+  const time = [...bons].sort((a, b) => b.o - a.o).slice(0, 11), f = time.reduce((a, y) => a + y.o, 0) / time.length, r = escolher(s.liga.map((g, i) => (i !== c && g && s.pais(i) === s.pais(c) ? i : -1)).filter((i) => i >= 0)); if (r == null) return;
+  const x = poisson(1.45 * Math.exp((f - (s.c[r].f - 20)) / 16)), y = poisson(1.3 * Math.exp((s.c[r].f - 20 - f) / 16)), gols = [];
+  for (const q of time) q.j++; for (let n = x; n > 0; n--) { const l = time.flatMap((q) => Array({ G: 0, D: 1, M: 3, A: 6 }[q.p]).fill(q)), q = l.length ? escolher(l) : time[0]; q.g++; q.o = Math.min(q.pt, q.o + 0.1); gols.push(q.n); }
+  k.s20[x > y ? "v" : x < y ? "d" : "e"]++; k.s20.ult.unshift([s.t, s.nome(r), x, y, gols]); k.s20.ult.length = Math.min(6, k.s20.ult.length);
+}
+function viradaBase(s, h) {
+  const c = h.clube, k = s.c[c], p = k.s20.v * 3 + k.s20.e, n = k.s20.v + k.s20.e + k.s20.d; if (n > 12 && p / n > 2) { k.torc = lim((k.torc ?? 60) + 4); feed(s, `🌱 O sub-20 do ${s.nome(c)} fez a melhor campanha do ano.`, "titulo"); avisar(s, h, "🏆 O sub-20 terminou o ano em primeiro. A torcida adorou."); }
+  k.s20 = { v: 0, e: 0, d: 0, ult: [] };
+  for (const y of [...k.jov]) { y.a++; y.g = y.j = 0; y.o0 = y.o; if (y.a > 20) { if (cabe(s, c) && y.o >= k.f - 16) { promover(s, c, y); avisar(s, h, `🌱 ${y.n} fez 21 anos e subiu para o profissional.`); } else { k.jov = k.jov.filter((x) => x !== y); avisar(s, h, `👋 ${y.n} fez 21 anos e deixou a base.`); } } }
+  let novos = 0; while (k.jov.length < 10 + k.obra.base && novos < 5 + k.obra.base) { garoto(s, c, rnd(15, 16)); novos++; } if (novos) avisar(s, h, `🌱 ${novos} ${novos === 1 ? "garoto novo chegou" : "garotos novos chegaram"} à base.`);
 }
 function ofertasPatro(s, c) {
   const b = receitaDe(s.c[c].f), m = embaralhar(MARCAS);
@@ -78,7 +106,7 @@ const receitaDe = (f) => Math.round(26 * salarioDe(f - 2.5) * 1.45);
 function criarSala(salas, nome, op = {}) {
   let cod; do cod = Array.from({ length: 6 }, () => escolher("ABCDEFGHJKLMNPQRSTUVWXYZ23456789".split(""))).join(""); while (salas[cod]);
   const BASE = BASES[2], s = { codigo: cod, v: 1, b: 2, ano: 2027, t: 0, fase: "sala", versao: 0, prox: 1, nh: 1, humanos: [], modo: ["campeonato", "pais", "mundo"].includes(op.modo) ? op.modo : "campeonato",
-    op: { intervalo: op.intervalo !== false, ocultos: op.ocultos !== false, demissao: op.demissao !== false, editor: op.editor === true }, liga: [], j: [], extra: [], c: [], comps: [], feed: [], propostas: [], historico: [], rodada: null, criada: Date.now(), dono: 1, mudancas: [] };
+    op: { intervalo: op.intervalo !== false, ocultos: op.ocultos !== false, demissao: op.demissao !== false, editor: op.editor === true }, liga: [], j: [], extra: [], c: [], comps: [], feed: [], propostas: [], emps: [], idades: BASE.corrigida, historico: [], rodada: null, criada: Date.now(), dono: 1, mudancas: [] };
   s.c = BASE.clubes.map((c) => ({ f: c.forca, d: Math.round(receitaDe(c.forca) * 0.7) })); s.liga = BASE.clubes.map((c) => c.liga);
   s.j = BASE.jogadores.map(([, c, , ov, id]) => { const pt = Math.min(94, Math.round(ov + (id < 24 ? Math.max(0, (24 - id) * 1.5 + rnd(-3, 5)) : id < 27 ? rnd(0, 2) : 0))); return [c, ov, pt, id, 2027 + rnd(0, 3), 100, 65, 0, 0, 0, 0, 0, 0, -1, 0, salarioDe(ov), 0]; });
   ligar(s); const h = entrar(s, nome); salas[cod] = s; return { s, h };
@@ -124,6 +152,7 @@ function comecar(s, h) {
 
 /* ---------- Escalação e força ---------- */
 const disponivel = (s, i) => { const j = s.j[i]; return j[LE] <= agora(s) && j[SU] <= 0; };
+const semanas = (d) => { const n = Math.max(1, Math.ceil(d / 2)); return `em ${n} ${n === 1 ? "semana" : "semanas"}`; };
 const agora = (s) => (s.ano - 2027) * DATAS + s.t;
 const rende = (s, i) => { const j = s.j[i]; return j[OV] * (0.86 + 0.14 * (j[EN] / 100)) + (j[MO] - 60) * 0.03; };
 function melhorTime(s, c, form = "4-3-3") {
@@ -168,6 +197,8 @@ function esperado(s, a, b, ta, tb, fa, fb, neutro) {
 function poisson(l) { let k = 0, p = Math.random(); const e = Math.exp(-l); while (p > e) { k++; p *= Math.random(); } return k; }
 function quem(s, t, fora, pesos) { const l = t.ids.map((i, k) => [i, fora.has(i) ? 0 : pesos[t.ps[k]] * Math.exp((s.j[i][OV] - 70) / 14)]); let x = Math.random() * l.reduce((a, b) => a + b[1], 0); for (const [i, p] of l) if ((x -= p) <= 0) return i; return l[l.length - 1]?.[0] ?? null; }
 const LANCES = ["{a} arrisca de longe e a bola passa raspando.", "{g} faz uma defesa enorme no chute de {a}!", "{a} acerta a trave!", "Escanteio para o {t}. A zaga afasta.", "{a} dribla dois e é desarmado na hora certa.", "Pressão do {t}: três chutes seguidos bloqueados.", "{a} recebe livre e se enrola com a bola.", "Contra-ataque rápido do {t}, mas o passe de {a} sai forte."];
+// Cor local da transmissão: não conta para nada, só dá vida ao jogo.
+const CLIMA = ["A torcida do {t} canta sem parar.", "{a} pede a bola na ponta direita.", "Troca de passes do {t} no meio-campo.", "{a} dá um chapéu no marcador e a arquibancada vibra!", "O técnico do {t} grita na beira do campo.", "{a} e o marcador se estranham, mas o juiz separa.", "Bandeira levantada: impedimento de {a}.", "{a} escorrega na hora do passe.", "Lateral para o {t}.", "O {t} valoriza a posse e esfria o jogo.", "{a} faz fila, mas a bola sai pela linha de fundo.", "O juiz para tudo para uma conversa com {a}.", "Cruzamento de {a} direto nas mãos do goleiro.", "A torcida do {t} reclama de um toque no braço. O juiz manda seguir.", "{a} arranca aplausos com um lançamento de 40 metros.", "Falta em {a} no meio-campo.", "O {t} aperta a saída de bola.", "{a} corre para salvar a bola em cima da linha lateral.", "Um cachorro invade o gramado e rouba a cena por alguns segundos!", "Sobe a ola no estádio."];
 // jogo humano: guarda tudo o que aparece na transmissão
 function abrirJogo(s, c, j) { return { c: c.id, a: j[1], b: j[2], ga: 0, gb: 0, ev: [], ta: timeDe(s, j[1]), tb: timeDe(s, j[2]), fora: [], subs: [0, 0], est: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]], ass: [], car: [], neutro: neutroDe(c, j) }; }
 const neutroDe = (c, j) => ["INT", "MUN", "SUE", "REC"].includes(c.id) || c.id.startsWith("SC-") || (j[5] === 2 && j[8] >= 0 && !c.plano[c.e]?.finalDupla);
@@ -201,7 +232,8 @@ function metade(s, g, tempo) {
       const b = elenco(s, c).filter((x) => !t.ids.includes(x) && disponivel(s, x) && !g.fora.includes(x)).sort((x, y) => (posJ(s, y) === posJ(s, i)) - (posJ(s, x) === posJ(s, i)) || s.j[y][OV] - s.j[x][OV])[0];
       if (b != null && g.subs[e[2]] < 5) { t.ids[t.ids.indexOf(i)] = b; g.fora.push(i); g.subs[e[2]]++; e[3] += ` Entra ${nomeJ(s, b)}.`; } else { fora.add(i); g.fora.push(i); } }
   }
-  g.ev.push(...ev.map((e) => e.slice(0, 5)));
+  const usados = new Set(ev.map((e) => e[0])), frases = embaralhar(CLIMA); for (let k = tempo === 2 ? 2 : 6; k > 0; k--) { const m = rnd(ini, fim - 1), x = rnd(0, 1), [t, c] = lado(x), i = quem(s, t, fora, { G: 0, D: 1, M: 1.4, A: 1.4 }); if (usados.has(m) || i == null) continue; usados.add(m); ev.push([m, "clima", x, frases[k].replace("{a}", nomeJ(s, i)).replace("{t}", s.nome(c))]); }
+  ev.sort((a, b) => a[0] - b[0]); g.ev.push(...ev.map((e) => e.slice(0, 5)));
 }
 function cansar(s, t) { for (const i of t.ids) { const j = s.j[i]; j[EN] = lim(j[EN] - rnd(9, 13) - Math.max(0, j[ID] - 30) * 0.7); j[JG]++; j[NT] += 6.1 + Math.random() * 0.9; } }
 function jogoRapido(s, c, j) {
@@ -221,10 +253,23 @@ function fechar(s, c, j, ga, gb, ta, tb) {
     const cl = s.c[k], dif = s.c[lado ? j[1] : j[2]].f - cl.f;
     h.conf = lim(h.conf + (x > y ? 2.5 + Math.max(0, dif) * 0.3 : x < y ? -3 + Math.min(4, Math.max(-3, dif * 0.4)) : dif > 2 ? 1 : -0.7)); h[x > y ? "v" : x < y ? "d" : "e"]++;
     cl.torc = lim((cl.torc ?? 60) + (x > y ? 2 : x < y ? -2.2 : -0.3) * (cla ? 3 : 1)); if (cla && x !== y) avisar(s, h, x > y ? `🔥 Vitória no clássico! A torcida está em festa.` : `😤 Derrota no clássico. A torcida cobra resposta.`);
+    if (cl.bicho) { if (x > y) { lancar(s, k, -cl.bicho, "Bicho pela vitória"); for (const i of t.ids) s.j[i][MO] = lim(s.j[i][MO] + 1 + (cl.bichoN || 1)); } cl.bicho = cl.bichoN = 0; }
+    const cat = cla && x !== y ? (x > y ? "classicoV" : "classicoD") : x - y >= 3 ? "goleada" : y - x >= 3 ? "vexame" : x > y ? "vitoria" : x < y ? "derrota" : "empate"; if (cla || Math.abs(x - y) >= 3 || sorte(30)) h.col = { q: cat, t: agora(s), adv: s.nome(lado ? j[1] : j[2]) }; else delete h.col;
     if (x > y && cl.patro?.vit) lancar(s, k, cl.patro.vit, `Bônus de vitória: ${cl.patro.marca}`);
     if (!lado && !neutroDe(c, j)) { const lot = lim(46 + (cl.torc ?? 60) * 0.4 + (cla ? 15 : 0) + (s.c[j[2]].f - 70) * 0.8 - (cl.ingresso - 1) * 45, 12, 100) / 100, r = Math.round((rec(s, k) * 0.35 / 24) * lot * 1.35 * cl.ingresso * (1 + (cl.obra?.estadio || 0) * 0.14)); lancar(s, k, r, `Bilheteria: ${s.nome(k)} x ${s.nome(j[2])}`); }
   });
 }
+// [resposta, torcida, diretoria, moral do elenco, o que aconteceu]
+const COLETIVAS = {
+  vitoria: { p: "Professor, o que fez a diferença hoje?", r: [["O mérito é todo dos jogadores", 0, 0, 2, "O elenco gostou de ouvir."], ["Seguimos o plano à risca", 0, 2, 0, "A diretoria aprovou o discurso."], ["Nossa torcida empurrou o time", 3, 0, 0, "A torcida adorou."]] },
+  derrota: { p: "O que deu errado hoje?", r: [["A culpa é minha", 0, -1, 3, "O elenco se sentiu protegido."], ["Faltou entrega de alguns", 2, 0, -3, "A torcida concordou. O vestiário, nem tanto."], ["Vamos trabalhar e corrigir", 0, 1, 1, "Resposta segura, sem polêmica."]] },
+  empate: { p: "O empate foi justo?", r: [["Merecíamos vencer", 1, 0, 1, "O time gostou da confiança."], ["Foi um ponto importante", -1, 1, 0, "A diretoria entendeu. A torcida queria mais."], ["O adversário foi muito bem", 0, 0, -1, "Elegante, mas o elenco esperava defesa."]] },
+  goleada: { p: "Que placar! Dá para sonhar com título?", r: [["Pés no chão, é jogo a jogo", 0, 2, 0, "A diretoria gostou da calma."], ["Esse time pode tudo!", 4, -1, 1, "A torcida foi à loucura."], ["Hoje é dia de elogiar o grupo", 0, 0, 3, "Vestiário em festa."]] },
+  vexame: { p: "Como explicar um placar desses?", r: [["Peço desculpas à torcida", 3, 0, -1, "A torcida respeitou a atitude."], ["Assumo toda a responsabilidade", 0, -2, 4, "O elenco fechou com você."], ["Vai ter mudança no time", 1, 1, -3, "Ficou um clima tenso no vestiário."]] },
+  classicoV: { p: "Vencer o clássico tem outro sabor?", r: [["A cidade é nossa!", 5, -1, 1, "A torcida vai cantar a semana toda."], ["Respeito ao rival, mas fomos melhores", 1, 2, 1, "Elegante até na vitória."], ["Dedico ao grupo", 0, 0, 3, "O elenco se abraçou."]] },
+  classicoD: { p: "A torcida está sentida com o clássico. O que dizer a ela?", r: [["A dor é nossa também", 3, 0, 0, "A torcida sentiu sinceridade."], ["Vamos dar o troco no próximo", 2, -1, 1, "Promessa feita. Agora é cumprir."], ["O juiz atrapalhou", 1, -2, 1, "Deu manchete, e a diretoria não gostou."]] },
+};
+const empV = (s, h) => h.emp && h.emp.t === agora(s) && { i: h.emp.i, n: nomeJ(s, h.emp.i), q: h.emp.q, op: h.emp.q.op ? opcaoEmp(s, h.emp.i) : 0, l: h.emp.l.map(([x, v, r]) => [x, s.nome(x), s.nomeLiga(s.liga[x]), v, r]) };
 function lancar(s, c, v, motivo) { const k = s.c[c]; k.d += v; if (k.tat) { (k.caixa = k.caixa || []).unshift([v, motivo, s.ano, s.t]); if (k.caixa.length > 60) k.caixa.length = 60; } }
 
 /* ---------- Avanço do calendário ---------- */
@@ -251,18 +296,23 @@ const janela = (s) => s.t < 28 || (s.t >= 52 && s.t < 70);
 function semana(s) {
   const sem = Math.floor(s.t / 2);
   for (const h of ativos(s)) if (h.clube != null) {
-    const c = h.clube, k = s.c[c], folha = elenco(s, c).reduce((a, i) => a + s.j[i][SA], 0) / 52; if (!k.patro && k.ofertas && sem >= 4) { k.patro = k.ofertas[0]; delete k.ofertas; avisar(s, h, `🤝 Sem resposta sua, a diretoria fechou com ${k.patro.marca}.`); }
+    const c = h.clube, k = s.c[c], folha = folhaDe(s, c) / 52; if (!k.patro && k.ofertas && sem >= 4) { k.patro = k.ofertas[0]; delete k.ofertas; avisar(s, h, `🤝 Sem resposta sua, a diretoria fechou com ${k.patro.marca}.`); }
     k.d += Math.round((rec(s, c) * 0.56 + (k.patro?.fixo || 0)) / 52 - folha - ((k.obra.estadio + k.obra.ct + k.obra.base) * receitaDe(k.f) * 0.004) / 52);
     if (k.d < 0 && sem % 4 === 0) { h.conf = lim(h.conf - 4); avisar(s, h, "💸 O caixa está no vermelho. A diretoria não gostou."); }
     if (sem % 4 === 3) for (const i of elenco(s, c)) { const j = s.j[i]; if (j[OV] < j[PT]) { const f = (j[ID] < 24 ? 0.24 : 0.12) * (1 + k.obra.ct * 0.15) * (k.tat.treino === "jovens" && j[ID] < 23 ? 1.6 : 1) * (j[JG] > sem / 3 ? 1.3 : 0.8); j[OV] = Math.min(j[PT], j[OV] + f); } }
+    semanaBase(s, h);
+    // quem está emprestado evolui jogando fora
+    if (sem % 4 === 3) for (const e of s.emps || []) if (e.de === c) { const j = s.j[e.i]; if (j[OV] < j[PT] && j[JG] > sem / 4) j[OV] = Math.min(j[PT], j[OV] + (j[ID] < 24 ? 0.4 : 0.15)); }
+    if (k.banco) { const p = Math.min(k.banco.deve, k.banco.parc); k.banco.deve -= p; k.d -= p; if (k.banco.deve <= 0) { delete k.banco; avisar(s, h, "🏦 Empréstimo do banco quitado."); } }
     if (k.tat.treino === "físico") for (const i of elenco(s, c)) s.j[i][EN] = Math.min(100, s.j[i][EN] + 4);
     if (janela(s)) procurados(s, h);
     for (const o of h.olheiros) if (!o.pronto && agora(s) >= o.em) relatorio(s, h, o);
     if (s.op.demissao && h.conf <= 6) demitir(s, h);
   }
+  for (const e of [...(s.emps || [])]) if (agora(s) >= e.ate) voltar(s, e, "acabou");
   for (const p of s.propostas) if (p.st === "aberta" && agora(s) > p.ate) { p.st = "expirada"; }
   if (s.propostas.length > 200) s.propostas = s.propostas.slice(-200);
-  if (janela(s)) for (let k = 0; k < 5; k++) mercadoRobo(s);
+  if (janela(s)) for (let k = 0; k < 40; k++) mercadoRobo(s);
 }
 function demitir(s, h) { const c = h.clube; feed(s, `${h.nome} foi demitido do ${s.nome(c)}.`, "tecnico"); avisar(s, h, `📦 A diretoria do ${s.nome(c)} encerrou seu contrato. Escolha uma nova proposta.`); delete s.c[c].tat; h.clube = null; h.convites = convites(s, s.c[c].f - 4, s.pais(c)); }
 function convites(s, f, pais) { const l = s.liga.map((g, i) => (g && !donoDe(s, i) ? i : -1)).filter((i) => i >= 0), d = (i) => Math.abs(s.c[i].f - f) + (s.pais(i) === pais ? 0 : 3) + Math.random() * 3; return l.map((i) => [i, d(i)]).sort((a, b) => a[1] - b[1]).slice(0, 5).map((x) => x[0]); }
@@ -286,6 +336,7 @@ function terminarRodada(s, js) {
     metade(s, g, 1);
     const [c, j] = js.find(([c, j]) => c.id === g.c && j[1] === g.a && j[2] === g.b); j[3] = g.ga; j[4] = g.gb;
     if (C.precisaPenaltis(c, j)) { g.pro = true; g.ev.push([91, "troca", 0, "Vai para a prorrogação!"]); metade(s, g, 2); j[3] = g.ga; j[4] = g.gb; if (C.precisaPenaltis(c, j)) disputa(s, g, j); } cansar(s, g.ta); cansar(s, g.tb); fechar(s, c, j, g.ga, g.gb, g.ta, g.tb); if (j[6]) g.pen = j[6]; notas(s, g); prontos.push([c, j]);
+    for (const h of [donoDe(s, g.a), donoDe(s, g.b)]) if (h?.palp?.t === agora(s)) { const p = h.palp, v = p.x === g.ga && p.y === g.gb ? 3 : Math.sign(p.x - p.y) === Math.sign(g.ga - g.gb) ? 1 : 0; (g.palp ||= []).push([h.id, h.nome, p.x, p.y, v]); h.pts = (h.pts || 0) + v; delete h.palp; }
   }
   for (const h of ativos(s)) { const x = h.clube != null && s.c[h.clube].tat; if (x?.guardaAuto) { x.auto = true; delete x.guardaAuto; } }
   s.rodada.meio = false; s.rodada.jogos.forEach((g) => { delete g.novo0; delete g.novo1; });
@@ -346,7 +397,7 @@ function virada(s) {
   // Jogadores: volta de empréstimo, idade, evolução, contrato e aposentadoria
   s.ano++; s.t = 0;
   for (const p of s.pre || []) { const j = s.j[p.i], h = s.humanos.find((x) => x.id === p.h && !x.saiu); if (!h || h.clube !== p.c || j[CL] < 0 || j[CT] >= s.ano || !cabe(s, p.c)) continue; const de = j[CL]; j[DO] = -1; mover(s, p.i, p.c); j[CT] = s.ano + p.anos - 1; j[SA] = p.sal; j[MO] = 75; feed(s, `✍️ ${nomeJ(s, p.i)} trocou o ${s.nome(de)} pelo ${s.nome(p.c)} ao fim do contrato.`, "mercado"); }
-  s.pre = [];
+  s.pre = []; for (const e of s.emps || []) { const h = donoDe(s, e.de); if (h) avisar(s, h, `🔁 ${nomeJ(s, e.i)} voltou do ${s.nome(e.para)}: ${s.j[e.i][JG]} jogos e ${s.j[e.i][GO]} gols.`); } s.emps = [];
   for (let i = 0; i < s.j.length; i++) {
     const j = s.j[i]; if (j[CL] === FORA) continue; if (j[DO] >= 0) { mover(s, i, j[DO]); j[DO] = -1; }
     const h = j[CL] >= 0 ? donoDe(s, j[CL]) : null; j[ID]++; const a = j[ID];
@@ -357,7 +408,7 @@ function virada(s) {
   }
   for (let c = 0; c < s.c.length; c++) {
     const h = donoDe(s, c), n = elenco(s, c).length, k = s.c[c];
-    for (let q = h ? 3 + k.obra.base : Math.max(1, Math.min(6, 26 - n)); q > 0; q--) { const i = jovem(s, c, h ? k.obra.base * 1.3 : 0); if (h) avisar(s, h, `🌱 Da base: ${nomeJ(s, i)} (${posNome(posJ(s, i))}), ${s.j[i][ID]} anos.`); }
+    if (h) { completar(s, h); viradaBase(s, h); } else for (let q = Math.max(1, Math.min(6, 26 - n)); q > 0; q--) jovem(s, c);
     // elencos dos clubes da máquina não crescem sem fim
     if (!h) { const l = elenco(s, c); if (l.length > 34) [...l].sort((a, b) => s.j[a][OV] - s.j[b][OV]).slice(0, l.length - 34).forEach((i) => mover(s, i, s.j[i][ID] > 26 ? FORA : LIVRE)); const m = melhorTime(s, c).ids; k.f = Math.round((k.f * 0.6 + (m.reduce((a, i) => a + s.j[i][OV], 0) / Math.max(1, m.length)) * 0.4) * 10) / 10; k.d = Math.round(k.d * 0.5 + receitaDe(k.f) * 0.5); } else { const m = melhorTime(s, c).ids; k.f = Math.round((k.f * 0.7 + (m.reduce((a, i) => a + s.j[i][OV], 0) / Math.max(1, m.length)) * 0.3) * 10) / 10; }
   }
@@ -369,7 +420,40 @@ const posNome = (p) => ({ G: "goleiro", D: "defensor", M: "meia", A: "atacante" 
 
 /* ---------- Mercado ---------- */
 function pedida(s, i) { const j = s.j[i], v = valor(s, i); if (j[CL] < 0) return 0; const pos = elenco(s, j[CL]).filter((x) => s.j[x][OV] > j[OV]).length; return Math.round(v * (j[AV] ? 0.9 : pos < 4 ? 1.55 : pos < 11 ? 1.3 : pos < 18 ? 1.08 : 0.92)); }
-function querIr(s, i, c, sal = 1) { const j = s.j[i], f = s.c[c].f; if (j[CL] >= 0 && j[OV] - f > 7 + (sal - 1) * 12 + (j[ID] > 31 ? 5 : 0)) return "não se interessou pelo projeto do clube"; return null; }
+// Quanto cada liga atrai um jogador, de 1 a 10. As outras saem da força do clube.
+const PESO = { ENG1: 10, ESP1: 9, ITA1: 8.5, ALE1: 8.5, FRA1: 7.5, POR1: 6.2, HOL1: 5.8, BRA1: 5.8, SAU1: 5.4, ENG2: 5.6, ARG1: 4.8, MLS1: 4.8, MEX1: 4.8, ESP2: 4.8, ITA2: 4.8, ALE2: 4.8, FRA2: 4.4, BRA2: 3.4, POR2: 3, BRA3: 2.2, BRA4: 1.2 };
+const peso = (s, c) => PESO[s.liga[c]] ?? lim((s.c[c].f - 52) / 4.4, 1, 6.5);
+const CASA = { Brasil: "Brazil", Inglaterra: "England|United Kingdom", Espanha: "Spain", "Itália": "Italy", Alemanha: "Germany", "França": "France", Uruguai: "Uruguay", "Colômbia": "Colombia", Paraguai: "Paraguay", Equador: "Ecuador", "Bolívia": "Bolivia", "México": "Mexico", "Arábia Saudita": "Saudi Arabia", "Japão": "Japan", "EUA e Canadá": "United States|Canada", "Países Baixos": "Netherlands", Turquia: "Turkey", "Bélgica": "Belgium", Egito: "Egypt", Marrocos: "Morocco", "África do Sul": "South Africa" };
+const emCasa = (s, i, c) => { const n = nacJ(s, i), p = s.pais(c); return !!n && (n === p || (CASA[p] || p).split("|").some((x) => n.includes(x))); };
+// De 0 a 100, o quanto o jogador toparia ir para o clube, e por quê.
+function interesse(s, i, c, emp) {
+  const j = s.j[i], de = j[CL], f = s.c[c].f, o = j[OV], pos = posJ(s, i), m = [], vagas = { G: 1, D: 4, M: 4, A: 3 }[pos], fila = (k) => elenco(s, k).filter((x) => x !== i && posJ(s, x) === pos && s.j[x][OV] > o).length;
+  let n = 50; const soma = (v, t) => { n += v; if (Math.abs(v) >= 6) m.push([Math.round(v), t]); };
+  const reserva = de >= 0 && fila(de) >= vagas, atual = de < 0 ? o - 6 : reserva ? Math.min(s.c[de].f, o + 4) : s.c[de].f, joga = fila(c) < vagas;
+  soma(lim((f - atual) * 2.2, -34, 26), f >= atual ? "seria um passo à frente na carreira" : "o clube é menor que o atual");
+  if (de >= 0) { const d = (peso(s, c) - peso(s, de)) * 4.2 * (j[ID] > 31 ? 0.45 : j[ID] < 25 ? 1.15 : 1); soma(lim(d, -28, 22), d > 0 ? "a liga é mais forte" : "a liga é mais fraca que a dele"); }
+  if (o - f > 3) soma(-(o - f - 3) * 4, "ele joga em um nível acima do elenco");
+  const volta = emCasa(s, i, c) && !(de >= 0 && s.pais(de) === s.pais(c)); if (volta) soma(j[ID] >= 29 ? 22 : 9, "quer voltar a jogar no país dele"); else if (de >= 0 && emCasa(s, i, de) && s.pais(de) !== s.pais(c) && peso(s, c) <= peso(s, de) + 1 && !["SAU1"].includes(s.liga[c])) soma(-8, "prefere ficar no país dele");
+  if (j[ID] >= 30 && ["SAU1", "MLS1"].includes(s.liga[c])) soma(14, "gosta da ideia de um último grande contrato");
+  if (joga) soma(8, "seria titular"); else soma(o < f - 8 && j[ID] < 22 ? 0 : -8, "não teria espaço no time"); if (reserva) soma(emp ? 16 : 9, "está sem espaço onde está");
+  if (de >= 0 && classico(s, de, c)) soma(-24, "não quer trocar o clube pelo rival"); if (j[AV]) soma(10, "sabe que está à venda"); if (de >= 0 && j[MO] < 45) soma(9, "está insatisfeito"); if (emp && j[ID] < 24) soma(8, "quer minutos em campo"); if (de < 0) soma(8 + Math.min(16, s.t / 6), "está sem clube");
+  return { n: Math.round(lim(n)), m: m.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 4) };
+}
+const faixa = (n) => (n >= 60 ? "Quer vir" : n >= 42 ? "Aceita conversar" : n >= 28 ? "Só por um salário bem maior" : "Não quer vir");
+function querIr(s, i, c, emp) { const r = interesse(s, i, c, emp); if (r.n >= (emp ? 36 : 28)) return null; const p = r.m.find((x) => x[0] < 0); return `não quer ir para o ${s.nome(c)}${p ? `: ${p[1]}` : ""}`; }
+/* ---------- Empréstimos ---------- */
+const condEmp = (s, b) => ({ meio: b.dur === "meio", pct: [0, 50, 100].includes(Number(b.pct)) ? Number(b.pct) : 100, op: b.op === true || b.op === "1" });
+const fimEmp = (s, meio) => (meio ? agora(s) + 48 : (s.ano - 2026) * DATAS + 1);
+// quem paga menos salário paga mais taxa
+const taxaEmp = (s, i, q) => Math.round(valor(s, i) * 0.07 * (q.meio ? 0.6 : 1) * ({ 0: 1.6, 50: 1.15, 100: 0.7 }[q.pct]));
+const opcaoEmp = (s, i) => Math.round(valor(s, i) * 1.25);
+function emprestar(s, i, para, v, q) { const de = s.j[i][CL], op = q.op ? opcaoEmp(s, i) : 0; transferir(s, i, para, v, true); (s.emps ||= []).push({ i, de, para, ate: fimEmp(s, q.meio), meio: q.meio, pct: q.pct, op }); }
+function voltar(s, e, motivo) {
+  s.emps = s.emps.filter((x) => x !== e); const j = s.j[e.i]; if (j[CL] !== e.para || j[DO] < 0) return; j[DO] = -1; mover(s, e.i, e.de);
+  for (const c of [e.de, e.para]) { const h = donoDe(s, c); if (h) avisar(s, h, `🔁 ${nomeJ(s, e.i)} ${motivo === "chamado" ? "foi chamado de volta pelo" : "terminou o empréstimo e voltou para o"} ${s.nome(e.de)}.`); }
+}
+function folhaDe(s, c) { let t = 0; for (const i of elenco(s, c)) if (s.j[i][DO] < 0) t += s.j[i][SA]; else { const e = (s.emps || []).find((x) => x.i === i); t += s.j[i][SA] * (e ? e.pct : 100) / 100; } for (const e of s.emps || []) if (e.de === c) t += s.j[e.i][SA] * (100 - e.pct) / 100; return Math.round(t); }
+const limiteBanco = (s, c) => Math.round(rec(s, c) * 0.25);
 const cabe = (s, c) => elenco(s, c).length < 55;
 function transferir(s, i, para, v, emprestimo) {
   const j = s.j[i], de = j[CL], hd = de >= 0 ? donoDe(s, de) : null, hp = donoDe(s, para), n = nomeJ(s, i);
@@ -381,7 +465,7 @@ function transferir(s, i, para, v, emprestimo) {
 }
 // O jogador também negocia: pede salário e tempo, e aceita se a oferta chegar perto.
 function abrirNeg(s, h, i, tipo, v) {
-  const j = s.j[i], f = s.c[h.clube].f, a = j[ID], base = Math.max(salarioDe(j[OV]) * 1.05, tipo === "renovar" ? j[SA] : 0), sal = Math.round(base * (tipo === "renovar" ? 1.1 - (j[MO] - 60) * 0.002 : 1) * (1 + Math.max(0, j[OV] - f) * 0.03));
+  const j = s.j[i], f = s.c[h.clube].f, a = j[ID], base = Math.max(salarioDe(j[OV]) * 1.05, tipo === "renovar" ? j[SA] : 0), sal = Math.round(base * (tipo === "renovar" ? 1.1 - (j[MO] - 60) * 0.002 : 1) * (1 + Math.max(0, j[OV] - f) * 0.03) * (tipo === "renovar" ? 1 : 1 + Math.max(0, 58 - interesse(s, i, h.clube).n) * 0.018));
   h.neg = { i, tipo, v, sal, anos: a > 32 ? 1 : a > 29 ? 2 : a < 22 ? 4 : 3, min: rnd(88, 97) / 100, tent: 0, t: agora(s) };
   return { neg: negV(s, h) };
 }
@@ -398,11 +482,11 @@ function contrato(s, h, b) {
 }
 function mercadoRobo(s) {
   const i = rnd(0, s.j.length - 1), j = s.j[i]; if (j[CL] < 0 || j[DO] >= 0 || donoDe(s, j[CL])) return; const c = rnd(0, s.c.length - 1); if (donoDe(s, c) || c === j[CL] || !s.liga[c] || !cabe(s, c) || elenco(s, j[CL]).length < 23 || elenco(s, c).length > 33) return;
-  if (Math.abs(s.c[c].f - j[OV]) > 5) return; const v = pedida(s, i); if (s.c[c].d < v) return; transferir(s, i, c, v, false);
+  if (Math.abs(s.c[c].f - j[OV]) > 6) return; const v = pedida(s, i); if (interesse(s, i, c).n < 52) return; if (s.c[c].d < v) return; transferir(s, i, c, v, false);
 }
 function procurados(s, h) {
-  const l = elenco(s, h.clube).filter((i) => s.j[i][DO] < 0 && (s.j[i][AV] ? sorte(28) : sorte(0.8))); if (!l.length || s.propostas.some((p) => p.st === "aberta" && p.para === h.id && !p.de)) return; const i = escolher(l), v = valor(s, i), ov = s.j[i][OV];
-  const c = embaralhar(s.liga.map((g, x) => x)).find((x) => s.liga[x] && x !== h.clube && !donoDe(s, x) && Math.abs(s.c[x].f - ov) < 6 && cabe(s, x)); if (c == null) return;
+  const l = elenco(s, h.clube).filter((i) => s.j[i][DO] < 0 && s.j[i][AV] !== 2 && (s.j[i][AV] ? sorte(28) : sorte(0.8))); if (!l.length || s.propostas.some((p) => p.st === "aberta" && p.para === h.id && !p.de)) return; const i = escolher(l), v = valor(s, i), ov = s.j[i][OV];
+  const c = embaralhar(s.liga.map((g, x) => x)).find((x) => s.liga[x] && x !== h.clube && !donoDe(s, x) && Math.abs(s.c[x].f - ov) < 7 && cabe(s, x) && interesse(s, i, x).n >= 45); if (c == null) return;
   const of = Math.round(v * (s.j[i][AV] ? rnd(78, 108) : rnd(105, 150)) / 100); s.propostas.push({ id: s.prox++, de: 0, clube: c, para: h.id, j: i, v: of, st: "aberta", ate: agora(s) + 6 }); avisar(s, h, `📩 ${s.nome(c)} oferece ${dinheiro(of)} por ${nomeJ(s, i)}.`);
 }
 function relatorio(s, h, o) {
@@ -413,6 +497,7 @@ function relatorio(s, h, o) {
 }
 
 /* ---------- Pedidos dos jogadores ---------- */
+const REACOES = ["👏", "😂", "😱", "🔥", "😡", "🍀", "🐔", "Que golaço!", "Juiz, abre o olho!", "Respeita!", "Foi sorte!", "Hoje não!"];
 const num = (v) => { const n = Math.round(Number(v)); exige(Number.isFinite(n) && n >= 0 && n < 1e9, "Valor inválido."); return n; };
 function agir(s, h, b) {
   const t = b.tipo, c = h.clube, k = c != null ? s.c[c] : null;
@@ -440,7 +525,14 @@ function agir(s, h, b) {
     if (b.ov != null) { j[OV] = lim(num(b.ov), 30, 99); j[PT] = Math.max(j[PT], j[OV]); } if (b.idade != null) j[ID] = lim(num(b.idade), 15, 45); if ("GDMA".includes(b.pos || "-")) (s.pos = s.pos || {})[b.j] = b.pos;
     s.mudancas.unshift([nomeJ(s, b.j), antes.join("/"), [Math.round(j[OV]), j[ID], posJ(s, b.j)].join("/"), h.nome, s.ano, s.t]); s.mudancas.length = Math.min(s.mudancas.length, 100); return feed(s, `🛠️ ${h.nome} corrigiu os dados de ${nomeJ(s, b.j)}.`);
   }
+  // Interação durante a partida: nada aqui mexe no jogo
+  if (t === "reacao") { exige(s.rodada, "Nenhum jogo rolando."); if (h.reaEm > Date.now() - 900) return; const e = String(b.e ?? ""); exige(REACOES.includes(e), "Reação inválida."); h.reaEm = Date.now(); const l = (s.rodada.reac ||= []); l.push([(s.rodada.reaN = (s.rodada.reaN || 0) + 1), h.nome, e]); if (l.length > 14) l.shift(); return; }
+  if (t === "proximo") {
+    const g = s.rodada?.jogos.find((g) => g.a === c || g.b === c), m = lim(Math.round(Number(b.m)) || 0, 0, 120), x = b.x === 1 ? 1 : 0, fim = s.rodada?.meio ? 45 : 200; exige(g, "Seu jogo não está rolando."); const u = h.pg?.n === s.rodada.n ? h.pg : (h.pg = { n: s.rodada.n, ate: 0 }); exige(m >= u.ate, "Seu palpite ainda está valendo.");
+    const e = g.ev.find((e) => e[1] === "gol" && e[0] > m && e[0] <= fim); u.ate = e ? e[0] : s.rodada.meio ? 45 : 999; const ok = !!e && e[2] === x; if (ok) h.pts = (h.pts || 0) + 1; return { ok: true, pal: { x, em: e ? e[0] : null, ok } };
+  }
   exige(k, "Escolha um clube primeiro.");
+  if (t === "palpite") { exige(!s.rodada?.meio && humanosNoDia(s).includes(h), "O palpite é antes do seu jogo."); h.palp = { t: agora(s), x: lim(num(b.x), 0, 9), y: lim(num(b.y), 0, 9) }; return; }
   if (t === "tatica") {
     const x = k.tat; if (b.marca) { exige(MARCACOES.includes(b.marca), "Marcação inválida."); x.marca = b.marca; } if (b.foco) { exige(FOCOS.includes(b.foco), "Foco inválido."); x.foco = b.foco; } if (b.assist != null) x.assist = !!b.assist;
     if (b.bat) { exige(BATEDORES.includes(b.bat), "Função inválida."); const q = b.quem == null ? null : Number(b.quem); exige(q == null || s.j[q]?.[CL] === c, "Jogador inválido."); x.bat[b.bat] = q; }
@@ -460,9 +552,38 @@ function agir(s, h, b) {
   if (t === "ingresso") { k.ingresso = lim(Number(b.v) || 1, 0.6, 1.6); return; }
   if (t === "obra") { exige(k.obra[b.id] != null, "Obra inválida."); const n = k.obra[b.id]; exige(n < 5, "Já está no nível máximo."); const p = custoObra(s, c, b.id); exige(k.d >= p, "Caixa insuficiente."); lancar(s, c, -p, `Obra: ${b.id}`); k.obra[b.id]++; return; }
   if (t === "olheiro") { const f = b.f || {}; exige(h.olheiros.filter((o) => !o.pronto).length < 2, "Seus dois olheiros já estão viajando."); const p = Math.round(receitaDe(k.f) * 0.004) + 20; exige(k.d >= p, "Caixa insuficiente."); lancar(s, c, -p, "Viagem do olheiro"); h.olheiros.unshift({ em: agora(s) + 3, f: { pos: "GDMA".includes(f.pos || "-") ? f.pos : "", idade: num(f.idade || 0), preco: num(f.preco || 0), livre: !!f.livre, pais: String(f.pais || "").slice(0, 30), conf: String(f.conf || "").slice(0, 10) } }); h.olheiros.length = Math.min(6, h.olheiros.length); return; }
-  const i = Number(b.j), j = s.j[i]; if (["vender", "renovar", "dispensar", "comprar", "emprestar", "pre"].includes(t)) exige(j && j[CL] !== FORA, "Jogador inválido.");
-  if (["vender", "renovar", "dispensar"].includes(t)) exige(j[CL] === c && j[DO] < 0, "Esse jogador não é seu.");
-  if (s.rodada?.meio) falha("O mercado volta depois do jogo.");
+  const i = Number(b.j), j = s.j[i]; if (["vender", "renovar", "dispensar", "comprar", "emprestar", "pre", "oferecer", "conversa", "chamar", "exercer", "fecharemp"].includes(t)) exige(j && j[CL] !== FORA, "Jogador inválido.");
+  if (["vender", "renovar", "dispensar", "oferecer", "fecharemp"].includes(t)) exige(j[CL] === c && j[DO] < 0, "Esse jogador não é seu.");
+  if (t === "conversa") {
+    exige(j[CL] === c, "Esse jogador não está no seu elenco."); const u = (s.conv ||= {}); exige(!(u[i] > agora(s)), "Vocês já conversaram há pouco. Espere umas semanas."); u[i] = agora(s) + 8;
+    const md = j[JG] ? j[NT] / j[JG] : 6.5, bem = md >= 6.7, n = nomeJ(s, i), r = { elogiar: bem ? [7, "agradeceu o elogio e saiu motivado"] : [1, "achou o elogio estranho, porque sabe que não vem bem"], cobrar: bem ? [-6, "não gostou da cobrança: vem jogando bem"] : sorte(65) ? [6, "aceitou a cobrança e prometeu mais"] : [-5, "se fechou com a cobrança"], apoiar: j[MO] < 60 ? [8, "gostou de saber que tem apoio"] : [2, "agradeceu a conversa"] }[b.tom]; exige(r, "Conversa inválida."); j[MO] = lim(j[MO] + r[0]); return { ok: true, msg: `${n} ${r[1]}. Moral ${r[0] > 0 ? "+" : ""}${r[0]}.` };
+  }
+  if (t === "base") {
+    const y = k.jov.find((x) => x.id === Number(b.id));
+    if (b.op === "foco") { exige(y && FOCOS_BASE[b.f], "Treino inválido."); y.f = b.f; return; }
+    if (b.op === "subir") { exige(y, "Garoto não encontrado."); exige(y.a >= 16, "Só a partir dos 16 anos."); exige(cabe(s, c), "Seu elenco está cheio (55)."); promover(s, c, y); feed(s, `🌱 ${y.n}, ${y.a} anos, subiu para o profissional do ${s.nome(c)}.`); return { ok: true, msg: `${y.n} agora é do profissional. Contrato até ${s.ano + 3}.` }; }
+    if (b.op === "dispensar") { exige(y, "Garoto não encontrado."); k.jov = k.jov.filter((x) => x !== y); return { ok: true, msg: `${y.n} deixou a base.` }; }
+    if (b.op === "peneira") { exige(!(k.penEm > agora(s)), `A próxima peneira pode ser feita ${semanas(k.penEm - agora(s))}.`); const p = Math.round(receitaDe(k.f) * 0.003) + 15; exige(k.d >= p, "Caixa insuficiente."); lancar(s, c, -p, "Peneira da base"); k.penEm = agora(s) + 26; const antes = k.jov; k.jov = []; for (let q = 0; q < 5; q++) garoto(s, c, rnd(15, 18), rnd(-3, 5)); k.pen = k.jov; k.jov = antes; return { ok: true, msg: "Cinco garotos se destacaram na peneira. Escolha quem fica." }; }
+    if (b.op === "trazer") { const x = k.pen?.find((q) => q.id === Number(b.id)); exige(x, "Esse garoto já foi embora."); exige(k.jov.length < 20, "A base está cheia (20). Libere uma vaga."); k.pen = k.pen.filter((q) => q !== x); k.jov.push(x); return { ok: true, msg: `${x.n} entrou para a base.` }; }
+    falha("Pedido inválido.");
+  }
+  if (t === "banco") { exige(!k.banco, "Quite o empréstimo atual primeiro."); const v = num(b.v), m = limiteBanco(s, c); exige(v >= 10 && v <= m, `O banco empresta até ${dinheiro(m)}.`); lancar(s, c, v, "Empréstimo do banco"); const d = Math.round(v * 1.12); k.banco = { deve: d, parc: Math.ceil(d / 40) }; return { ok: true, msg: `Dinheiro na conta. São 40 parcelas semanais de ${dinheiro(k.banco.parc)}.` }; }
+  if (t === "quitar") { exige(k.banco, "Você não deve nada."); exige(k.d >= k.banco.deve, "Caixa insuficiente."); lancar(s, c, -k.banco.deve, "Quitação do banco"); delete k.banco; return { ok: true, msg: "Empréstimo quitado." }; }
+  if (t === "bicho") { const v = lim(Math.round(Number(b.v)) || 0, 0, 3); k.bicho = v ? Math.round(receitaDe(k.f) * 0.0012 * v) + v : 0; k.bichoN = v; return; }
+  if (t === "coletiva") { const q = h.col; exige(q, "A coletiva já acabou."); const r = COLETIVAS[q.q]?.r[Number(b.k)]; exige(r, "Resposta inválida."); delete h.col; const [, to, co, mo, tx] = r; k.torc = lim((k.torc ?? 60) + to); h.conf = lim(h.conf + co); for (const x of elenco(s, c)) s.j[x][MO] = lim(s.j[x][MO] + mo); return { ok: true, msg: tx }; }
+  if (s.rodada?.meio) falha("Isso volta depois do jogo.");
+  if (t === "amistoso") {
+    exige(!(k.amiEm > agora(s)), `O próximo amistoso pode ser ${semanas(k.amiEm - agora(s))}.`); const alvo = k.f + ({ fraco: -7, igual: 0, forte: 7 }[b.n] ?? 0), adv = s.liga.map((g, x) => (x !== c && !donoDe(s, x) && elenco(s, x).length > 13 ? [x, Math.abs(s.c[x].f - alvo) + (s.conf(x) === s.conf(c) ? 0 : 3) + Math.random() * 3] : null)).filter(Boolean).sort((x, y) => x[1] - y[1])[0]?.[0]; exige(adv != null, "Ninguém topou o amistoso.");
+    k.amiEm = agora(s) + 12; const ta = timeDe(s, c), tb = timeDe(s, adv), v = new Set(), [la, lb] = esperado(s, c, adv, ta, tb, v, v, false), x = poisson(la), y = poisson(lb), r = Math.round((rec(s, c) * 0.35 / 24) * (b.n === "forte" ? 0.9 : b.n === "fraco" ? 0.35 : 0.55)); lancar(s, c, r, `Amistoso com o ${s.nome(adv)}`);
+    for (const q of ta.ids) { s.j[q][EN] = lim(s.j[q][EN] - 7); s.j[q][MO] = lim(s.j[q][MO] + (x > y ? 3 : x < y ? -2 : 1)); } const tx = `🤝 Amistoso: ${s.nome(c)} ${x} × ${y} ${s.nome(adv)}. Renda de ${dinheiro(r)}.`; avisar(s, h, tx); return { ok: true, msg: tx };
+  }
+  if (t === "oferecer") {
+    exige(janela(s), "A janela está fechada."); exige(elenco(s, c).length > 16, "O elenco ficaria pequeno demais."); const q = condEmp(s, b), l = embaralhar(s.liga.map((g, x) => x)).filter((x) => s.liga[x] && x !== c && !donoDe(s, x) && cabe(s, x) && Math.abs(s.c[x].f - j[OV]) < 8 && interesse(s, i, x, true).n >= 40).map((x) => [x, elenco(s, x).filter((y) => posJ(s, y) === posJ(s, i) && s.j[y][OV] > j[OV]).length, s.pais(x) === s.pais(c) ? 0 : 3]).sort((x, y) => x[1] + x[2] - y[1] - y[2]).slice(0, 5);
+    if (!l.length) return { ok: false, msg: `Ninguém se interessou por ${nomeJ(s, i)} agora.` }; h.emp = { i, t: agora(s), q, l: l.map(([x, r]) => [x, Math.round(taxaEmp(s, i, q) * rnd(70, 115) / 100), r]) }; return { ok: true, emp: empV(s, h) };
+  }
+  if (t === "fecharemp") { exige(h.emp && h.emp.t === agora(s) && h.emp.i === i, "Essa oferta já passou. Ofereça de novo."); const x = h.emp.l.find((x) => x[0] === Number(b.clube)); exige(x && cabe(s, x[0]), "Essa oferta não vale mais."); emprestar(s, i, x[0], x[1], h.emp.q); delete h.emp; return { ok: true, msg: `${nomeJ(s, i)} foi emprestado ao ${s.nome(x[0])}.` }; }
+  if (t === "chamar") { const e = (s.emps || []).find((e) => e.i === i && e.de === c); exige(e, "Ele não está emprestado por você."); exige(janela(s), "Só dá para chamar de volta com a janela aberta."); const m = Math.round(valor(s, i) * 0.03); exige(k.d >= m, `A multa é de ${dinheiro(m)}.`); lancar(s, c, -m, `Multa: volta de ${nomeJ(s, i)}`); lancar(s, e.para, m, `Multa: ${nomeJ(s, i)}`); voltar(s, e, "chamado"); return { ok: true, msg: `${nomeJ(s, i)} está de volta.` }; }
+  if (t === "exercer") { const e = (s.emps || []).find((e) => e.i === i && e.para === c); exige(e?.op, "Esse empréstimo não tem opção de compra."); exige(k.d >= e.op, "Caixa insuficiente."); s.emps = s.emps.filter((x) => x !== e); j[DO] = -1; j[CT] = s.ano + (j[ID] > 31 ? 1 : 3); lancar(s, e.de, e.op, `Venda: ${nomeJ(s, i)}`); lancar(s, c, -e.op, `Compra: ${nomeJ(s, i)}`); const tx = `✍️ ${s.nome(c)} comprou ${nomeJ(s, i)}, que estava emprestado pelo ${s.nome(e.de)}, por ${dinheiro(e.op)}.`; feed(s, tx, "mercado"); const o = donoDe(s, e.de); if (o) avisar(s, o, tx); return { ok: true, msg: `${nomeJ(s, i)} agora é seu.` }; }
   if (t === "contrato") return contrato(s, h, b);
   if (["comprar", "pre", "renovar"].includes(t)) exige(!(h.naoQuer?.[i] > agora(s)), `${nomeJ(s, i)} não quer conversar por enquanto.`);
   if (t === "vender") { j[AV] = j[AV] ? 0 : 1; return; }
@@ -473,12 +594,12 @@ function agir(s, h, b) {
     const q = querIr(s, i, c); exige(!q, `${nomeJ(s, i)} ${q}.`); const luva = Math.round(salarioDe(j[OV]) * 0.6); exige(k.d >= luva, `A luva é de ${dinheiro(luva)}.`); return abrirNeg(s, h, i, "pre", luva);
   }
   if (t === "comprar" || t === "emprestar") {
-    exige(j[CL] !== c, "Já é seu."); exige(cabe(s, c), "Seu elenco está cheio (55)."); exige(j[DO] < 0, "Está emprestado."); const v = t === "emprestar" ? Math.round(valor(s, i) * 0.08) : num(b.v || 0);
-    if (j[CL] === LIVRE) { exige(t === "comprar", "Jogador livre assina direto."); const luva = Math.round(j[SA] * 0.4); exige(k.d >= luva, `A luva é de ${dinheiro(luva)}.`); exige(j[OV] - k.f <= 9, `${nomeJ(s, i)} espera um clube maior.`); return abrirNeg(s, h, i, "livre", luva); }
-    exige(janela(s), "A janela está fechada. Só dá para contratar jogador livre."); const dn = donoDe(s, j[CL]); exige(k.d >= v, "Caixa insuficiente."); const q = querIr(s, i, c); exige(!q, `${nomeJ(s, i)} ${q}.`);
-    if (dn) { const tr = b.troca != null && b.troca !== "" ? Number(b.troca) : null; if (tr != null) exige(s.j[tr]?.[CL] === c && s.j[tr][DO] < 0, "O jogador da troca não é seu."); exige(!s.propostas.some((p) => p.st === "aberta" && p.de === h.id && p.j === i), "Você já tem uma proposta aberta por ele."); s.propostas.push({ id: s.prox++, de: h.id, clube: c, para: dn.id, j: i, v: t === "emprestar" ? num(b.v || 0) : v, troca: tr, emp: t === "emprestar", st: "aberta", ate: agora(s) + 8 }); avisar(s, dn, `📩 ${h.nome} (${s.nome(c)}) fez proposta por ${nomeJ(s, i)}.`); return { ok: true, msg: `Proposta enviada para ${dn.nome}.` }; }
+    exige(j[CL] !== c, "Já é seu."); exige(cabe(s, c), "Seu elenco está cheio (55)."); exige(j[DO] < 0, "Está emprestado."); const cond = condEmp(s, b), v = t === "emprestar" ? taxaEmp(s, i, cond) : num(b.v || 0);
+    if (j[CL] === LIVRE) { exige(t === "comprar", "Jogador livre assina direto."); const luva = Math.round(j[SA] * 0.4); exige(k.d >= luva, `A luva é de ${dinheiro(luva)}.`); const ql = querIr(s, i, c); exige(!ql, `${nomeJ(s, i)} ${ql}.`); return abrirNeg(s, h, i, "livre", luva); }
+    exige(janela(s), "A janela está fechada. Só dá para contratar jogador livre."); const dn = donoDe(s, j[CL]), q = querIr(s, i, c, t === "emprestar"); exige(!q, `${nomeJ(s, i)} ${q}.`); exige(k.d >= v, "Caixa insuficiente.");
+    if (dn) { const tr = b.troca != null && b.troca !== "" ? Number(b.troca) : null; if (tr != null) exige(s.j[tr]?.[CL] === c && s.j[tr][DO] < 0, "O jogador da troca não é seu."); exige(!s.propostas.some((p) => p.st === "aberta" && p.de === h.id && p.j === i), "Você já tem uma proposta aberta por ele."); s.propostas.push({ id: s.prox++, de: h.id, clube: c, para: dn.id, j: i, v: t === "emprestar" ? num(b.v || 0) : v, troca: tr, emp: t === "emprestar", cond: t === "emprestar" ? cond : undefined, st: "aberta", ate: agora(s) + 8 }); avisar(s, dn, `📩 ${h.nome} (${s.nome(c)}) fez proposta por ${nomeJ(s, i)}.`); return { ok: true, msg: `Proposta enviada para ${dn.nome}.` }; }
     exige(elenco(s, j[CL]).length > 17, "O clube está sem elenco para liberar ninguém.");
-    if (t === "emprestar") { const pos = elenco(s, j[CL]).filter((x) => s.j[x][OV] > j[OV]).length; exige(pos >= 13, `${s.nome(j[CL])} conta com ele e não empresta.`); transferir(s, i, c, v, true); return { ok: true, msg: `${nomeJ(s, i)} chega por empréstimo até o fim do ano.` }; }
+    if (t === "emprestar") { const pos = elenco(s, j[CL]).filter((x) => s.j[x][OV] > j[OV]).length; exige(pos >= (j[ID] < 22 ? 9 : 13), `${s.nome(j[CL])} conta com ele e não empresta.`); emprestar(s, i, c, v, cond); return { ok: true, msg: `${nomeJ(s, i)} chega por empréstimo ${cond.meio ? "por seis meses" : "até o fim do ano"}.` }; }
     h.tent = h.tent?.t === s.t ? h.tent : { t: s.t, n: {} }; h.tent.n[i] = (h.tent.n[i] || 0) + 1; exige(h.tent.n[i] <= 4, `${s.nome(j[CL])} encerrou a conversa por enquanto.`);
     const p = pedida(s, i); if (v >= p * 0.95) { const r = abrirNeg(s, h, i, "comprar", v); h.neg.de = j[CL]; return { ...r, ok: true, msg: `${s.nome(j[CL])} aceitou! Agora acerte o salário.` }; }
     return { ok: false, msg: v >= p * 0.7 ? `${s.nome(j[CL])} fez contraproposta: ${dinheiro(p)}.` : `${s.nome(j[CL])} recusou. A oferta está longe do que eles querem.`, contra: v >= p * 0.7 ? p : null };
@@ -487,7 +608,7 @@ function agir(s, h, b) {
     const p = s.propostas.find((p) => p.id === b.id && p.para === h.id && p.st === "aberta"); exige(p, "Essa proposta não está mais aberta."); if (!b.aceita) { p.st = "recusada"; const o = s.humanos.find((x) => x.id === p.de); if (o) avisar(s, o, `❌ ${h.nome} recusou sua proposta por ${nomeJ(s, p.j)}.`); return; }
     exige(s.j[p.j][CL] === c && s.j[p.j][DO] < 0, "O jogador não está mais no seu elenco."); exige(janela(s), "A janela está fechada."); exige(elenco(s, c).length > 16, "Seu elenco ficaria pequeno demais."); const o = p.de ? s.humanos.find((x) => x.id === p.de && !x.saiu) : null; if (p.de) exige(o && o.clube === p.clube, "Quem propôs trocou de clube.");
     exige(s.c[p.clube].d >= p.v || !p.de, "O outro clube não tem mais esse dinheiro."); exige(cabe(s, p.clube), "O elenco do outro clube está cheio."); if (p.troca != null) exige(s.j[p.troca][CL] === p.clube && s.j[p.troca][DO] < 0, "O jogador da troca não está mais lá.");
-    p.st = "aceita"; const tr = p.troca; transferir(s, p.j, p.clube, p.v, p.emp); if (tr != null) transferir(s, tr, c, 0, false); return { ok: true, msg: "Negócio fechado!" };
+    p.st = "aceita"; const tr = p.troca; p.emp ? emprestar(s, p.j, p.clube, p.v, p.cond || { meio: false, pct: 100, op: false }) : transferir(s, p.j, p.clube, p.v, false); if (tr != null) transferir(s, tr, c, 0, false); return { ok: true, msg: "Negócio fechado!" };
   }
   falha("Pedido inválido.");
 }
@@ -499,27 +620,33 @@ const HASH = (i, k) => { let x = (i * 2654435761 + k * 40503) >>> 0; x ^= x >>> 
 function fichaJ(s, h, i, completa) {
   const j = s.j[i], c = j[CL], p = posJ(s, i), meu = c === h?.clube, est = marca(s, i);
   const f = { i, n: nomeJ(s, i), p, c, cn: c >= 0 ? s.nome(c) : "Livre", o: Math.round(j[OV]), id: j[ID], v: valor(s, i), ie: !!(est & 2), pe: !!(est & 1), av: j[AV] };
-  if (meu) Object.assign(f, { en: Math.round(j[EN]), mo: Math.round(j[MO]), le: Math.max(0, j[LE] - agora(s)), su: j[SU], ct: j[CT], sa: j[SA], emp: j[DO] >= 0 ? s.nome(j[DO]) : null });
+  if (meu) Object.assign(f, { en: Math.round(j[EN]), mo: Math.round(j[MO]), le: Math.max(0, j[LE] - agora(s)), su: j[SU], ct: j[CT], sa: j[SA], emp: j[DO] >= 0 ? s.nome(j[DO]) : null, op: j[DO] >= 0 ? (s.emps || []).find((e) => e.i === i)?.op : 0 });
   if (meu || completa) Object.assign(f, { g: j[GO], a: j[AS], jg: j[JG], ct: j[CT], sa: j[SA], nm: j[JG] ? Math.round((j[NT] / j[JG]) * 10) / 10 : null });
+  if (completa && h?.clube != null && !meu) { const r = interesse(s, i, h.clube); f.int = { n: r.n, tx: faixa(r.n), m: r.m }; if (c >= 0) { f.taxa = Object.fromEntries([0, 50, 100].map((p) => [p, [taxaEmp(s, i, { pct: p }), taxaEmp(s, i, { pct: p, meio: true })]])); f.opc = opcaoEmp(s, i); } }
+  if (completa && j[DO] >= 0) { const e = (s.emps || []).find((e) => e.i === i); f.dele = j[DO] === h?.clube; if (e) f.cond = { meio: e.meio, pct: e.pct, op: e.op, ate: e.ate - agora(s) }; }
+  if (completa && meu) f.conv = Math.max(0, (s.conv?.[i] || 0) - agora(s));
   if (completa) { f.hist = s.hj?.[i]; f.pre = !meu && c >= 0 && !donoDe(s, c) && s.t >= 52 && j[CT] <= s.ano && j[DO] < 0 && !(s.pre || []).some((p) => p.i === i); f.nac = nacJ(s, i); f.pais = c >= 0 ? s.pais(c) : ""; f.liga = c >= 0 && s.liga[c] ? s.nomeLiga(s.liga[c]) : ""; f.dn = c >= 0 ? donoDe(s, c)?.nome : null; f.ped = c >= 0 && !f.dn && !meu ? null : undefined; f.emp = j[DO] >= 0 ? s.nome(j[DO]) : null; f.pt = !s.op.ocultos || meu ? (s.op.ocultos ? [Math.max(f.o, j[PT] - 2), Math.min(95, j[PT] + 2)] : j[PT]) : null;
     const B = { G: [-14, -40, -8, -25, 6, 0], D: [-2, -20, -3, -9, 5, 4], M: [-1, -7, 5, 3, -7, -3], A: [4, 5, -4, 3, -28, 0] }[p]; f.atr = ["Velocidade", "Finalização", "Passe", "Drible", "Defesa", "Físico"].map((n, k) => [n, lim(Math.round(j[OV] + B[k] + HASH(i, k) - (k === 0 || k === 5 ? Math.max(0, j[ID] - 30) : 0)), 10, 99)]); }
   return f;
 }
 const jogoV = (s, c, j) => ({ comp: c.nome, id: c.id, t: j[0], a: j[1], an: s.nome(j[1]), b: j[2], bn: s.nome(j[2]), x: j[3], y: j[4], pen: j[6], fase: j[8] >= 0 ? C.faseNome(j[5]) : c.grupos?.length > 1 ? c.nomesGrupos?.[j[5]] || `Grupo ${String.fromCharCode(65 + j[5])}` : "" });
 function ver(s, h) {
-  const c = h.clube, r = { codigo: s.codigo, versao: s.versao, fase: s.fase, ano: s.ano, t: s.t, modo: s.modo, op: s.op, dono: s.dono, janela: janela(s), eu: { id: h.id, nome: h.nome, clube: c, conf: Math.round(h.conf), pronto: h.pronto, avisos: h.avisos, titulos: h.titulos.map(([a, n, k]) => [a, n, s.nome(k)]), convites: h.convites.map((x) => [x, s.nome(x), s.nomeLiga(s.liga[x]), s.pais(x)]), v: h.v, e: h.e, d: h.d },
-    humanos: ativos(s).map((x) => ({ id: x.id, nome: x.nome, clube: x.clube, cn: x.clube != null ? s.nome(x.clube) : null, liga: x.clube != null ? s.nomeLiga(s.liga[x.clube]) : null, pronto: x.pronto, on: Date.now() - x.visto < 20000, tit: x.titulos.length })), feed: s.feed.slice(0, 50) };
+  const c = h.clube, r = { codigo: s.codigo, versao: s.versao, fase: s.fase, ano: s.ano, t: s.t, modo: s.modo, op: s.op, dono: s.dono, janela: janela(s), eu: { id: h.id, nome: h.nome, clube: c, conf: Math.round(h.conf), pronto: h.pronto, avisos: h.avisos, titulos: h.titulos.map(([a, n, k]) => [a, n, s.nome(k)]), convites: h.convites.map((x) => [x, s.nome(x), s.nomeLiga(s.liga[x]), s.pais(x)]), v: h.v, e: h.e, d: h.d, palp: h.palp?.t === agora(s) ? [h.palp.x, h.palp.y] : null },
+    humanos: ativos(s).map((x) => ({ id: x.id, nome: x.nome, clube: x.clube, cn: x.clube != null ? s.nome(x.clube) : null, liga: x.clube != null ? s.nomeLiga(s.liga[x.clube]) : null, pronto: x.pronto, on: Date.now() - x.visto < 20000, tit: x.titulos.length, pts: x.pts || 0 })), feed: s.feed.slice(0, 50) };
   if (s.fase !== "jogo") return r;
   r.faltam = faltam(s).map((x) => x.id); r.resumo = s.resumo && { ...s.resumo, premios: s.resumo.premios.map(([n, j, k, x]) => [n, j, s.nome(k), x]), campeoes: s.resumo.campeoes.filter((x) => !x.id.startsWith("UF-") || x.h).map((x) => [x.comp, s.nome(x.c), x.h]), tecnicos: s.resumo.tecnicos.map(([n, k, ...x]) => [n, k != null ? s.nome(k) : "—", ...x]) };
-  if (s.rodada) r.rodada = { n: s.rodada.n, meio: s.rodada.meio, jogos: s.rodada.jogos.map((g) => ({ comp: s.comps.find((x) => x.id === g.c)?.nome || s.nomeLiga(g.c) || "", a: g.a, b: g.b, an: s.nome(g.a), bn: s.nome(g.b), ga: g.ga, gb: g.gb, pen: g.pen, ev: g.ev.map((e) => e.slice(0, 4)), ha: donoDe(s, g.a)?.nome, hb: donoDe(s, g.b)?.nome, meus: c === g.a ? g.ta.ids : c === g.b ? g.tb.ids : null, fora: g.fora, subs: g.subs, fa: g.ta.form, fb: g.tb.form, na: g.ta.ids.map((i) => nomeJ(s, i).split(" ").pop()), nb: g.tb.ids.map((i) => nomeJ(s, i).split(" ").pop()), est: g.est, pro: g.pro, pens: g.pens, pp: g.pp, cla: classico(s, g.a, g.b), nt: (g.nt || []).filter((q) => (c === g.a ? q[1] === 0 : c === g.b ? q[1] === 1 : false)).map(([i, , n]) => [nomeJ(s, i), n]), craque: g.craque && [nomeJ(s, g.craque[0]), g.craque[2]] })) };
+  if (s.rodada) r.rodada = { n: s.rodada.n, meio: s.rodada.meio, reac: s.rodada.reac || [], jogos: s.rodada.jogos.map((g) => ({ comp: s.comps.find((x) => x.id === g.c)?.nome || s.nomeLiga(g.c) || "", a: g.a, b: g.b, an: s.nome(g.a), bn: s.nome(g.b), ga: g.ga, gb: g.gb, pen: g.pen, ev: g.ev.map((e) => e.slice(0, 4)), ha: donoDe(s, g.a)?.nome, hb: donoDe(s, g.b)?.nome, meus: c === g.a ? g.ta.ids : c === g.b ? g.tb.ids : null, fora: g.fora, subs: g.subs, fa: g.ta.form, fb: g.tb.form, na: g.ta.ids.map((i) => nomeJ(s, i).split(" ").pop()), nb: g.tb.ids.map((i) => nomeJ(s, i).split(" ").pop()), est: g.est, pro: g.pro, pens: g.pens, pp: g.pp, cla: classico(s, g.a, g.b), nt: (g.nt || []).filter((q) => (c === g.a ? q[1] === 0 : c === g.b ? q[1] === 1 : false)).map(([i, , n]) => [nomeJ(s, i), n]), palp: g.palp, craque: g.craque && [nomeJ(s, g.craque[0]), g.craque[2]] })) };
   if (c == null) return r; const k = s.c[c];
   if (!s.rodada?.meio) timeDe(s, c);
-  r.clube = { id: c, nome: s.nome(c), pais: s.pais(c), f: Math.round(k.f), liga: s.nomeLiga(s.liga[c]), lc: s.liga[c], d: k.d, tat: k.tat, obra: k.obra, custos: Object.fromEntries(Object.keys(k.obra).map((x) => [x, custoObra(s, c, x)])), ingresso: k.ingresso, torc: Math.round(k.torc ?? 60), patro: k.patro, ofertas: k.ofertas, meta: h.meta?.tx, idolos: Object.entries(k.idolos || {}).sort((a, b) => b[1][1] * 2 + b[1][0] - a[1][1] * 2 - a[1][0]).slice(0, 8).map(([i, x]) => [nomeJ(s, i), ...x]), pre: (s.pre || []).filter((p) => p.c === c).map((p) => nomeJ(s, p.i)), caixa: (k.caixa || []).slice(0, 25), receita: Math.round(rec(s, c) * 0.56), folha: elenco(s, c).reduce((a, i) => a + s.j[i][SA], 0) };
+  r.clube = { id: c, nome: s.nome(c), pais: s.pais(c), f: Math.round(k.f), liga: s.nomeLiga(s.liga[c]), lc: s.liga[c], d: k.d, tat: k.tat, obra: k.obra, custos: Object.fromEntries(Object.keys(k.obra).map((x) => [x, custoObra(s, c, x)])), ingresso: k.ingresso, torc: Math.round(k.torc ?? 60), patro: k.patro, ofertas: k.ofertas, meta: h.meta?.tx, idolos: Object.entries(k.idolos || {}).sort((a, b) => b[1][1] * 2 + b[1][0] - a[1][1] * 2 - a[1][0]).slice(0, 8).map(([i, x]) => [nomeJ(s, i), ...x]), pre: (s.pre || []).filter((p) => p.c === c).map((p) => nomeJ(s, p.i)), caixa: (k.caixa || []).slice(0, 25), receita: Math.round(rec(s, c) * 0.56), folha: folhaDe(s, c), banco: k.banco, bicho: k.bicho, bichoN: k.bichoN || 0, limite: limiteBanco(s, c) };
+  r.base = { l: [...k.jov].sort((a, b) => b.o - a.o).map((y) => garotoV(s, k, y)), pen: (k.pen || []).map((y) => garotoV(s, k, y)), penEm: Math.max(0, (k.penEm || 0) - agora(s)), penCusto: Math.round(receitaDe(k.f) * 0.003) + 15, s20: k.s20 };
+  r.fora = (s.emps || []).filter((e) => e.de === c).map((e) => ({ ...fichaJ(s, h, e.i), jg: s.j[e.i][JG], g: s.j[e.i][GO], a: s.j[e.i][AS], falta: e.ate - agora(s), pct: e.pct, op: e.op }));
+  if (h.col) r.col = { p: COLETIVAS[h.col.q].p, adv: h.col.adv, r: COLETIVAS[h.col.q].r.map((x) => x[0]) }; r.emp = empV(s, h) || null; r.amiEm = Math.max(0, (k.amiEm || 0) - agora(s));
   r.elenco = elenco(s, c).map((i) => fichaJ(s, h, i)); r.prox = []; r.ult = [];
   for (const q of s.comps) for (const j of q.jogos) if (j[1] === c || j[2] === c) (j[3] == null ? r.prox : r.ult).push(jogoV(s, q, j)); r.prox.sort((a, b) => a.t - b.t); r.ult.sort((a, b) => b.t - a.t); r.prox.length = Math.min(r.prox.length, 8); r.ult.length = Math.min(r.ult.length, 10);
   r.joga = !!r.prox[0] && r.prox[0].t === s.t; if (r.prox[0]) { const adv = r.prox[0].a === c ? r.prox[0].b : r.prox[0].a; r.adv = { f: Math.round(s.c[adv].f), dono: donoDe(s, adv)?.nome, form: donoDe(s, adv) ? null : "4-3-3", estilo: donoDe(s, adv) ? null : estiloDe(s, adv), cla: classico(s, c, adv) }; } r.neg = h.neg?.t === agora(s) ? negV(s, h) : null;
   r.comps = s.comps.filter((q) => q.clubes.includes(c)).map((q) => [q.id, q.nome]);
-  r.propostas = s.propostas.filter((p) => p.st === "aberta" && (p.para === h.id || p.de === h.id)).map((p) => ({ id: p.id, minha: p.de === h.id, clube: s.nome(p.clube), quem: s.humanos.find((x) => x.id === (p.de === h.id ? p.para : p.de))?.nome, j: p.j, n: nomeJ(s, p.j), v: p.v, vm: valor(s, p.j), troca: p.troca != null ? nomeJ(s, p.troca) : null, emp: p.emp }));
+  r.propostas = s.propostas.filter((p) => p.st === "aberta" && (p.para === h.id || p.de === h.id)).map((p) => ({ id: p.id, minha: p.de === h.id, clube: s.nome(p.clube), quem: s.humanos.find((x) => x.id === (p.de === h.id ? p.para : p.de))?.nome, j: p.j, n: nomeJ(s, p.j), v: p.v, vm: valor(s, p.j), troca: p.troca != null ? nomeJ(s, p.troca) : null, emp: p.emp, cond: p.cond }));
   r.olheiros = h.olheiros.map((o) => ({ f: o.f, falta: Math.max(0, o.em - agora(s)), pronto: !!o.pronto, r: (o.r || []).filter(([i]) => s.j[i][CL] !== FORA).map(([i, ov, pt, cf]) => ({ ...fichaJ(s, h, i), eo: ov, pt, cf, ped: pedida(s, i) })) }));
   return r;
 }
@@ -561,4 +688,4 @@ const cobs = {}; function cobertura(s) {
   const por = BASE.clubes.map(() => 0); for (const j of BASE.jogadores) { por[j[1]]++; const x = l[BASE.clubes[j[1]].liga || "—" + BASE.clubes[j[1]].pais]; x.j++; if (!(j[5] & 2)) x.idade++; if (j[5] & 1) x.pos++; }
   return (cobs[v] = { data: BASE.data, clubes: BASE.clubes.length, jogadores: NB(s), faltamD: BASE.seriesD.faltam, l: Object.entries(l).map(([k, x]) => ({ nome: x.nome, pais: x.pais, clubes: x.clubes, esperados: ESP[k] || (k[0] === "—" ? null : x.clubes), jogadores: x.j, idade: Math.round((x.idade / x.j) * 100), pos: x.pos, curtos: x.ids.filter((i) => por[i] < 20).map((i) => `${BASE.clubes[i].nome} (${por[i]})`) })) });
 }
-module.exports = { criarSala, entrar, sessao, agir, ver, consultar, ligar, falha, exige, CAMBIO, valor, elenco, tentar, faltam, ativos, _: { CL, OV, GO, JG, ID, EN, melhorTime, BASE: BASES[2] } };
+module.exports = { criarSala, entrar, sessao, agir, ver, consultar, ligar, falha, exige, CAMBIO, valor, elenco, tentar, faltam, ativos, interesse, _: { CL, OV, GO, JG, ID, EN, melhorTime, BASE: BASES[2] } };
