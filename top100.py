@@ -44,7 +44,8 @@ def join(body):
     if room["mode"]=="solo" or room["phase"]!="lobby": raise ValueError("Esta sala já começou ou é individual.")
     if len(room["players"])>=8: raise ValueError("Sala cheia.")
     p=new_player(body.get("name",""))
-    if any(norm(x["name"])==norm(p["name"]) for x in room["players"]): raise ValueError("Escolha outro apelido.")
+    usados={norm(x["name"]) for x in room["players"]}; puro=p["name"]; i=2
+    while norm(p["name"]) in usados: p["name"]=f"{puro[:15].strip()} {i}"; i+=1
     room["players"].append(p); return room,p
 def public_state(room,p):
     finish(room)

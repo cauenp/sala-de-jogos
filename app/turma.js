@@ -35,14 +35,17 @@
 
   let barra = null;
   function mostra(t, botao, vai) {
-    if (!barra) { barra = document.createElement("div"); const s = barra.attachShadow({ mode: "open" }); s.innerHTML = '<style>:host{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147480000;width:min(430px,calc(100vw - 24px))}div{box-sizing:border-box;display:flex;gap:12px;align-items:center;justify-content:space-between;font:600 15px/1.35 system-ui,sans-serif;background:#f3f1ff;color:#141a38;border-radius:14px;padding:11px 12px 11px 16px;box-shadow:0 0 0 2px #141a38,0 12px 26px #0007}button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#ffd45c;color:#141a38;flex:none}button:focus-visible{outline:3px solid #6a4fe0}</style><div role="status"><span></span><button></button></div>'; document.body.append(barra); }
-    const s = barra.shadowRoot; s.querySelector("span").textContent = t; s.querySelector("button").textContent = botao; s.querySelector("button").onclick = vai;
+    if (!barra) { barra = document.createElement("div"); const s = barra.attachShadow({ mode: "open" }); s.innerHTML = '<style>:host{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147480000;width:min(430px,calc(100vw - 24px))}div{box-sizing:border-box;display:flex;gap:12px;align-items:center;justify-content:space-between;font:600 15px/1.35 system-ui,sans-serif;background:#f3f1ff;color:#141a38;border-radius:14px;padding:11px 12px 11px 16px;box-shadow:0 0 0 2px #141a38,0 12px 26px #0007}button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#ffd45c;color:#141a38;flex:none}button[hidden]{display:none}button:focus-visible{outline:3px solid #6a4fe0}</style><div role="status"><span></span><button></button></div>'; document.body.append(barra); }
+    const s = barra.shadowRoot; s.querySelector("span").textContent = t; const b = s.querySelector("button"); b.hidden = !botao; b.textContent = botao; b.onclick = vai;
   }
+  const esperam = (e) => (e.gente || []).filter((n) => n !== le("sala-nome"));
   async function olha() {
     try {
       const e = await pede("estado"); if (!e) return; dono = !!e.daqui; if (minha === null) minha = e.partida?.n ?? null;
       if (dono && avisado && e.partida?.jogo === JOGO.id && e.partida.codigo !== avisado && e.partida.n === minha) { const c = avisado; avisado = ""; registra(c); }
-      if (e.ativo || e.partida && e.partida.n !== minha) mostra("A turma foi para outro jogo.", "Ir junto", () => (location.href = base || "/")); else if (barra) { barra.remove(); barra = null; }
+      if (e.ativo || e.partida && e.partida.n !== minha) mostra("A turma foi para outro jogo.", "Ir junto", () => (location.href = base || "/"));
+      else if (dono && JOGO.id !== "donos" && !avisado && !convite && esperam(e).length) { const g = esperam(e); mostra((g.length > 1 ? g.slice(0, -1).join(", ") + " e " + g.at(-1) + " estão esperando" : g[0] + " está esperando") + " na sala. Crie a partida e a turma entra junto.", "", null); }
+      else if (barra) { barra.remove(); barra = null; }
     } catch { /* tenta de novo depois */ }
   }
   addEventListener("click", (ev) => { const a = ev.target.closest?.('a[href="/"]'); if (a) { ev.preventDefault(); location.href = base || "/"; } }, true);
@@ -50,7 +53,9 @@
   addEventListener("load", async () => {
     await pronto; setInterval(olha, 5000);
     const nome = le("sala-nome"); await new Promise((r) => setTimeout(r, 250));
-    for (const s of [JOGO.nome, JOGO.nomeE]) { const i = q(s); if (i && !i.value && nome) i.value = nome; }
+    for (const s of [JOGO.nome, JOGO.nomeE]) { const i = q(s); if (i && nome) i.value = nome; }
+    // No Donos da Bola a partida já abre criada, para a turma entrar na hora. As regras se mudam na sala do jogo
+    if (dono && !convite && !avisado && turma !== "local" && JOGO.id === "donos") { const i = q(JOGO.nome), b = q("[data-x=criar]"); if (i && b) { if (!i.value) i.value = "Anfitrião"; b.click(); } }
     // No Vida em Sociedade a pessoa ainda escolhe o personagem; nos outros, já entra
     if (convite && !dono && nome && JOGO.id !== "vida") { const b = q(JOGO.entra); if (b && b.offsetParent) b.click(); }
   });

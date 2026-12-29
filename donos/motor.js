@@ -85,7 +85,9 @@ function criarSala(salas, nome, op = {}) {
 }
 function entrar(s, nome) {
   nome = String(nome ?? "").replace(/\s+/g, " ").trim().slice(0, 18); exige(nome, "Digite seu nome.");
-  exige(!s.humanos.some((h) => !h.saiu && h.nome.toLowerCase() === nome.toLowerCase()), "Já tem alguém com esse nome na sala.");
+  // Nome repetido não deixa ninguém de fora: a segunda pessoa vira "Caue 2"
+  const usado = (n) => s.humanos.some((h) => !h.saiu && h.nome.toLowerCase() === n.toLowerCase()), puro = nome;
+  for (let i = 2; usado(nome); i++) nome = `${puro.slice(0, 15).trim()} ${i}`;
   exige(s.humanos.filter((h) => !h.saiu).length < 12, "A sala está cheia.");
   const h = { id: s.nh++, nome, token: crypto.randomBytes(24).toString("hex"), clube: null, pronto: false, visto: Date.now(), avisos: [], titulos: [], convites: [], olheiros: [], conf: 60, v: 0, e: 0, d: 0 };
   s.humanos.push(h); return h;
@@ -416,6 +418,19 @@ function agir(s, h, b) {
   const t = b.tipo, c = h.clube, k = c != null ? s.c[c] : null;
   if (t === "clube") { exige(s.fase === "sala" || c == null, "Troque de clube pelos convites."); const m = podeClube(s, h, b.clube); exige(!m, m); return assumir(s, h, b.clube); }
   if (t === "comecar") return comecar(s, h);
+  if (t === "nome") {
+    const n = String(b.nome ?? "").replace(/\s+/g, " ").trim().slice(0, 18); exige(n, "Digite seu nome."); exige(s.fase === "sala", "A carreira já começou.");
+    exige(!ativos(s).some((x) => x !== h && x.nome.toLowerCase() === n.toLowerCase()), "Já tem alguém com esse nome na sala."); h.nome = n; return;
+  }
+  if (t === "regras") {
+    exige(h.id === s.dono, "Só quem criou a sala muda as regras."); exige(s.fase === "sala", "A carreira já começou.");
+    if (["campeonato", "pais", "mundo"].includes(b.modo)) {
+      const cs = ativos(s).filter((x) => x.clube != null).map((x) => b.modo === "campeonato" ? s.liga[x.clube] : b.modo === "pais" ? s.pais(x.clube) : "");
+      exige(new Set(cs).size < 2, "Os clubes já escolhidos não cabem nesse modo. Troquem os clubes antes."); s.modo = b.modo;
+    }
+    for (const x of ["intervalo", "ocultos", "demissao", "editor"]) if (typeof b[x] === "boolean") s.op[x] = b[x];
+    return;
+  }
   if (t === "sair") { h.saiu = true; if (c != null) delete s.c[c].tat; h.clube = null; if (s.dono === h.id) s.dono = ativos(s)[0]?.id ?? 0; feed(s, `${h.nome} deixou a sala.`); if (s.fase === "jogo" && ativos(s).length) { posicionar(s); tentar(s); } return; }
   if (t === "pronto") { exige(s.fase === "jogo", "A carreira ainda não começou."); h.pronto = b.v !== false; return tentar(s); }
   if (t === "forcar") { exige(h.id === s.dono, "Só o dono da sala."); const f = faltam(s).filter((x) => x !== h && Date.now() - x.visto > 90000); exige(f.length, "Ninguém está parado há mais de 1 minuto e meio."); f.forEach((x) => (x.pronto = true)); return tentar(s); }
