@@ -55,3 +55,7 @@ python sala_de_jogos.py
 ## Instalar como aplicativo
 
 O site é um PWA: no Chrome e no Edge aparece o botão de instalar na barra de endereço e na vitrine. Os arquivos ficam em `app/` e quem entrega é `aplicativo.py`. O `sw.js` não guarda nada dos jogos, só o aviso de falta de internet.
+
+## Mapa de Santos no Conquista
+
+O Conquista tem dois mapas: o mundo e Santos, com 47 bairros em 6 regiões. Os contornos vêm do OpenStreetMap (© colaboradores do OpenStreetMap, licença ODbL) e as regiões seguem o decreto municipal 9.653/2022, com a Orla/Intermediária dividida em duas. Pompéia, Caneleira, parte dos morros e a divisão da Área Continental são aproximadas, porque não têm contorno publicado lá.
