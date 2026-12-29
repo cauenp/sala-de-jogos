@@ -40139,6 +40139,9 @@ dialog{border:0;border-radius:16px;background:var(--luz);color:var(--tinta);padd
 <script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const JOGOS={
+ donos:{l:['DONOS','DA BOLA'],nome:'Donos da Bola',cor:'#ffd34d',d:'Comande um clube de verdade: mercado, tática, acessos e títulos, com a turma no mesmo mundo.',n:'Até 12 pessoas',rota:'/donos-da-bola/'},
+ vida:{l:['VIDA EM','SOCIEDADE'],nome:'Vida em Sociedade',cor:'#80e1cb',d:'Nasça, cresça e construa sua vida com seus amigos.',n:'Sala com a turma toda',rota:'/vida-em-sociedade/'},
+ top100:{l:['TOP 100','ARENA'],nome:'Top 100 Arena',cor:'#c8ff58',d:'Adivinhe as posições dos rankings, sozinho ou com amigos.',n:'Até 8 pessoas',rota:'/top100'},
  quiz:{l:['QUIZ','DO MCU'],nome:'Quiz do MCU',cor:'#ffc93f',d:'Perguntas de Marvel. Quem responde mais rápido ganha mais pontos.',n:'Até 30 pessoas'},
  dubla:{l:['DUBLAGEM'],nome:'Dublagem',cor:'#ffc93f',d:'A cena passa sem som e a voz é sua. Filmes de verdade, animes, séries ou o seu vídeo.',n:'Até 10 pessoas'},
  bar:{l:['BAR DO','BLEFE'],nome:'Bar do Blefe',cor:'#ffbe3d',d:'Em 3D e primeira pessoa: solte cartas viradas, minta e escape do alçapão.',n:'Até 8 pessoas'},
@@ -40193,6 +40196,10 @@ Object.assign(CENAS,{
  mes:c=>`<rect x="22" y="14" width="96" height="92" rx="6" fill="#fff"/><path d="M22 14h96v22H22z" fill="${c}"/>${[36,56,76,96].map(x=>`<path d="M${x} 6v14" stroke="#111737" stroke-width="4" stroke-linecap="round"/>`).join('')}${Array.from({length:15},(_,i)=>`<rect x="${29+(i%5)*17}" y="${43+Math.floor(i/5)*20}" width="13" height="15" rx="2" fill="${[2,7,9].includes(i)?'#a9e34f':[4,6,13].includes(i)?'#ffb63d':'#e4e0f5'}"/>`).join('')}<g class="bicho"><circle cx="103" cy="90" r="19" fill="#ffd45c" stroke="#111737" stroke-width="2.500"/><text x="103" y="98" font-size="20" text-anchor="middle" fill="#111737">31</text></g>`,
  conquista:c=>`<path d="M14 30q16-18 36-8t18 24-20 20-28-4-6-32z" fill="${c}" stroke="#111737" stroke-width="2"/><path d="M78 20q22-10 40 4t10 34-30 8-26-14 6-32z" fill="#58b4ff" stroke="#111737" stroke-width="2"/><path d="M50 80q18-12 44-4t18 26-40 12-30-12 8-22z" fill="#ff9f45" stroke="#111737" stroke-width="2"/><path class="q4" d="M46 48q22-20 46-8l-3-10m3 10-11 2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${[[36,44,5],[104,46,2],[78,94,3]].map(([x,y,n],i)=>`<g class="q${i+1}"><circle cx="${x}" cy="${y}" r="12" fill="#fff" stroke="#111737" stroke-width="2"/><text x="${x}" y="${y+6}" font-size="17" text-anchor="middle" fill="#111737">${n}</text></g>`).join('')}`,
  casarao:c=>`<circle cx="112" cy="24" r="14" fill="#fff3c4"/><path d="M18 108V56l14-16 14 16v-8h48v8l14-20 14 20v52z" fill="#4a3b6e"/><path d="M12 58l20-26 20 26zM40 50l30-26 30 26zM88 58l20-28 20 28z" fill="#2c2145" stroke="${c}" stroke-width="2"/>${[[27,66],[27,86],[56,60],[78,60],[103,68],[103,88]].map(([x,y],i)=>`<rect class="q${i%4+1}" x="${x}" y="${y}" width="10" height="13" rx="1.500" fill="${c}"/>`).join('')}<path d="M62 108V86q8-10 16 0v22z" fill="#2c2145"/><g class="bicho"><path d="M58 96h24l8 9-20 13-20-13z" fill="#35c488" stroke="#111737" stroke-width="2" stroke-linejoin="round"/><path d="M58 96l-8 9h40l-8-9z" fill="#9af0cd"/></g><path d="M4 110h132" stroke="${c}" stroke-width="3" opacity=".6"/>`});
+Object.assign(CENAS,{
+ top100:c=>`<rect x="15" y="12" width="110" height="94" rx="9" fill="#152136" stroke="#46625a"/><text x="70" y="48" text-anchor="middle" fill="${c}" font-size="31" font-weight="bold">100</text>${[0,1,2,3,4,5,6,7].map((n)=>`<rect x="${26+(n%4)*23}" y="${58+Math.floor(n/4)*19}" width="19" height="15" rx="3" fill="${[0,1,3,5].includes(n)?c:'#33445a'}"/>`).join('')}`,
+ donos:c=>`<rect x="14" y="14" width="112" height="90" rx="9" fill="#1f6b50"/><path d="M14 36h112M14 82h112" stroke="#257a5d" stroke-width="14"/><g fill="none" stroke="#d5efe2" stroke-width="2" opacity=".75"><rect x="20" y="20" width="100" height="78"/><path d="M70 20v78M20 42h14v34H20M120 42h-14v34h14"/><circle cx="70" cy="59" r="13"/></g><g fill="${c}"><circle cx="44" cy="40" r="5"/><circle cx="52" cy="59" r="5"/><circle cx="44" cy="79" r="5"/><circle cx="66" cy="34" r="5"/></g><g fill="#eef6f1"><circle cx="96" cy="40" r="5"/><circle cx="88" cy="59" r="5"/><circle cx="96" cy="79" r="5"/></g><path d="M54 57q14-16 28-16" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 3"/>`,
+ vida:c=>`<path d="M0 99h140v19H0z" fill="#243e47"/><g fill="#557b85"><rect x="10" y="36" width="25" height="64" rx="3"/><rect x="103" y="47" width="26" height="53" rx="3"/><rect x="40" y="19" width="24" height="80" rx="3"/></g><path d="M17 47h11m-11 11h11m20-23h9m-9 11h9m-9 11h9m53 8h11m-11 11h11" stroke="#a0e5d1" stroke-width="3"/><circle cx="82" cy="45" r="16" fill="#f7cda5"/><path d="M65 46q-4-24 16-24 18 0 18 23-8-10-18-10z" fill="#2f3740"/><path d="M58 104q0-35 24-35t24 35" fill="${c}"/><circle cx="76" cy="47" r="2" fill="#213340"/><circle cx="88" cy="47" r="2" fill="#213340"/><path d="M77 54q5 4 10 0" stroke="#213340" stroke-width="1.5" fill="none"/>`});
 const tinge=(c,k)=>'#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(k<0?v*(1+k):v+(255-v)*k).toString(16).padStart(2,'0')}).join('');
 function maquina(k){const j=JOGOS[k],c=j.cor;return `<span class="card-titulo" style="color:${c}">${esc(j.nome)}</span><span class="card-imagem vidro" style="--game:${c}"><svg viewBox="0 0 140 118" aria-hidden="true" font-family="Letreiro,Impact,sans-serif"><g class="cena">${CENAS[k](c)}</g></svg></span>`}
 // Vitrine estática: as ilustrações ficam paradas.
@@ -40202,7 +40209,7 @@ const CORES_G=['#ffd45c','#5be3ff','#a9e34f','#f7a3de','#a68bff','#ff9f45','#4fc
 function povo(el,nomes,vazio){const tem=new Map([...el.querySelectorAll('.pessoa')].map(x=>[x.dataset.n,x]));for(const[n,x]of tem)if(!nomes.includes(n))x.remove();const t=el.querySelector('.vazio');if(nomes.length)t&&t.remove();else if(!t)el.innerHTML=`<span class="vazio">${vazio}</span>`;for(const n of nomes)if(!tem.has(n)){const s=document.createElement('span');s.className='pessoa';s.dataset.n=n;let h=0;for(const l of n)h=(h*31+l.charCodeAt())%997;s.style.setProperty('--c',CORES_G[h%8]);s.innerHTML=`<i>${esc([...n][0].toUpperCase())}</i>${esc(n)}`;el.append(s)}}
 // Os jogos das salas. O presencial abre direto da página inicial
 const DA_SALA=Object.keys(JOGOS).filter(k=>!JOGOS[k].presencial);
-const TIPOS={todos:['Todos'],cartas:['Cartas','bar','truco','poquer','ultima','domino'],tabuleiro:['Tabuleiro','aluguel','conquista','casarao','mes','ludo','naval','cara','domino','magnata'],rapido:['Rápidos','dubla','quiz','ultima','cara','domino','naval','turma','ilha','torneio','tecnico'],leilao:['Leilões','marvel','multi','poke','nba'],carreira:['Carreiras','carreira','craque']};
+const TIPOS={todos:['Todos'],cartas:['Cartas','bar','truco','poquer','ultima','domino'],tabuleiro:['Tabuleiro','aluguel','conquista','casarao','mes','ludo','naval','cara','domino','magnata'],rapido:['Rápidos','top100','dubla','quiz','ultima','cara','domino','naval','turma','ilha','torneio','tecnico'],leilao:['Leilões','marvel','multi','poke','nba'],carreira:['Carreiras','donos','vida','carreira','craque']};
 Object.assign(CENAS,{bar:c=>`<path d="M0 0h140v118H0z" fill="#17302f"/><path d="M52 0h36l30 74H22z" fill="#ffd98a" opacity=".22"/><path d="M56 0h28l8 14H48z" fill="#1f6f66"/><circle cx="70" cy="15" r="5" fill="#fff0c8"/><g class="bicho"><path d="M44 74q0-22 26-22t26 22v14H44z" fill="#5a4630"/><path d="M62 54h16l-8 18z" fill="#fff6e2"/><path d="M50 26 47 6l14 11M90 26l3-20-14 11" fill="#e0843c" stroke="#2b2024" stroke-width="2"/><circle cx="70" cy="34" r="20" fill="#e0843c"/><path d="M54 40q16 24 32 0-8-4-16-4t-16 4z" fill="#fff1dd"/><ellipse cx="70" cy="42" rx="7" ry="5" fill="#2b2024"/><circle cx="62" cy="30" r="4.500" fill="#fff"/><circle cx="78" cy="30" r="4.500" fill="#fff"/><circle class="q2" cx="63.500" cy="30.500" r="2.200"/><circle class="q2" cx="79.500" cy="30.500" r="2.200"/><path d="M55 22l11 4M85 22l-11 4" stroke="#2b2024" stroke-width="3" stroke-linecap="round"/></g><ellipse cx="70" cy="102" rx="66" ry="20" fill="#8a5527"/><ellipse cx="70" cy="99" rx="60" ry="17" fill="#2a8f7c"/>${[[-20,'K','#1d2c5e',44],[0,'Q','#6a3fa8',70],[20,'?','#1f6f66',96]].map(([g,t,k,x],i)=>`<g transform="translate(${x} 96) rotate(${g})"><g class="q${i+1}"><rect x="-13" y="-19" width="26" height="36" rx="4" fill="${i===2?c:'#fdf5e2'}" stroke="#111737" stroke-width="1.500"/><text x="0" y="6" font-size="19" text-anchor="middle" fill="${k}">${t}</text></g></g>`).join('')}`,dubla:c=>`<rect x="10" y="10" width="120" height="74" rx="6" fill="#0c2f34"/><rect x="16" y="16" width="108" height="62" rx="3" fill="#8fd0e8"/><path d="M16 66q30-16 58-4t50-6v22H16z" fill="#5fb06a"/><g class="q1"><circle cx="46" cy="44" r="14" fill="#f3cba6" stroke="#111737" stroke-width="2.500"/><path d="M32 42q2-18 16-17t13 14q-12-2-16-7-6 8-13 10z" fill="#3b2a22"/><circle cx="43" cy="44" r="2"/><circle cx="52" cy="44" r="2"/><ellipse cx="48" cy="51" rx="4" ry="3.500" fill="#5b2440"/></g><g class="q3"><circle cx="94" cy="46" r="14" fill="#a26a43" stroke="#111737" stroke-width="2.500"/><path d="M80 46q-2-20 15-20t13 18q-8-8-12-10-8 6-16 12z" fill="#2b2533"/><circle cx="88" cy="46" r="2"/><circle cx="97" cy="46" r="2"/><path d="M88 53q5 3 9 0" fill="none" stroke="#111737" stroke-width="2.500"/></g><g class="bicho"><rect x="60" y="72" width="20" height="28" rx="10" fill="${c}" stroke="#111737" stroke-width="3"/><path d="M53 88q0 18 17 18t17-18M70 106v9" fill="none" stroke="#111737" stroke-width="4" stroke-linecap="round"/><path d="M61 82h18M61 89h18" stroke="#111737" stroke-width="2"/></g>`});
 function tipos(el){el.innerHTML=Object.entries(TIPOS).map(([k,v],i)=>`<button type="button" data-tp="${k}" class="${i?'':'sim'}" aria-pressed="${!i}">${v[0]}</button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const q=TIPOS[b.dataset.tp].slice(1);for(const x of el.children){x.classList.toggle('sim',x===b);x.setAttribute('aria-pressed',x===b)}let i=0;for(const l of document.querySelectorAll('.lugar,#fila>div')){const v=!q.length||q.includes(l.querySelector('[data-k]').dataset.k);l.classList.toggle('some',!v);if(v){l.style.animation='none';l.offsetWidth;l.style.setProperty('--i',i++);l.style.animation=''}}}}
 history.scrollRestoration='manual';const BASE='%BASE%';let indo=false;const le=k=>{try{return localStorage.getItem(k)}catch{return null}},guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -40216,7 +40223,9 @@ function fichas(el,nomes){const tem=new Map([...el.children].map(x=>[x.dataset.n
 let E=null,quer=null,pedido=DA_SALA.includes(location.hash.slice(1))?location.hash.slice(1):null;if(pedido)history.replaceState(null,'',location.pathname);
 $('maquinas').innerHTML=DA_SALA.map((k,i)=>`<div class="lugar" style="--i:${i}"><button class="maquina" data-k="${k}" aria-label="Abrir ${JOGOS[k].nome}">${maquina(k)}</button><div class="fichas"></div><p>${JOGOS[k].d}<br><small>${JOGOS[k].n}</small></p><span class="parou" hidden>Ficou no meio</span></div>`).join('');
 tipos($('tipos'));ligaMaquinas(document.querySelectorAll('.maquina'));$('meu').value=le('sala-nome')||'';
-async function abre(k,zero=false){const[c]=await pede('escolher',{jogo:k,zero});if(c===200)entraNo(k)}
+// Os jogos de servidor próprio abrem na página deles, que avisa a sala qual é o código da partida
+const rotaDe=(k,c)=>JOGOS[k].rota+'?turma='+(BASE.slice(1)||'local')+(c?(k==='top100'?'&room=':'&sala=')+c:'');
+async function abre(k,zero=false){const[c,r]=await pede('escolher',{jogo:k,zero});if(c===200)entraNo(k,JOGOS[k].rota?rotaDe(k,r.partida&&r.partida.codigo):'')}
 const escolhe=k=>{if(E&&E.andando.includes(k)){quer=k;$('tVolta').textContent=JOGOS[k].nome;$('volta').returnValue='';$('volta').showModal()}else abre(k)};
 $('maquinas').onclick=e=>{const b=e.target.closest('.maquina');if(b&&!indo)escolhe(b.dataset.k)};
 $('volta').onclose=()=>{const v=$('volta').returnValue;if(v)abre(quer,v==='zero')};
@@ -40421,7 +40430,7 @@ if(SALA&&MINHA&&le('meu-so')===SALA){document.querySelector('header p').textCont
 else if(SALA&&MINHA){$('modos').className='um';$('modos').innerHTML='<section class="modo"><h2>Abrindo a sua sala…</h2><p>Os jogos voltam como estavam.</p><p class="erro" role="alert"></p></section>';volta(SALA)}
 else if(SALA){$('modos').className='um';$('modos').innerHTML=`<section class="modo"><h2>A sala está fechada</h2><p>Quando quem criou abrir, você entra sozinho. Pode deixar esta tela aberta.</p><button class="outro" id="ini">Ir para o começo</button></section>`;$('ini').onclick=()=>location.href='/';setInterval(async()=>{try{const r=await fetch('/'+SALA+'/central/estado',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"chave":null}'});if(r.ok)location.reload()}catch{}},4000)}
 else{const ult=le('so-jogo'),segue=meio.includes(ult)?ult:meio[0];
-  $('modos').innerHTML=`<section class="modo" id="so"><h2>Sozinho</h2><p>Toque em um jogo e já comece, contra robôs. Sem sala e sem código.</p>${JOGOS[segue]?`<button class="forte" id="seguir">Continuar ${JOGOS[segue].nome}</button>`:''}<button class="${JOGOS[segue]?'outro':'forte'}" id="ver">Escolher um jogo</button></section><section class="modo"><h2>Com amigos</h2><p>Crie a sala, mande o link e escolham o jogo juntos.</p>${tua?`<button class="outro" id="volta">Voltar para a sua sala, ${esc(tua)}</button>`:''}<div class="par"><button class="outro" id="nova">Criar uma sala</button><button class="outro" id="sobe">Abrir um save</button></div><input type="file" id="arq" accept=".json,application/json" hidden><form id="entra"><input id="cod" maxlength="5" placeholder="Código da sala" aria-label="Código da sala" autocomplete="off"><button>Entrar</button></form></section><p class="erro" role="alert"></p>`;
+  $('modos').innerHTML=`<section class="modo" id="so"><h2>Sozinho</h2><p>Toque em um jogo e já comece, contra robôs. Sem sala e sem código.</p>${JOGOS[segue]?`<button class="forte" id="seguir">Continuar ${JOGOS[segue].nome}</button>`:''}<button class="${JOGOS[segue]?'outro':'forte'}" id="ver">Escolher um jogo</button></section><section class="modo"><h2>Com amigos</h2><p>Crie a sala, mande o link e escolham o jogo juntos.</p>${tua?`<button class="outro" id="volta">Voltar para a sua sala, ${esc(tua)}</button>`:''}<div class="par"><button class="outro" id="nova">Criar uma sala</button><button class="outro" id="sobe">Abrir um save</button></div><input type="file" id="arq" accept=".json,application/json" hidden><form id="entra"><input id="cod" maxlength="200" placeholder="Código da sala" aria-label="Código da sala" autocomplete="off"><button>Entrar</button></form></section><p class="erro" role="alert"></p>`;
   $('fila').innerHTML=Object.keys(JOGOS).map((k,i)=>`<div style="--i:${i}"><button class="maquina" data-k="${k}" aria-label="Abrir ${JOGOS[k].nome}">${maquina(k)}</button>${meio.includes(k)||JOGOS[k].presencial&&noMeio?'<span class="parou">Ficou no meio</span>':JOGOS[k].presencial?'<span class="parou junto">Presencial</span>':''}</div>`).join('');$('tiposP').hidden=false;tipos($('tiposP'));ligaMaquinas(document.querySelectorAll('.maquina'));
   const abre=k=>{aberto=k;const so=k!=='turma',parou=so&&meio.includes(k);erra('');$('fT').textContent=JOGOS[k].nome;$('fD').textContent=JOGOS[k].d+(so?'':' Este é só com amigos, porque as perguntas são sobre vocês.');$('meu').value=le('sala-nome')||'';$('bSegue').hidden=!parou;$('bSo').hidden=!so;$('bSo').textContent=parou?'Começar do zero':'Jogar sozinho';$('bSo').className=parou?'':'forte';$('bTurma').className=so?'':'forte';$('ficha').showModal();if(matchMedia('(hover:hover)').matches&&!$('meu').value)$('meu').focus();else(parou?$('bSegue'):so?$('bSo'):$('bTurma')).focus()};
   $('fila').onclick=e=>{const b=e.target.closest('.maquina');if(b&&!indo){const j=JOGOS[b.dataset.k];if(j.rota)location.href=j.rota;else if(j.presencial)entraNo(b.dataset.k,'/desenho');else abre(b.dataset.k)}};
@@ -40437,7 +40446,9 @@ else{const ult=le('so-jogo'),segue=meio.includes(ult)?ult:meio[0];
     try{const d=JSON.parse(le('vigilia-mundo')||'null');if(d&&d.dia){$('vDia').textContent='Seu mundo está no dia '+(+d.dia)+'.';$('vDia').hidden=false;$('vJoga').textContent='Continuar'}}catch{}aba(location.hash==='#sobrevivencia')}
   if(tua)$('volta').onclick=()=>location.href='/'+tua;$('nova').onclick=()=>cria({});$('sobe').onclick=()=>$('arq').click();
   $('arq').onchange=async()=>{const f=$('arq').files[0];$('arq').value='';if(!f)return;const s=await f.text();let so=false;try{so=JSON.parse(s).sozinho===true}catch{}if(!so)return cria({save:s});try{const x=await posta('/sozinho',{sala:le('meu-so'),save:s,nova:true});guarda('meu-so',x.sala);guarda('salva-'+x.sala,s);guarda('so-andando',JSON.stringify(x.andando));location.reload()}catch(e){erra(e.dela?e.message:FALHOU)}};
-  $('entra').onsubmit=e=>{e.preventDefault();const c=$('cod').value.trim().toUpperCase();if(/^[A-Z0-9]{5}$/.test(c))location.href='/'+c;else erra('O código tem 5 letras ou números.')};
+  $('entra').onsubmit=async e=>{e.preventDefault();const t=$('cod').value.trim();erra('');try{const u=new URL(t);if(u.origin===location.origin){location.href=u.href;return}}catch{}
+    const c=t.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===5)return location.href='/'+c;if(c.length!==6)return erra('O código tem 5 ou 6 letras e números. Confira com quem criou a sala.');
+    const b=$('entra').querySelector('button');if(b.disabled)return;b.disabled=true;b.textContent='Procurando…';try{location.href=(await posta('/achar',{codigo:c})).rota}catch(x){erra(x.dela?x.message:FALHOU)}b.disabled=false;b.textContent='Entrar'};
   addEventListener('pageshow',e=>{if(e.persisted)location.reload()})}
 </script></body></html>
 '''
@@ -40513,10 +40524,13 @@ body{padding:22px 16px 30px;max-width:620px;margin:0 auto}header p{color:var(--s
 </style></head><body><p id="cai" hidden>Sem conexão com a sala. Tentando de novo…</p>
 <header><h1 id="titulo">Sala de jogos</h1><p id="sub">Diga seu nome uma vez e jogue a noite toda.</p></header>
 <form id="nomeia"><label for="nome">Seu nome</label><input id="nome" maxlength="14" autocomplete="off"><button>Entrar na sala</button><p id="erro" role="alert"></p></form>
-<div id="junto" hidden><div id="gente" class="povo" aria-live="polite"></div><div id="tipos" class="tipos"></div></div><main id="maquinas" hidden></main>
+<div id="junto" hidden><div id="partida" hidden style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:#1d2656;box-shadow:0 0 0 2px #ffd45c;border-radius:16px;padding:14px 18px;margin-bottom:14px;font-weight:700"><span id="pT" role="status"></span><button id="pV" type="button" style="background:#ffd45c">Entrar na partida</button></div><div id="gente" class="povo" aria-live="polite"></div><div id="tipos" class="tipos"></div></div><main id="maquinas" hidden></main>
 <script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const JOGOS={
+ donos:{l:['DONOS','DA BOLA'],nome:'Donos da Bola',cor:'#ffd34d',d:'Comande um clube de verdade: mercado, tática, acessos e títulos, com a turma no mesmo mundo.',n:'Até 12 pessoas',rota:'/donos-da-bola/'},
+ vida:{l:['VIDA EM','SOCIEDADE'],nome:'Vida em Sociedade',cor:'#80e1cb',d:'Nasça, cresça e construa sua vida com seus amigos.',n:'Sala com a turma toda',rota:'/vida-em-sociedade/'},
+ top100:{l:['TOP 100','ARENA'],nome:'Top 100 Arena',cor:'#c8ff58',d:'Adivinhe as posições dos rankings, sozinho ou com amigos.',n:'Até 8 pessoas',rota:'/top100'},
  quiz:{l:['QUIZ','DO MCU'],nome:'Quiz do MCU',cor:'#ffc93f',d:'Perguntas de Marvel. Quem responde mais rápido ganha mais pontos.',n:'Até 30 pessoas'},
  dubla:{l:['DUBLAGEM'],nome:'Dublagem',cor:'#ffc93f',d:'A cena passa sem som e a voz é sua. Filmes de verdade, animes, séries ou o seu vídeo.',n:'Até 10 pessoas'},
  bar:{l:['BAR DO','BLEFE'],nome:'Bar do Blefe',cor:'#ffbe3d',d:'Em 3D e primeira pessoa: solte cartas viradas, minta e escape do alçapão.',n:'Até 8 pessoas'},
@@ -40571,6 +40585,10 @@ Object.assign(CENAS,{
  mes:c=>`<rect x="22" y="14" width="96" height="92" rx="6" fill="#fff"/><path d="M22 14h96v22H22z" fill="${c}"/>${[36,56,76,96].map(x=>`<path d="M${x} 6v14" stroke="#111737" stroke-width="4" stroke-linecap="round"/>`).join('')}${Array.from({length:15},(_,i)=>`<rect x="${29+(i%5)*17}" y="${43+Math.floor(i/5)*20}" width="13" height="15" rx="2" fill="${[2,7,9].includes(i)?'#a9e34f':[4,6,13].includes(i)?'#ffb63d':'#e4e0f5'}"/>`).join('')}<g class="bicho"><circle cx="103" cy="90" r="19" fill="#ffd45c" stroke="#111737" stroke-width="2.500"/><text x="103" y="98" font-size="20" text-anchor="middle" fill="#111737">31</text></g>`,
  conquista:c=>`<path d="M14 30q16-18 36-8t18 24-20 20-28-4-6-32z" fill="${c}" stroke="#111737" stroke-width="2"/><path d="M78 20q22-10 40 4t10 34-30 8-26-14 6-32z" fill="#58b4ff" stroke="#111737" stroke-width="2"/><path d="M50 80q18-12 44-4t18 26-40 12-30-12 8-22z" fill="#ff9f45" stroke="#111737" stroke-width="2"/><path class="q4" d="M46 48q22-20 46-8l-3-10m3 10-11 2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${[[36,44,5],[104,46,2],[78,94,3]].map(([x,y,n],i)=>`<g class="q${i+1}"><circle cx="${x}" cy="${y}" r="12" fill="#fff" stroke="#111737" stroke-width="2"/><text x="${x}" y="${y+6}" font-size="17" text-anchor="middle" fill="#111737">${n}</text></g>`).join('')}`,
  casarao:c=>`<circle cx="112" cy="24" r="14" fill="#fff3c4"/><path d="M18 108V56l14-16 14 16v-8h48v8l14-20 14 20v52z" fill="#4a3b6e"/><path d="M12 58l20-26 20 26zM40 50l30-26 30 26zM88 58l20-28 20 28z" fill="#2c2145" stroke="${c}" stroke-width="2"/>${[[27,66],[27,86],[56,60],[78,60],[103,68],[103,88]].map(([x,y],i)=>`<rect class="q${i%4+1}" x="${x}" y="${y}" width="10" height="13" rx="1.500" fill="${c}"/>`).join('')}<path d="M62 108V86q8-10 16 0v22z" fill="#2c2145"/><g class="bicho"><path d="M58 96h24l8 9-20 13-20-13z" fill="#35c488" stroke="#111737" stroke-width="2" stroke-linejoin="round"/><path d="M58 96l-8 9h40l-8-9z" fill="#9af0cd"/></g><path d="M4 110h132" stroke="${c}" stroke-width="3" opacity=".6"/>`});
+Object.assign(CENAS,{
+ top100:c=>`<rect x="15" y="12" width="110" height="94" rx="9" fill="#152136" stroke="#46625a"/><text x="70" y="48" text-anchor="middle" fill="${c}" font-size="31" font-weight="bold">100</text>${[0,1,2,3,4,5,6,7].map((n)=>`<rect x="${26+(n%4)*23}" y="${58+Math.floor(n/4)*19}" width="19" height="15" rx="3" fill="${[0,1,3,5].includes(n)?c:'#33445a'}"/>`).join('')}`,
+ donos:c=>`<rect x="14" y="14" width="112" height="90" rx="9" fill="#1f6b50"/><path d="M14 36h112M14 82h112" stroke="#257a5d" stroke-width="14"/><g fill="none" stroke="#d5efe2" stroke-width="2" opacity=".75"><rect x="20" y="20" width="100" height="78"/><path d="M70 20v78M20 42h14v34H20M120 42h-14v34h14"/><circle cx="70" cy="59" r="13"/></g><g fill="${c}"><circle cx="44" cy="40" r="5"/><circle cx="52" cy="59" r="5"/><circle cx="44" cy="79" r="5"/><circle cx="66" cy="34" r="5"/></g><g fill="#eef6f1"><circle cx="96" cy="40" r="5"/><circle cx="88" cy="59" r="5"/><circle cx="96" cy="79" r="5"/></g><path d="M54 57q14-16 28-16" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 3"/>`,
+ vida:c=>`<path d="M0 99h140v19H0z" fill="#243e47"/><g fill="#557b85"><rect x="10" y="36" width="25" height="64" rx="3"/><rect x="103" y="47" width="26" height="53" rx="3"/><rect x="40" y="19" width="24" height="80" rx="3"/></g><path d="M17 47h11m-11 11h11m20-23h9m-9 11h9m-9 11h9m53 8h11m-11 11h11" stroke="#a0e5d1" stroke-width="3"/><circle cx="82" cy="45" r="16" fill="#f7cda5"/><path d="M65 46q-4-24 16-24 18 0 18 23-8-10-18-10z" fill="#2f3740"/><path d="M58 104q0-35 24-35t24 35" fill="${c}"/><circle cx="76" cy="47" r="2" fill="#213340"/><circle cx="88" cy="47" r="2" fill="#213340"/><path d="M77 54q5 4 10 0" stroke="#213340" stroke-width="1.5" fill="none"/>`});
 const tinge=(c,k)=>'#'+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(k<0?v*(1+k):v+(255-v)*k).toString(16).padStart(2,'0')}).join('');
 function maquina(k){const j=JOGOS[k],c=j.cor;return `<span class="card-titulo" style="color:${c}">${esc(j.nome)}</span><span class="card-imagem vidro" style="--game:${c}"><svg viewBox="0 0 140 118" aria-hidden="true" font-family="Letreiro,Impact,sans-serif"><g class="cena">${CENAS[k](c)}</g></svg></span>`}
 // Vitrine estática: as ilustrações ficam paradas.
@@ -40580,7 +40598,7 @@ const CORES_G=['#ffd45c','#5be3ff','#a9e34f','#f7a3de','#a68bff','#ff9f45','#4fc
 function povo(el,nomes,vazio){const tem=new Map([...el.querySelectorAll('.pessoa')].map(x=>[x.dataset.n,x]));for(const[n,x]of tem)if(!nomes.includes(n))x.remove();const t=el.querySelector('.vazio');if(nomes.length)t&&t.remove();else if(!t)el.innerHTML=`<span class="vazio">${vazio}</span>`;for(const n of nomes)if(!tem.has(n)){const s=document.createElement('span');s.className='pessoa';s.dataset.n=n;let h=0;for(const l of n)h=(h*31+l.charCodeAt())%997;s.style.setProperty('--c',CORES_G[h%8]);s.innerHTML=`<i>${esc([...n][0].toUpperCase())}</i>${esc(n)}`;el.append(s)}}
 // Os jogos das salas. O presencial abre direto da página inicial
 const DA_SALA=Object.keys(JOGOS).filter(k=>!JOGOS[k].presencial);
-const TIPOS={todos:['Todos'],cartas:['Cartas','bar','truco','poquer','ultima','domino'],tabuleiro:['Tabuleiro','aluguel','conquista','casarao','mes','ludo','naval','cara','domino','magnata'],rapido:['Rápidos','dubla','quiz','ultima','cara','domino','naval','turma','ilha','torneio','tecnico'],leilao:['Leilões','marvel','multi','poke','nba'],carreira:['Carreiras','carreira','craque']};
+const TIPOS={todos:['Todos'],cartas:['Cartas','bar','truco','poquer','ultima','domino'],tabuleiro:['Tabuleiro','aluguel','conquista','casarao','mes','ludo','naval','cara','domino','magnata'],rapido:['Rápidos','top100','dubla','quiz','ultima','cara','domino','naval','turma','ilha','torneio','tecnico'],leilao:['Leilões','marvel','multi','poke','nba'],carreira:['Carreiras','donos','vida','carreira','craque']};
 Object.assign(CENAS,{bar:c=>`<path d="M0 0h140v118H0z" fill="#17302f"/><path d="M52 0h36l30 74H22z" fill="#ffd98a" opacity=".22"/><path d="M56 0h28l8 14H48z" fill="#1f6f66"/><circle cx="70" cy="15" r="5" fill="#fff0c8"/><g class="bicho"><path d="M44 74q0-22 26-22t26 22v14H44z" fill="#5a4630"/><path d="M62 54h16l-8 18z" fill="#fff6e2"/><path d="M50 26 47 6l14 11M90 26l3-20-14 11" fill="#e0843c" stroke="#2b2024" stroke-width="2"/><circle cx="70" cy="34" r="20" fill="#e0843c"/><path d="M54 40q16 24 32 0-8-4-16-4t-16 4z" fill="#fff1dd"/><ellipse cx="70" cy="42" rx="7" ry="5" fill="#2b2024"/><circle cx="62" cy="30" r="4.500" fill="#fff"/><circle cx="78" cy="30" r="4.500" fill="#fff"/><circle class="q2" cx="63.500" cy="30.500" r="2.200"/><circle class="q2" cx="79.500" cy="30.500" r="2.200"/><path d="M55 22l11 4M85 22l-11 4" stroke="#2b2024" stroke-width="3" stroke-linecap="round"/></g><ellipse cx="70" cy="102" rx="66" ry="20" fill="#8a5527"/><ellipse cx="70" cy="99" rx="60" ry="17" fill="#2a8f7c"/>${[[-20,'K','#1d2c5e',44],[0,'Q','#6a3fa8',70],[20,'?','#1f6f66',96]].map(([g,t,k,x],i)=>`<g transform="translate(${x} 96) rotate(${g})"><g class="q${i+1}"><rect x="-13" y="-19" width="26" height="36" rx="4" fill="${i===2?c:'#fdf5e2'}" stroke="#111737" stroke-width="1.500"/><text x="0" y="6" font-size="19" text-anchor="middle" fill="${k}">${t}</text></g></g>`).join('')}`,dubla:c=>`<rect x="10" y="10" width="120" height="74" rx="6" fill="#0c2f34"/><rect x="16" y="16" width="108" height="62" rx="3" fill="#8fd0e8"/><path d="M16 66q30-16 58-4t50-6v22H16z" fill="#5fb06a"/><g class="q1"><circle cx="46" cy="44" r="14" fill="#f3cba6" stroke="#111737" stroke-width="2.500"/><path d="M32 42q2-18 16-17t13 14q-12-2-16-7-6 8-13 10z" fill="#3b2a22"/><circle cx="43" cy="44" r="2"/><circle cx="52" cy="44" r="2"/><ellipse cx="48" cy="51" rx="4" ry="3.500" fill="#5b2440"/></g><g class="q3"><circle cx="94" cy="46" r="14" fill="#a26a43" stroke="#111737" stroke-width="2.500"/><path d="M80 46q-2-20 15-20t13 18q-8-8-12-10-8 6-16 12z" fill="#2b2533"/><circle cx="88" cy="46" r="2"/><circle cx="97" cy="46" r="2"/><path d="M88 53q5 3 9 0" fill="none" stroke="#111737" stroke-width="2.500"/></g><g class="bicho"><rect x="60" y="72" width="20" height="28" rx="10" fill="${c}" stroke="#111737" stroke-width="3"/><path d="M53 88q0 18 17 18t17-18M70 106v9" fill="none" stroke="#111737" stroke-width="4" stroke-linecap="round"/><path d="M61 82h18M61 89h18" stroke="#111737" stroke-width="2"/></g>`});
 function tipos(el){el.innerHTML=Object.entries(TIPOS).map(([k,v],i)=>`<button type="button" data-tp="${k}" class="${i?'':'sim'}" aria-pressed="${!i}">${v[0]}</button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-tp]');if(!b)return;const q=TIPOS[b.dataset.tp].slice(1);for(const x of el.children){x.classList.toggle('sim',x===b);x.setAttribute('aria-pressed',x===b)}let i=0;for(const l of document.querySelectorAll('.lugar,#fila>div')){const v=!q.length||q.includes(l.querySelector('[data-k]').dataset.k);l.classList.toggle('some',!v);if(v){l.style.animation='none';l.offsetWidth;l.style.setProperty('--i',i++);l.style.animation=''}}}}
 history.scrollRestoration='manual';const BASE='%BASE%';let indo=false;const le=k=>{try{return localStorage.getItem(k)}catch{return null}},guarda=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
@@ -40591,9 +40609,12 @@ function capa(l,cor){try{const e=Math.min(2,devicePixelRatio||1),f=Math.min(76,M
 function entraNo(k,url){if(indo)return;indo=true;if(url)location.href=url;else location.reload()}
 // Só mexe nas fichas que mudaram, para as outras não caírem de novo
 function fichas(el,nomes){const tem=new Map([...el.children].map(x=>[x.dataset.n,x]));for(const[n,x]of tem)if(!nomes.includes(n))x.remove();for(const n of nomes)if(!tem.has(n)){const s=document.createElement('span');s.className='ficha';s.dataset.n=s.textContent=n;el.append(s)}}
+const rotaDe=(k,c)=>JOGOS[k].rota+'?turma='+(BASE.slice(1)||'local')+(k==='top100'?'&room=':'&sala=')+c;
+// Partida em um jogo de servidor próprio: leva a pessoa uma vez só. Se ela voltar para cá, fica o botão
+function partida(p){const x=$('partida');x.hidden=!p;if(!p)return;const j=JOGOS[p.jogo];$('pT').textContent=p.codigo?j.nome+' está aberto na sala.':'Quem criou a sala está abrindo o '+j.nome+'. Você entra sozinho.';$('pV').hidden=!p.codigo;$('pV').onclick=()=>location.href=rotaDe(p.jogo,p.codigo);let v=null;try{v=sessionStorage.getItem('partida'+BASE)}catch{}if(p.codigo&&v!==p.n+p.codigo){try{sessionStorage.setItem('partida'+BASE,p.n+p.codigo)}catch{}entraNo(p.jogo,rotaDe(p.jogo,p.codigo))}}
 $('maquinas').innerHTML=DA_SALA.map((k,i)=>`<div class="lugar" style="--i:${i}"><button class="maquina" data-k="${k}" aria-pressed="false" aria-label="Votar em ${JOGOS[k].nome}">${maquina(k)}<small>${JOGOS[k].d}</small></button><div class="fichas"></div></div>`).join('');
 tipos($('tipos'));ligaMaquinas(document.querySelectorAll('.maquina'));$('nome').value=le('sala-nome')||'';
-function mostra(e){if(indo)return;if(e.ativo)return entraNo(e.ativo);const eu=e.eu;$('nomeia').hidden=!!eu;$('maquinas').hidden=$('junto').hidden=!eu;if(!eu)return;povo($('gente'),e.gente,'Só você por enquanto.');
+function mostra(e){if(indo)return;if(e.ativo)return entraNo(e.ativo);const eu=e.eu;$('nomeia').hidden=!!eu;$('maquinas').hidden=$('junto').hidden=!eu;if(!eu)return;partida(e.partida);if(indo)return;povo($('gente'),e.gente,'Só você por enquanto.');
   $('titulo').textContent=eu.voto?'Voto no jogo':'Vote no jogo';$('sub').textContent=eu.voto?'Você votou em '+JOGOS[eu.voto].nome+'. Toque em outro para mudar.':'Toque em um jogo. O jogo abre aqui sozinho quando for escolhido.';
   for(const b of document.querySelectorAll('.maquina')){const k=b.dataset.k;b.classList.toggle('meu',eu.voto===k);b.setAttribute('aria-pressed',eu.voto===k);fichas(b.nextElementSibling,e.votos[k])}}
 async function busca(){try{const[c,e]=await pede('estado');if(c>399)return location.reload();$('cai').hidden=true;mostra(e)}catch{$('cai').hidden=false}}
@@ -41054,6 +41075,8 @@ SO_ROBOS = {"quiz": 3, "marvel": 3, "multi": 3, "poke": 3, "ultima": 3, "nba": 3
 MAX_SO, SO_PARADO = 40, 900                   # partidas de uma pessoa só ao mesmo tempo, e quando fechar as esquecidas (o save fica no navegador)
 PASTA = tempfile.mkdtemp(prefix="salas_") if NO_AR else os.path.dirname(os.path.abspath(__file__))
 # Jogos prontos que ainda não aparecem no site. Para mostrar um, é só tirar o nome dele daqui
+# jogos de servidor próprio, que a sala abre na página deles
+DE_FORA = ("donos", "vida", "top100")
 GUARDADOS = ("dubla",)
 for _n in GUARDADOS:
     NOMES.pop(_n), SO_ROBOS.pop(_n, None)
@@ -41299,6 +41322,8 @@ class Sala:
         self.abertos = {}   # nome curto -> módulo do jogo
         self.pessoas = {}   # chave de cada aparelho -> {"nome", "voto", "visto"}
         self.tunel = {"link": None, "situacao": "abrindo", "processo": None}
+        self.partida = None  # {"jogo", "codigo", "n"} quando a turma está em um jogo de servidor próprio
+        self.codigos = {}    # jogo de servidor próprio -> código da última partida da turma
 
     def abre_jogo(self, nome):
         """Carrega o jogo na memória, com o link da sala."""
@@ -41407,6 +41432,7 @@ class Sala:
                 setattr(self.abertos[nome], pagina, sem_esperar_letras(texto).replace("<head>", "<head>" + codigo, 1))
         self.vez += 1
         self.ativo = nome
+        self.partida = None
         for p in self.pessoas.values():
             p["voto"] = None
 
@@ -41426,12 +41452,13 @@ class Sala:
 
     def estado(self, chave, manda):
         gente = self.quem_esta()
-        e = {"ativo": self.ativo, "vez": self.vez, "votos": {n: [p["nome"] for p in gente if p["voto"] == n] for n in NOMES},
+        e = {"ativo": self.ativo, "vez": self.vez, "votos": {n: [p["nome"] for p in gente if p["voto"] == n] for n in (*NOMES, *DE_FORA)},
+             "partida": self.partida,
              "gente": [p["nome"] for p in gente]}
         if chave in self.pessoas:
             e["eu"] = {"nome": self.pessoas[chave]["nome"], "voto": self.pessoas[chave]["voto"]}
         if manda:
-            e.update(andando=[n for n in NOMES if self.andando(n)], link=self.tunel["link"], tunel=self.tunel["situacao"], daqui=True, visita=time.monotonic() - self.visita < 15)
+            e.update(andando=[n for n in NOMES if self.andando(n)] + list(self.codigos), link=self.tunel["link"], tunel=self.tunel["situacao"], daqui=True, visita=time.monotonic() - self.visita < 15)
         return e
 
     def trata(self, rota, d, manda):
@@ -41443,14 +41470,28 @@ class Sala:
             self.quieta = d.get("v") is True
             self.acorda()
             return {"ok": True}, 200
-        if rota in ("escolher", "guardar", "restaurar") and not manda:
+        if rota in ("escolher", "guardar", "restaurar", "partida") and not manda:
             return {"erro": "Só quem criou a sala pode fazer isso."}, 403
         if rota == "escolher":
             nome = d.get("jogo")
+            if nome in DE_FORA and not self.so:
+                codigo = None if d.get("zero") is True else self.codigos.get(nome)
+                if not codigo:
+                    self.codigos.pop(nome, None)
+                if not (codigo and self.partida and self.partida["jogo"] == nome):
+                    self.escolhe(None)
+                    self.partida = {"jogo": nome, "codigo": codigo, "n": self.vez}
+                return self.estado(None, True), 200
             if nome is not None and nome not in NOMES:
                 raise ValueError
             if nome != self.ativo or d.get("zero") is True:
                 self.escolhe(nome, d.get("zero") is True)
+            return self.estado(None, True), 200
+        if rota == "partida":  # a página do jogo conta qual é o código, e os amigos vão para lá
+            codigo = d.get("codigo")
+            if not self.partida or self.partida["jogo"] != d.get("jogo") or not isinstance(codigo, str) or not re.fullmatch(r"[A-Z0-9]{6}", codigo):
+                raise ValueError
+            self.partida["codigo"] = self.codigos[self.partida["jogo"]] = codigo
             return self.estado(None, True), 200
         if rota == "guardar":
             return self.faz_save(d.get("marca")), 200
@@ -41475,7 +41516,7 @@ class Sala:
             return {**self.estado(chave, manda), "chave": chave}, 200
         if chave in self.pessoas:
             self.pessoas[chave]["visto"] = time.monotonic()
-            if rota == "votar" and self.ativo is None and d.get("jogo") in NOMES:
+            if rota == "votar" and self.ativo is None and d.get("jogo") in (*NOMES, *DE_FORA):
                 p = self.pessoas[chave]
                 p["voto"] = None if p["voto"] == d["jogo"] else d["jogo"]
         return self.estado(chave, manda), 200
@@ -42044,6 +42085,8 @@ class Atendente(BaseHTTPRequestHandler):
         if self.path.partition("?")[0].partition("/")[2].partition("/")[0] in ("top100","vida-em-sociedade","donos-da-bola"):
             from portal import atender
             return atender(self)
+        if NO_AR and self.path == "/achar":
+            return self.acha_codigo()
         if NO_AR and self.path in ("/criar", "/sozinho"):
             return self.cria(self.path == "/sozinho")
         if not self.acha_sala():
@@ -42068,6 +42111,20 @@ class Atendente(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError):
             resposta, codigo = {"erro": "Pedido inválido"}, 400
         self.envia(resposta, codigo)
+
+    def acha_codigo(self):
+        """O código de 6 letras é de uma partida do Top 100, do Vida em Sociedade ou do Donos da Bola."""
+        try:
+            tamanho = int(self.headers.get("Content-Length", 0))
+            d = json.loads(self.rfile.read(tamanho)) if 0 < tamanho <= 200 else {}
+            codigo = d.get("codigo") if isinstance(d, dict) else None
+            if not isinstance(codigo, str) or not re.fullmatch(r"[A-Z0-9]{6}", codigo):
+                raise ValueError
+        except ValueError:
+            return self.envia({"erro": "Código inválido."}, 400)
+        from portal import achar
+        rota = achar(codigo)
+        self.envia({"rota": rota} if rota else {"erro": "Não achei partida aberta com esse código. Confira com quem criou."}, 200 if rota else 404)
 
     def cria(self, so=False):
         """Abre uma sala nova, ou reabre uma antiga com o mesmo link, e marca o navegador de quem manda nela.

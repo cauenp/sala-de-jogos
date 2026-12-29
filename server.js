@@ -36,6 +36,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==="POST"&&url==="/api/rooms"){
       const b=await body(req);const {room,p}=E.createRoom(rooms,b.nome,b.avatar);changed(room);return json(res,201,{token:p.token,estado:E.view(room,p)});
     }
+    const existe=url.match(/^\/api\/rooms\/([A-Z0-9]{6})\/existe$/);if(existe){findRoom(existe[1]);return json(res,200,{ok:true});}
     const m=url.match(/^\/api\/rooms\/([A-Z0-9]{6})\/(join|state|action)$/);
     if(!m)return json(res,404,{erro:"Rota não encontrada."});
     const room=findRoom(m[1]),route=m[2];

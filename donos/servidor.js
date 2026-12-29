@@ -36,8 +36,8 @@ const servidor = http.createServer(async (req, res) => {
       if (at && !(at.volta && at.versao === at.volta && s.versao > at.versao)) return json(res, 200, { ok: true, e: M.ver(at, M.sessao(at, token)) });
       s.humanos.forEach((x) => (x.visto = 0)); h.visto = Date.now(); s.versao++; s.volta = s.versao; salas[c] = s; uso[c] = Date.now(); caber(c); sujas.add(c); return json(res, 200, { ok: true, e: M.ver(s, h) });
     }
-    const m = url.match(/^\/api\/([A-Z0-9]{6})\/(entrar|estado|acao|q|save)$/); if (!m) return json(res, 404, { erro: "Página não encontrada." });
-    const s = sala(m[1]);
+    const m = url.match(/^\/api\/([A-Z0-9]{6})\/(entrar|estado|acao|q|save|existe)$/); if (!m) return json(res, 404, { erro: "Página não encontrada." });
+    const s = sala(m[1]); if (m[2] === "existe") return json(res, 200, { ok: true });
     if (post && m[2] === "entrar") { const b = await dados(req), h = M.entrar(s, b.nome); mudou(s); return json(res, 201, { token: h.token, e: M.ver(s, h) }); }
     const h = M.sessao(s, token); h.visto = Date.now();
     if (m[2] === "estado") { if (u.searchParams.get("v") === String(s.versao)) { res.writeHead(204); return res.end(); } return json(res, 200, { e: M.ver(s, h) }); }

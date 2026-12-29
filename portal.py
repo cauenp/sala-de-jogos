@@ -30,6 +30,17 @@ def porta(jogo):
                 except OSError: time.sleep(.025)
         return node.port
 
+def achar(codigo):
+    """De que jogo é este código de 6 letras? Devolve o endereço da partida, ou nada."""
+    for jogo,rota,destino in (('donos-da-bola',f'/api/{codigo}/existe','/donos-da-bola/?sala='),('vida-em-sociedade',f'/api/rooms/{codigo}/existe','/vida-em-sociedade/?sala='),(None,f'/api/existe?code={codigo}','/top100?room=')):
+        try:
+            conn = http.client.HTTPConnection('127.0.0.1',porta(jogo),timeout=10)
+            try:
+                conn.request('GET',rota)
+                if conn.getresponse().status == 200: return destino+codigo
+            finally: conn.close()
+        except (OSError,http.client.HTTPException): pass
+
 def atender(h):
     path = h.path
     jogo = path.partition('?')[0].split('/')[1]
@@ -53,7 +64,7 @@ def atender(h):
         finally: conn.close()
     except (OSError,ValueError,http.client.HTTPException,TimeoutError):
         return h.envia({'error':'Jogo indisponível'},503)
-    if res.getheader('Content-Type','').startswith('text/html'): data = aplicativo.veste(data.decode()).encode()
+    if res.getheader('Content-Type','').startswith('text/html'): data = aplicativo.veste(data.decode()).replace('</title>','</title><script src="/app/turma.js"></script>',1).encode()
     h.send_response(res.status)
     h.send_header('Content-Type',res.getheader('Content-Type','application/json'))
     h.send_header('Cache-Control','no-store')

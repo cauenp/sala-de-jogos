@@ -59,3 +59,7 @@ O site é um PWA: no Chrome e no Edge aparece o botão de instalar na barra de e
 ## Mapa de Santos no Conquista
 
 O Conquista tem dois mapas: o mundo e Santos, com 47 bairros em 6 regiões. Os contornos vêm do OpenStreetMap (© colaboradores do OpenStreetMap, licença ODbL) e as regiões seguem o decreto municipal 9.653/2022, com a Orla/Intermediária dividida em duas. Pompéia, Caneleira, parte dos morros e a divisão da Área Continental são aproximadas, porque não têm contorno publicado lá.
+
+## Jogos de servidor próprio dentro da sala da turma
+
+Donos da Bola, Vida em Sociedade e Top 100 aparecem na sala e podem ser votados. Quem criou a sala abre a página do jogo, e `app/turma.js` conta para a sala qual é o código da partida; os amigos vão para lá sozinhos. Na página inicial, o campo de código aceita o da sala (5 letras), o de uma partida desses três jogos (6 letras) ou o link inteiro.

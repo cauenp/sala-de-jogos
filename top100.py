@@ -111,6 +111,9 @@ class Handler(BaseHTTPRequestHandler):
         p=urlparse(self.path).path
         if p in ("/","/top100"): self.respond(200,(BASE/"top100.html").read_bytes(),"text/html; charset=utf-8")
         elif p=="/api/lists":self.respond(200,[meta(v) for v in LISTS.values()])
+        elif p=="/api/existe":
+            with LOCK: ok=parse_qs(urlparse(self.path).query).get("code",[""])[0] in ROOMS
+            self.respond(200 if ok else 404,{"ok":ok})
         elif p=="/saude":self.respond(200,{"ok":True})
         else:self.respond(404,{"error":"Não encontrado"})
     def do_POST(self):
