@@ -40466,7 +40466,7 @@ addEventListener('DOMContentLoaded',()=>{if(BASE)document.querySelectorAll('#que
 SOZINHO = r'''<style>#convite,#convida,#bLink,.so-esconde{display:none!important}
 #soCx{position:relative;z-index:3;max-width:560px;margin:18px auto 0;padding:18px;border-radius:18px;background:var(--painel);display:grid;gap:12px;text-align:left}#soCx h2{margin:0}#soCx label{display:block;font-weight:700}#soCx select{display:block;width:100%;min-height:48px;margin-top:5px;padding:0 12px;border-radius:12px;border:2px solid var(--borda,#6b55b8);background:var(--fundo);color:#fff;font:inherit}#soCx .forte{width:100%}#soProx{position:fixed;z-index:57;bottom:14px;left:50%;transform:translateX(-50%);min-width:260px}#soProx[hidden]{display:none}#tela{padding-bottom:96px}
 /* O botão de começar fica sempre à mão, sem rolar a tela */
-#comeca{position:sticky;bottom:14px;z-index:4}@media(max-width:760px){#comeca,#soProx{position:fixed;left:92px;right:14px;bottom:14px;z-index:57;width:auto;min-width:0;transform:none;margin:0}html:not(.dentro) #topoD{padding-right:66px}}#soCx.liga{width:calc(100% - 28px)}</style>
+#comeca{position:sticky;bottom:14px;z-index:4}@media(max-width:760px){#comeca#comeca,#soProx{position:fixed;left:92px;right:14px;bottom:14px;z-index:57;width:auto;min-width:0;transform:none;margin:0}html:not(.dentro) #topoD{padding-right:66px}}#soCx.liga{width:calc(100% - 28px)}</style>
 <script>window.SOZINHO=true;if(window.top!==window)document.documentElement.classList.add('dentro');(()=>{const JOGO='%JOGO%',manda=d=>fetch('/api/host',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}),el=i=>document.getElementById(i);
 const lista=(nome,titulo,ops,tem)=>`<label>${titulo}<select name="${nome}">${ops.map(([v,t])=>`<option value="${v}"${v===tem?' selected':''}>${t}</option>`).join('')}</select></label>`;
 const caixa=(depois,titulo,campos,botao,acao)=>{const f=document.createElement('form');f.id='soCx';f.innerHTML=`${titulo?`<h2>${titulo}</h2>`:''}${campos}<button class="forte">${botao}</button>`;f.onsubmit=v=>{v.preventDefault();const b=f.querySelector('.forte');b.disabled=true;setTimeout(()=>b.disabled=false,1500);manda({acao,...Object.fromEntries([...new FormData(f)].map(([k,x])=>[k,+x]))}).catch(()=>{})};depois(f);return f};
@@ -40761,6 +40761,7 @@ class Sala:
         self.ativo, self.vez, self.uso = None, int(time.time()), time.monotonic()
         self.abertos = {}   # nome curto -> módulo do jogo
         self.pessoas = {}   # chave de cada aparelho -> {"nome", "voto", "visto"}
+        self.aparelhos = {}  # aparelho -> quando deu sinal
         self.tunel = {"link": None, "situacao": "abrindo", "processo": None}
         self.partida = None  # {"jogo", "codigo", "n"} quando a turma está em um jogo de servidor próprio
         self.codigos = {}    # jogo de servidor próprio -> código da última partida da turma
@@ -40890,6 +40891,15 @@ class Sala:
             del self.pessoas[k]
         return [p for p in self.pessoas.values() if agora - p["visto"] < 12 and p["nome"]]
 
+    def conta_aparelho(self, aparelho):
+        """Quem chega pelo link com o jogo já aberto não passa pela tela de entrada: aqui vale o aparelho, não o nome."""
+        agora = time.monotonic()
+        for k in [k for k, visto in self.aparelhos.items() if agora - visto > 25]:
+            del self.aparelhos[k]
+        if isinstance(aparelho, str) and re.fullmatch(r"[0-9a-f]{32}", aparelho) and len(self.aparelhos) < 4 * MAX_PESSOAS:
+            self.aparelhos[aparelho] = agora
+        return len(self.aparelhos)
+
     def estado(self, chave, manda):
         gente = self.quem_esta()
         e = {"ativo": self.ativo, "vez": self.vez, "votos": {n: [p["nome"] for p in gente if p["voto"] == n] for n in (*NOMES, *DE_FORA)},
@@ -40906,6 +40916,8 @@ class Sala:
         if self.so and rota == "estado" and d.get("vendo") is True and self.quieta:
             self.quieta = False
             self.acorda()
+        if rota == "aparelhos":
+            return {"n": self.conta_aparelho(d.get("aparelho"))}, 200
         if self.so and rota == "quieta":
             self.quieta = d.get("v") is True
             self.acorda()

@@ -71,7 +71,7 @@ A página inicial, a ficha de cada jogo, o perfil e as páginas da sala ficam na
 
 Não existe cadastro. Nome, favoritos, histórico, notas e conquistas ficam no navegador de cada pessoa, e dá para levar tudo a outro aparelho por um arquivo, na página do perfil.
 
-O ranking dos mais jogados e a média das notas vêm de `comunidade.py`, que soma o que cada aparelho jogou de verdade. Ele guarda só um número sorteado por aparelho, as vezes jogadas e as notas, sem nome nenhum. Enquanto não houver partidas suficientes, a página diz isso em vez de mostrar um ranking.
+O ranking dos mais jogados e a média das notas vêm de `comunidade.py`, que soma o que cada aparelho jogou de verdade. Ele guarda só um número sorteado por aparelho, as vezes jogadas e as notas, sem nome nenhum. A fileira só aparece quando pelo menos 5 jogos tiverem gente jogando.
 
 No plano gratuito do Render o disco é apagado a cada reinício. O ranking recomeça e volta a se completar conforme as pessoas abrem o site de novo. Para ele ficar guardado de vez, use um disco permanente e aponte a variável `DADOS_VITRINE` para um arquivo nele, como `/var/data/vitrine.db`.
 

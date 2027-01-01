@@ -19,7 +19,7 @@ export function ligaTurma(el) {
     if (botao.disabled) return;
     const antes = botao.innerHTML;
     erro.textContent = ""; botao.disabled = true; botao.textContent = espera;
-    try { await faz(); } catch (e) { erro.textContent = e.message; botao.disabled = false; botao.innerHTML = antes; return false; }
+    try { await faz(); } catch (e) { erro.textContent = e.message; botao.disabled = false; botao.innerHTML = antes; botao.focus(); return false; }
     setTimeout(() => { botao.disabled = false; botao.innerHTML = antes; }, 4000); // a página já está mudando
     return true;
   }

@@ -52,7 +52,7 @@ function diz(botao, texto) {
 $("#copia").onclick = async (e) => {
   const b = e.currentTarget;
   try { await navigator.clipboard.writeText(estado.link); } catch { getSelection().selectAllChildren($("#link")); document.execCommand("copy"); }
-  diz(b, "Copiado");
+  diz(b, "Copiado"); avisa("Link copiado.");
 };
 $("#manda").hidden = !navigator.share;
 $("#manda").onclick = () => navigator.share({ title: "Sala de Jogos", text: "Entre na minha sala de jogos", url: estado.link }).catch(() => {}); // a pessoa fechou a janela
@@ -124,7 +124,7 @@ function mostra(e) {
     sub: "O jogo mais votado aparece aqui. Se preferir, abra um da lista.",
     botao: (f) => `<button type="button" class="botao forte grande">${icone("jogar")}${f.length > 1 ? "Sortear e abrir" : `Abrir ${esc(porId(f[0]).nome)}`}</button>`,
   });
-  for (const el of document.querySelectorAll(".jogo")) el.classList.toggle("parou", e.andando.includes(el.dataset.k));
+  for (const el of document.querySelectorAll(".jogo")) { const sim = e.andando.includes(el.dataset.k); el.classList.toggle("parou", sim); $(`#e-${el.dataset.k}`).textContent = sim ? "Ficou no meio." : ""; }
 }
 if (!BASE) $("#cai").textContent = "O programa foi fechado. Abra de novo para continuar.";
 for (const x of document.querySelectorAll("[data-icone]")) x.insertAdjacentHTML("afterbegin", icone(x.dataset.icone));

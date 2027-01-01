@@ -43,6 +43,7 @@ class Vitrine:
         self.versao, self.versao_imagens = (_marca(d[n] for n in sorted(d)) for d in (codigo, imagens))
         self.arquivos = {n: (TIPOS[Path(n).suffix], dados, gzip.compress(dados, 9) if n.endswith((".css", ".js")) else None)
                          for n, dados in {**codigo, **imagens}.items()}
+        self.capa = catalogo["destaques"][0]
         self.paginas = {a.stem: self._veste(a.read_text(encoding="utf-8")) for a in PASTA.glob("*.html")}
 
     @staticmethod
@@ -52,7 +53,7 @@ class Vitrine:
     def _veste(self, pagina):
         """Põe nos moldes o que só se sabe com o site ligado. %ANIMACOES% roda antes de tudo, por isso vai dentro da página."""
         return pagina.replace("%ANIMACOES%", self.arquivos["js/animacoes.js"][1].decode()) \
-            .replace("%V%", "/vitrine/" + self.versao).replace("%IMAGENS%", "/vitrine/" + self.versao_imagens)
+            .replace("%V%", "/vitrine/" + self.versao).replace("%IMAGENS%", "/vitrine/" + self.versao_imagens).replace("%CAPA%", self.capa)
 
     def pagina(self, nome, **trocas):
         texto = self.paginas[nome]

@@ -7,19 +7,28 @@ const daAba = (k, v) => { try { if (v === undefined) return JSON.parse(sessionSt
 
 // ---------- O tempo de jogo ----------
 
-// O telão do quiz e da Carreira NBA só mostra a partida: quem joga está em /jogar, às vezes no mesmo computador
-const TELAO = ["quiz", "carreira"].includes(JOGO) && !window.SOZINHO && !location.pathname.endsWith("/jogar");
-const P = new URLSearchParams(location.search), CONVIDADO = P.has("turma") || P.has("room");
+// O telão do quiz e da Carreira NBA só mostra a partida; quem joga pode estar em outra janela do mesmo computador.
+// O endereço é igual para os convidados, mas só a tela de quem joga pergunta o nome
+const TELAO = ["quiz", "carreira"].includes(JOGO) && !window.SOZINHO && !document.getElementById("nome");
+const SALA = /^\/[A-Za-z0-9]{5}(?=\/|$)/.exec(location.pathname)?.[0];
 
-/** Está com amigos? Nos jogos de rota própria até quem joga só ganha código de sala: vale a gente que está nela. */
+let juntos = 0; // quantos aparelhos estão nesta sala agora
+async function olhaSala() {
+  try {
+    const r = await fetch(SALA + "/central/aparelhos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aparelho: perfil().aparelho }) });
+    if (r.ok) juntos = (await r.json()).n;
+  } catch { /* sem internet: fica o que já se sabia */ }
+}
+
+/** Está com amigos? Ter aberto uma sala não basta: vale a gente que está nela. */
 function comTurma() {
   /* global state, snapshot, E */ // o estado da partida, que cada um destes jogos deixa à vista na página
-  if (CONVIDADO) return true;
-  if (JOGO === "top100") return typeof state !== "undefined" && !!state && state.mode !== "solo";
+  if (JOGO === "top100") return typeof state !== "undefined" && state?.players?.length > 1;
   if (JOGO === "vida") return typeof snapshot !== "undefined" && snapshot?.humanos > 1;
   if (JOGO === "donos") return typeof E !== "undefined" && E?.humanos?.length > 1;
   if (JOGO === "vigilia") return document.querySelectorAll("#sGente li:not(.fora)").length > 1;
-  return !window.SOZINHO; // as salas da turma; o Quem Sou Eu? e o Desenho e Mímica são jogados em roda
+  if (SALA && JOGO !== "sou") return !window.SOZINHO && juntos > 1;
+  return !window.SOZINHO; // o Quem Sou Eu? e o Desenho e Mímica são jogados em roda, em volta de um aparelho
 }
 
 function contaTempo() {
@@ -31,7 +40,8 @@ function contaTempo() {
   const entrega = () => {
     const s = Math.floor(t.segundos);
     if (!s || (!t.valeu && s < NO_MINIMO)) return;
-    const vezes = () => perfil().jogos[JOGO]?.vezes || 0, tinha = vezes(), novas = jogou(JOGO, s, comTurma());
+    const vezes = () => perfil().jogos[JOGO]?.vezes || 0, tinha = vezes(), turma = !t.turma && comTurma(), novas = jogou(JOGO, s, turma);
+    if (turma) t.turma = true;
     t.segundos -= s; t.valeu = true;
     if (novas.length) daAba("sala-aviso", [...(daAba("sala-aviso") || []), ...novas.map(({ nome, metal }) => ({ nome, metal }))]);
     if (vezes() > tinha) import("./comunidade.js").then((c) => c.sincroniza()).catch(() => {});
@@ -43,6 +53,7 @@ function contaTempo() {
     if (passou <= 0 || passou > 3000) return; // o relógio pulou, ou o computador dormiu
     t.segundos += passou / 1000; t.em = agora;
   };
+  if (SALA && !window.SOZINHO) { olhaSala(); setInterval(() => document.hidden || olhaSala(), 8000); }
   const sai = () => { soma(); entrega(); daAba("sala-tempo", t); };
 
   setInterval(() => {
@@ -165,8 +176,9 @@ function avisa() {
 
 // Primeiro os cantos, depois as beiradas, de cima e de baixo para o meio
 const CANTOS = [[1, 0], [1, 1], [0, 0], [0, 1], ...[.08, .92, .16, .84, .24, .76, .32, .68, .42, .58].flatMap((v) => [[1, v], [0, v]])];
-// No bar e na Vigília a cena 3D ocupa a tela toda, com as cartas e o direcional embaixo. No truco, a direita tem o placar das rodadas
-const SERVE = { bar: (h, v) => v < .4, vigilia: (h, v) => v < .55, truco: (h, v) => !h || v % 1 === 0 }[JOGO];
+// No bar e na Vigília a cena 3D ocupa a tela toda, com as cartas e o direcional embaixo. No truco, a direita tem o
+// placar das rodadas; no aluguel, a esquerda tem o tabuleiro
+const SERVE = { bar: (h, v) => v < .4, vigilia: (h, v) => v < .55, truco: (h, v) => !h || v % 1 === 0, aluguel: (h, v) => h || v === 1 }[JOGO];
 const LUGARES = SERVE ? CANTOS.filter(([h, v]) => SERVE(h, v)) : CANTOS;
 const ABRE = "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5", FECHA = "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5";
 
@@ -176,8 +188,9 @@ function telaCheia() {
   if (!pede || !larga || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
   if (matchMedia("(display-mode:standalone),(display-mode:fullscreen)").matches && !cheia() || navigator.standalone) return;
 
+  const MOUSE = matchMedia("(hover:hover)").matches; // no toque, o navegador deixa o :hover ligado depois que o dedo sai
   const LADO = 44, [d, s] = caixa(`button{display:grid;place-content:center;width:${LADO}px;height:${LADO}px;padding:0;border:0;border-radius:11px;cursor:pointer;background:#141a38;color:#f3f1ff;opacity:.6;box-shadow:0 0 0 1.5px #f3f1ff80;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
-    button:hover,button:focus-visible{opacity:1}button:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}
+    button:focus-visible{opacity:1}@media(hover:hover){button:hover{opacity:1}}button:focus-visible{outline:3px solid #ffd45c;outline-offset:2px}
     svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.400;stroke-linecap:round;stroke-linejoin:round}`, '<button type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>');
   const b = s.querySelector("button"), desenho = s.querySelector("path");
   const mostra = () => {
@@ -200,7 +213,7 @@ function telaCheia() {
   const olha = () => {
     if (document.hidden) return;
     d.hidden = !!document.pointerLockElement; // com o mouse preso no jogo não dá para clicar
-    if (d.hidden || b.matches(":hover,:focus-visible")) return;
+    if (d.hidden || b.matches(MOUSE ? ":hover,:focus-visible" : ":focus-visible")) return;
     const agora = document.body.dataset.fase + "," + document.documentElement.scrollHeight;
     if (agora !== tela) { tela = agora; rolagem = scrollY; tomado = 1; } // mudou a tela do jogo, não foi a pessoa que rolou
     if (!onde) return poe();

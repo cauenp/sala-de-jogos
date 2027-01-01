@@ -1,6 +1,6 @@
 // O programa da página inicial: lê o endereço, mostra a tela certa e cuida da barra do topo.
-import { $, porId, esc, icone, emblema, medalha, avisa, calmo, vazio, ajeitaFileiras } from "./pecas.js";
-import { perfil, nome, confereConquistas } from "./perfil.js";
+import { $, porId, esc, icone, emblema, medalha, nota, avisa, calmo, vazio, ajeitaFileiras, foca } from "./pecas.js";
+import { perfil, nome, le, confereConquistas } from "./perfil.js";
 import { salaFechada, minhaSala, jogaSozinho } from "./partida.js";
 import * as comunidade from "./comunidade.js";
 import { inicio, populares } from "./inicio.js";
@@ -12,7 +12,7 @@ import { acendeSala, formularioTurma, ligaTurma } from "./turma.js";
 const tela = $("#tela"), busca = $("#busca"), { sala, minha } = document.documentElement.dataset;
 const TITULOS = { inicio: "Sala de Jogos", jogos: "Jogos", turma: "Jogar com a turma", favoritos: "Favoritos", perfil: "Seu perfil" };
 const rolagem = new Map(); // onde a pessoa estava em cada tela, para o botão de voltar
-let atual = null, embaixo = "#/", dentro = 0;
+let atual = null, embaixo = "#/", pintura = 0, naTela = "";
 
 function turma(el) {
   acendeSala("#5be3ff");
@@ -22,20 +22,27 @@ function turma(el) {
   ligaTurma(el);
 }
 
+// Cada passo do histórico leva um número: assim dá para saber se "voltar" ainda fica dentro do site
+let passo = history.state?.n ?? 0;
+function numera() {
+  if (history.state?.n == null) history.replaceState({ n: passo + 1 }, "");
+  passo = history.state.n;
+}
+
 /** O endereço depois do #: a tela e o que ela recebe. */
 function leEndereco() {
   const h = location.hash;
   if (h === "#sobrevivencia") return { tela: "jogo", jogo: "vigilia" }; // o endereço antigo da aba, que a Última Vigília ainda usa
   const [, caminho, resto = ""] = /^#\/([^?]*)\??(.*)$/.exec(h) || [, ""];
   const [nomeTela, jogo] = caminho.split("/");
-  return { tela: nomeTela === "jogo" ? "jogo" : TITULOS[nomeTela] ? nomeTela : "inicio", jogo, pedido: new URLSearchParams(resto) };
+  return { tela: nomeTela === "jogo" ? "jogo" : Object.hasOwn(TITULOS, nomeTela) ? nomeTela : "inicio", jogo, pedido: new URLSearchParams(resto) };
 }
 /** Muda um pedaço da busca no endereço, sem encher o histórico a cada letra. */
 function trocaPedido(muda) {
   const p = new URLSearchParams(leEndereco().tela === "jogos" ? leEndereco().pedido : "");
   for (const [k, v] of Object.entries(muda)) if (v) p.set(k, v); else p.delete(k);
   const novo = "#/jogos" + (String(p) ? "?" + p : "");
-  if (atual === "jogos") history.replaceState(null, "", novo); else history.pushState(null, "", novo);
+  if (atual === "jogos") history.replaceState(history.state, "", novo); else history.pushState({ n: ++passo }, "", novo);
   mostra();
 }
 
@@ -51,23 +58,32 @@ function mostra() {
     return;
   }
   if (e.tela === "jogo") e.tela = "inicio";
-  const voltou = $("#ficha").open && location.hash === embaixo && atual === e.tela;
+  const voltou = !["favoritos", "perfil"].includes(e.tela) && $("#ficha").open && location.hash === embaixo && atual === e.tela;
   fechaFicha();
   document.title = e.tela === "inicio" ? "Sala de Jogos" : TITULOS[e.tela] + " | Sala de Jogos";
   if (!voltou) {
-    const mudou = atual !== e.tela, desenha = () => {
+    const vez = ++pintura, mudou = atual !== e.tela, entrou = mudou && atual, desenha = () => {
+      if (vez !== pintura) return; // já pediram outra tela
       if (mudou) tela.innerHTML = "";
       pinta(e);
+      naTela = location.hash;
       if (mudou) scrollTo(0, rolagem.get(location.hash) || 0);
+      if (entrou && document.activeElement !== busca) foca($("h1", tela));
     };
     tela.dataset.tela = e.tela;
-    if (mudou && atual && document.startViewTransition && !calmo()) document.startViewTransition(desenha); else desenha();
+    if (mudou && atual && document.startViewTransition && !calmo()) document.startViewTransition(desenha).ready.catch(() => {}); else desenha();
   }
   atual = e.tela; embaixo = location.hash;
   if (document.activeElement !== busca) busca.value = e.pedido?.get("q") || "";
   for (const a of document.querySelectorAll("[data-para]")) if (a.dataset.para === atual) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
 }
-const saiDaFicha = () => { if (dentro > 0) history.back(); else location.hash = "#/"; };
+const saiDaFicha = () => { if (passo > 0) history.back(); else location.hash = "#/"; };
+
+/** As notas chegam depois da página: entram nos cartões que já estão na tela, sem redesenhar nada. */
+function poeNotas() {
+  for (const c of tela.querySelectorAll(".cartao")) if (!$(".nota", c)) $("h3", c).insertAdjacentHTML("afterend", nota($(".gosta", c).dataset.gosta));
+  for (const d of tela.querySelectorAll(".palco .dados")) if (!$(".nota", d)) d.insertAdjacentHTML("afterbegin", nota($("[data-joga]", d.parentNode).dataset.joga));
+}
 
 function topo() {
   const p = perfil();
@@ -86,7 +102,7 @@ function ligaInstalar() {
 function soRecado() {
   const r = salaFechada(sala, minha);
   document.body.classList.add("recado-sala");
-  tela.innerHTML = vazio(r.titulo, r.texto, `<p class="erro" role="alert"></p>${r.espera ? '<a class="botao" href="/">Ir para o começo</a>' : ""}`);
+  tela.innerHTML = `<h1 class="so-leitor">Sala de Jogos</h1>` + vazio(r.titulo, r.texto, `<p class="erro" role="alert"></p>${r.espera ? '<a class="botao" href="/">Ir para o começo</a>' : ""}`);
   r.falha?.catch((e) => { $(".erro", tela).textContent = e.message; $(".vazio", tela).insertAdjacentHTML("beforeend", '<a class="botao" href="/">Ir para o começo</a>'); });
 }
 
@@ -99,7 +115,7 @@ function comeca() {
   if (sala) return soRecado();
   ligaInstalar();
   ligaFicha(saiDaFicha);
-  $("#procura").onsubmit = (e) => { e.preventDefault(); const primeiro = $("#resultado .cartao .capa"); if (busca.value.trim() && primeiro) primeiro.click(); else trocaPedido({ q: busca.value.trim() }); busca.blur(); };
+  $("#procura").onsubmit = (e) => { e.preventDefault(); const primeiro = $("#resultado .cartao .capa"); if (busca.value.trim() && primeiro) primeiro.click(); else { trocaPedido({ q: busca.value.trim() }); if (matchMedia("(pointer: coarse)").matches) busca.blur(); } };
   busca.oninput = () => trocaPedido({ q: busca.value.trim() });
   addEventListener("keydown", (e) => {
     if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.target.closest("input,textarea,select") && !$("#ficha").open) { e.preventDefault(); busca.focus(); }
@@ -110,20 +126,30 @@ function comeca() {
     if (!b || b.disabled) return;
     const antes = b.innerHTML;
     b.disabled = true; b.textContent = "Abrindo…";
-    try { await jogaSozinho(b.dataset.joga); } catch (x) { avisa(esc(x.message), "ruim"); b.disabled = false; b.innerHTML = antes; }
+    try { await jogaSozinho(b.dataset.joga); } catch (x) { avisa(esc(x.message), "ruim"); b.disabled = false; b.innerHTML = antes; b.focus(); }
   });
-  addEventListener("perfil", (e) => { topo(); for (const c of e.detail.novas) avisa(`${medalha(c, true)}<span><strong>${c.nome}</strong><small>Conquista nova</small></span>`, "premio"); });
-  addEventListener("hashchange", () => { dentro++; mostra(); });
-  addEventListener("scroll", () => { if (!$("#ficha").open) rolagem.set(location.hash, scrollY); }, { passive: true });
+  addEventListener("perfil", (e) => {
+    topo();
+    const { novas, falhou } = e.detail;
+    if (falhou) return avisa("Este navegador não deixa guardar o perfil.", "ruim");
+    if (novas.length > 2) return avisa(`${medalha(novas.at(-1), true)}<span><strong>${novas.length} conquistas novas</strong><small>Veja no seu perfil</small></span>`, "premio");
+    for (const c of novas) avisa(`${medalha(c, true)}<span><strong>${c.nome}</strong><small>Conquista nova</small></span>`, "premio");
+  });
+  addEventListener("hashchange", () => { numera(); mostra(); });
+  // O perfil mudou em outra aba
+  addEventListener("storage", (e) => { if (["sala-perfil", "sala-nome"].includes(e.key)) { topo(); if (!$("#ficha").open && !$(".editar[open]")) pinta(leEndereco()); } });
+  addEventListener("scroll", () => { if (!$("#ficha").open) rolagem.set(naTela, scrollY); }, { passive: true });
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // voltou de um jogo: o histórico mudou
+  if (history.state?.n == null) history.replaceState({ n: 0 }, "");
   mostra();
-  confereConquistas();
+  if (le("sala-perfil")) confereConquistas();
   (async () => {
     if (Object.keys(perfil().jogos).length) await comunidade.sincroniza();
     await comunidade.busca();
     const p = $("#populares");
     if (p) p.innerHTML = populares(perfil()); else if (atual === "jogos") pinta(leEndereco());
     if (p) ajeitaFileiras(p);
+    poeNotas();
     atualizaFicha();
   })();
 }

@@ -1,5 +1,5 @@
 // A tela de quem recebeu o link: diz o nome, vota e espera o jogo abrir.
-import { $, porId, esc } from "./pecas.js";
+import { $, porId, esc, foca } from "./pecas.js";
 import { le, guarda } from "./perfil.js";
 import { BASE, pede, entra, olha, vai, saindo, caiu, rotaDe, telao, pinta, montaJogos } from "./votacao.js";
 
@@ -10,7 +10,7 @@ async function entrar(nome) {
   let erro;
   try {
     const [codigo, r] = await entra(nome);
-    if (codigo === 200) { guarda("sala-nome", nome.trim()); scrollTo(0, 0); return mostra(r); }
+    if (codigo === 200) { guarda("sala-nome", nome.trim()); scrollTo(0, 0); mostra(r); foca($("#junto h1")); return; }
     erro = r.erro;
   } catch { erro = "Não consegui falar com a sala. Confira sua internet."; }
   $("#entrada").hidden = false;
@@ -23,7 +23,7 @@ async function vota(jogo) {
 }
 montaJogos("Votar em", vota);
 let meu = null;
-$("#tira").onclick = () => meu && vota(meu); // votar de novo no mesmo jogo tira o voto
+$("#tira").onclick = async () => { const jogo = meu; if (!jogo) return; await vota(jogo); $(`.jogo[data-k="${jogo}"] button`).focus({ preventScroll: true }); }; // votar de novo no mesmo jogo tira o voto
 
 function meuVoto(voto) {
   if (voto === meu && $("#voto").dataset.pronto) return;

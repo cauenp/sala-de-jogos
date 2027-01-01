@@ -12,12 +12,12 @@ export const DA_SALA = JOGOS.filter((j) => j.abre !== "presencial" && j.id !== "
 
 // ---------- Falar com a sala ----------
 
-let chave = le("sala-chave"), indo = false, mexeu = 0;
+let chave = le("sala-chave"), indo = false, mexeu = 0, olhando = false;
 export async function pede(rota, d = {}) {
   const muda = rota !== "estado";
   if (muda) mexeu++;
   try {
-    const r = await fetch(`${BASE}/central/${rota}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chave, ...d }) });
+    const r = await fetch(`${BASE}/central/${rota}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chave, ...d }), signal: muda ? undefined : AbortSignal.timeout(10e3) });
     return [r.status, await r.json()];
   } finally { if (muda) mexeu++; }
 }
@@ -30,9 +30,11 @@ export const caiu = (sim) => { $("#cai").hidden = !sim; };
 
 /** Pergunta como a sala está. Se um jogo abriu ou a sala fechou, a página muda sozinha. */
 export async function olha(mostra) {
+  if (olhando) return; // com a internet lenta, uma pergunta de cada vez
+  olhando = true;
   const antes = mexeu;
   let codigo, e;
-  try { [codigo, e] = await pede("estado"); } catch { return caiu(true); }
+  try { [codigo, e] = await pede("estado"); } catch { return caiu(true); } finally { olhando = false; }
   if (indo) return;
   if (codigo > 399) return location.reload();
   caiu(false);
@@ -50,7 +52,16 @@ export const rotaDe = (jogo, codigo) => `${porId(jogo).rota}?turma=${SALA || "lo
 // ---------- Gente e votos ----------
 
 /** Cada nome tem sempre a mesma cor, na lista de gente e nas fichas de voto. */
-const corDe = (nome) => CORES[[...nome].reduce((h, l) => (h * 31 + l.charCodeAt()) % 997, 0) % CORES.length];
+const cores = new Map();
+/** A cor sai do nome; se alguém já estiver com ela, vai para a próxima livre. */
+function corDe(nome) {
+  if (!cores.has(nome)) {
+    const comeco = [...nome].reduce((h, l) => (h * 31 + l.charCodeAt()) % 997, 0), usadas = new Set(cores.values());
+    const fila = CORES.map((_, i) => CORES[(comeco + i) % CORES.length]);
+    cores.set(nome, fila.find((c) => !usadas.has(c)) || fila[0]);
+  }
+  return cores.get(nome);
+}
 /** Só mexe em quem chegou ou saiu, para os outros não se mexerem de novo. */
 function acerta(el, nomes, desenha, anima) {
   const tem = new Map([...el.children].map((x) => [x.dataset.n, x]));
@@ -96,7 +107,9 @@ export function telao(marca, jogos, texto) {
   const t = $("#telao");
   t.classList.toggle("apagado", !jogos.length);
   t.style.setProperty("--jogo", jogos.length ? porId(jogos[0]).cor : "#7a5cff");
+  const dentro = t.contains(document.activeElement);
   t.innerHTML = `<div class="imagens">${jogos.slice(0, 3).map(imagem).join("")}</div><div class="texto">${texto}</div>`;
+  if (dentro) $("button, a", t)?.focus({ preventScroll: true });
   acendeSala(jogos.length ? porId(jogos[0]).cor : "#7a5cff");
 }
 function votacao(e, sub, botao) {
@@ -124,7 +137,7 @@ export function montaJogos(verbo, aoTocar) {
   $("#tipos").innerHTML = `<button type="button" data-tipo="" aria-pressed="true">Todos</button>${tipos.map(([t, n]) => `<button type="button" data-tipo="${t}" aria-pressed="false">${n}</button>`).join("")}`;
   el.innerHTML = DA_SALA.map((k) => {
     const j = porId(k);
-    return `<div class="jogo" data-k="${k}" style="--jogo:${j.cor}"><button type="button" aria-label="${verbo} ${esc(j.nome)}" aria-describedby="r-${k}"><span class="tela">${capa(k)}</span><strong>${esc(j.nome)}</strong><small class="resumo" id="r-${k}">${esc(j.resumo)}</small><small class="cabem">${esc(j.jogadores.texto)}</small></button><div class="fichas"></div></div>`;
+    return `<div class="jogo" data-k="${k}" style="--jogo:${j.cor}"><button type="button" aria-label="${verbo} ${esc(j.nome)}" aria-describedby="e-${k} r-${k} c-${k}"><span class="tela">${capa(k)}</span><strong>${esc(j.nome)}</strong><small class="resumo" id="r-${k}">${esc(j.resumo)}</small><span id="e-${k}" hidden></span><small class="cabem" id="c-${k}">${esc(j.jogadores.texto)}</small></button><div class="fichas"></div></div>`;
   }).join("");
   el.addEventListener("click", (e) => { const b = e.target.closest(".jogo > button"); if (b && !indo) aoTocar(b.parentNode.dataset.k); });
 
@@ -134,13 +147,14 @@ export function montaJogos(verbo, aoTocar) {
     let quantos = 0;
     for (const x of el.children) { x.hidden = !achados.has(x.dataset.k); quantos += !x.hidden; }
     $("#nada").hidden = !!quantos;
+    $("#achou").textContent = plural(quantos, "jogo encontrado", "jogos encontrados");
   };
   $("#nada").innerHTML = vazio("Nenhum jogo encontrado", "Confira a escrita ou procure em outro tipo.", '<button type="button" class="botao" data-limpa>Ver todos os jogos</button>');
   const escolheTipo = (t) => { tipo = t; for (const b of $("#tipos").children) b.setAttribute("aria-pressed", b.dataset.tipo === t); filtra(); };
   $("#busca").oninput = filtra;
   $("#procura").onsubmit = (e) => { e.preventDefault(); $("#busca").blur(); };
   $("#tipos").onclick = (e) => { const b = e.target.closest("[data-tipo]"); if (b) escolheTipo(b.dataset.tipo); };
-  $("#nada").onclick = (e) => { if (e.target.closest("[data-limpa]")) { $("#busca").value = ""; escolheTipo(""); } };
+  $("#nada").onclick = (e) => { if (e.target.closest("[data-limpa]")) { $("#busca").value = ""; escolheTipo(""); $("#busca").focus(); } };
 }
 
 // ---------- O que toda página da sala faz ao abrir ----------

@@ -5,7 +5,7 @@
 .palco.sim { opacity: 1; visibility: visible; transition: opacity .6s; }
 .palco > img { position: absolute; right: 0; top: 0; height: 100%; width: 74%; object-fit: cover; -webkit-mask: linear-gradient(90deg, transparent, #000 46%); mask: linear-gradient(90deg, transparent, #000 46%); }
 .palco .texto { position: relative; display: grid; gap: 14px; align-content: end; height: 100%; max-width: min(560px, 50%); padding: clamp(22px, 3.4vw, 52px); }
-.palco h2 { font: 400 clamp(36px, 4.7vw, 68px)/.98 var(--letreiro); text-wrap: balance; text-shadow: 0 2px 18px color-mix(in srgb, var(--noite) 70%, transparent); }
+.palco h2 { font: 400 clamp(36px, 4.7vw, 68px)/1.1 var(--letreiro); text-wrap: balance; text-shadow: 0 2px 18px color-mix(in srgb, var(--noite) 70%, transparent); }
 .palco .texto > p { font-size: clamp(16px, 1.3vw, 19px); max-width: 42ch; }
 .palco .dados { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 15px !important; font-weight: 700; color: color-mix(in srgb, var(--jogo), #fff 35%); }
 .palco.sim .texto > * { animation: entra .6s calc(var(--n, 0) * 70ms) var(--sai) backwards; }
@@ -37,7 +37,7 @@
 .tipos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .tipos a { position: relative; display: grid; align-content: end; min-height: 172px; padding: 16px 18px; border-radius: var(--canto); overflow: hidden; background: color-mix(in oklab, var(--jogo) 24%, var(--noite)); transition: background-color .25s; }
 .tipos strong, .tipos small { position: relative; z-index: 4; }
-.tipos strong { font: 400 clamp(17px, 1.6vw, 22px)/1.1 var(--letreiro); }
+.tipos strong { font: 400 clamp(14px, 1.6vw, 22px)/1.1 var(--letreiro); }
 .tipos small { color: color-mix(in srgb, var(--jogo), #fff 45%); font-size: 14px; }
 .leque { position: absolute; right: -14px; top: -12px; width: 100%; height: 96px; }
 .leque img { position: absolute; right: calc(var(--k) * 62px); top: calc(var(--k) * 6px); width: 148px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; transform: rotate(calc(6deg - var(--k) * 7deg)); box-shadow: 0 6px 18px #0008; transition: transform .35s var(--mola); }
@@ -73,7 +73,7 @@
 @keyframes some { from { opacity: 0; } }
 html:has(#ficha[open]) { overflow: hidden; }
 #ficha .topo { position: relative; aspect-ratio: 16/6.6; background: color-mix(in srgb, var(--jogo) 18%, var(--noite)); overflow: hidden; }
-#ficha .topo > img { width: 100%; height: 100%; object-fit: cover; }
+#ficha .topo > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 #ficha .topo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 20%, color-mix(in srgb, var(--noite) 70%, transparent) 64%, var(--noite)); }
 #ficha .fecha { position: absolute; right: 14px; top: 14px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; display: grid; place-content: center; background: #0b0f24cc; }
 #ficha .titulo { position: absolute; inset: auto clamp(18px, 3vw, 36px) 12px; z-index: 1; }
@@ -87,6 +87,8 @@ html:has(#ficha[open]) { overflow: hidden; }
 .telas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .telas a { border-radius: 11px; overflow: hidden; box-shadow: 0 0 0 1px var(--risco); }
 #ficha h3 { font-size: 18px; margin-bottom: 8px; }
+#ficha .principal > h3 { margin-bottom: -16px; }
+#ficha dd::first-letter, .historico small::first-letter { text-transform: uppercase; }
 #ficha ol { counter-reset: passo; display: grid; gap: 10px; max-width: 65ch; }
 #ficha ol li { counter-increment: passo; display: grid; grid-template-columns: 26px 1fr; }
 #ficha ol li::before { content: counter(passo); font-weight: 700; color: var(--jogo); }
@@ -175,9 +177,11 @@ html:has(#ficha[open]) { overflow: hidden; }
   .acoes-turma > .botao:not(.leve) { width: 100%; }
   .tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .tipos a { min-height: 138px; padding: 12px 14px; }
+  .tipos strong { font-size: clamp(12px, 3.9vw, 18px); }
+  .fila [data-vai] { min-height: 44px; }
   .leque img { width: 104px; right: calc(var(--k) * 38px); }
   .filtros { display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 20px; }
-  .escolhas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .escolhas { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: end; }
   .escolhas select { width: 100%; padding-inline: 8px; text-overflow: ellipsis; }
   .escolhas label { font-size: 13px; min-width: 0; }
   .passos { grid-template-columns: 1fr; }
@@ -187,7 +191,7 @@ html:has(#ficha[open]) { overflow: hidden; }
   #ficha .jogar .botao { width: 100%; }
   #ficha .campo input { max-width: none; }
   .identidade { grid-template-columns: auto minmax(0, 1fr); }
-  .quem h1 { font-size: 27px; }
+  .quem h1 { font-size: clamp(21px, 7vw, 27px); }
   .editar { grid-column: 1/-1; }
   .numeros { grid-template-columns: 1fr 1fr; }
   .numeros > div { padding: 14px 12px; }
@@ -198,3 +202,34 @@ html:has(#ficha[open]) { overflow: hidden; }
   .historico img { width: 76px; }
   .historico a { gap: 12px; }
 }
+
+/* Computador largo: os seletores sobem para o lado do título, e "Editar perfil" não sai do lugar */
+@media (min-width: 1181px) {
+  #tela[data-tela=jogos] .filtros { position: relative; }
+  #tela[data-tela=jogos] .escolhas { position: absolute; right: 0; bottom: calc(100% + 24px); }
+}
+@media (min-width: 761px) {
+  .identidade { position: relative; }
+  .editar[open] summary { position: absolute; right: 0; top: calc(clamp(84px, 10vw, 124px) / 2 - 23px); }
+  .editar[open] form { margin-top: 0; }
+}
+
+/* No celular, favoritar e copiar o link vêm logo depois de jogar */
+@media (max-width: 760px) {
+  #ficha .corpo { display: flex; flex-direction: column; gap: 22px; }
+  #ficha .principal, #ficha aside { display: contents; }
+  #ficha .jogar { order: -2; }
+  #ficha .guardar { order: -1; }
+}
+
+/* Cores vivas mesmo escuras: misturadas direto com o azul da noite, elas viram marrom. Sem oklch, valem as de cima */
+@supports (color: oklch(from red l c h)) {
+  .palco { background: oklch(from var(--jogo) .25 min(c, .07) h); }
+  .tipos a { background: linear-gradient(160deg, oklch(from var(--jogo) .46 min(c, .13) h), oklch(from var(--jogo) .25 min(c, .07) h)); }
+  body::before { background: radial-gradient(70% 60% at 72% 0, oklch(from var(--luz-sala) .5 min(c, .14) h / .5), transparent), radial-gradient(50% 46% at 8% 4%, oklch(from var(--luz-sala) .5 min(c, .14) h / .25), transparent); }
+  @media (hover: hover) { .tipos a:hover { background: linear-gradient(160deg, oklch(from var(--jogo) .54 min(c, .14) h), oklch(from var(--jogo) .3 min(c, .08) h)); } }
+}
+
+/* Celular deitado: a capa da ficha não pode empurrar o botão de jogar para fora da tela */
+@media (max-height: 500px) and (min-width: 761px) { #ficha .topo { aspect-ratio: auto; height: 150px; } }
+@media (max-width: 340px) { .escolhas select { padding-inline: 5px; } }

@@ -2,21 +2,21 @@
 @font-face { font-family: Letreiro; src: url(fontes/letreiro.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: Albert; font-weight: 500; src: url(fontes/albert-500.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: Albert; font-weight: 700; src: url(fontes/albert-700.woff2) format("woff2"); font-display: swap; }
-@property --luz-sala { syntax: "<color>"; inherits: true; initial-value: #7a5cff; }
+@property --luz-sala { syntax: "<color>"; inherits: false; initial-value: #7a5cff; }
 
 :root {
   color-scheme: dark;
   --noite: #0b0f24; --parede: #141a3a; --balcao: #1c2450; --risco: #2c3670; --risco-forte: #5b67ab;
   --luz: #f3f1ff; --suave: #b0b7de; --ficha: #ffd45c; --tinta: #111737; --perigo: #ff9a8c;
   --letreiro: Letreiro, Impact, sans-serif;
-  --borda: clamp(16px, 3.6vw, 56px); --largura: 1480px;
+  --borda: max(clamp(16px, 3.6vw, 56px), env(safe-area-inset-left), env(safe-area-inset-right)); --largura: 1480px;
   --canto: 14px; --canto-menor: 9px;
   --mola: cubic-bezier(.2, 1.3, .4, 1); --sai: cubic-bezier(.2, .8, .3, 1);
   --topo: 68px; --baixo: 0px;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--noite); scroll-padding-top: calc(var(--topo) + 16px); -webkit-text-size-adjust: 100%; }
+html { background: var(--noite); scroll-padding-block: calc(var(--topo) + 16px) 86px; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip;
   color: var(--luz); font: 500 16px/1.5 Albert, system-ui, sans-serif;
@@ -24,7 +24,7 @@ body {
 }
 /* A luz do salão. Fica parada no alto da página e só muda de cor */
 body::before {
-  content: ""; position: absolute; inset: 0 0 auto; height: 900px; z-index: -1; pointer-events: none;
+  --luz-sala: inherit; content: ""; position: absolute; inset: 0 0 auto; height: 900px; z-index: -1; pointer-events: none;
   background: radial-gradient(70% 60% at 72% 0, color-mix(in srgb, var(--luz-sala) 30%, transparent), transparent), radial-gradient(50% 46% at 8% 4%, color-mix(in srgb, var(--luz-sala) 15%, transparent), transparent);
 }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
@@ -40,7 +40,11 @@ button, summary, select, [role=radio] { cursor: pointer; touch-action: manipulat
 button { border: 0; background: none; padding: 0; }
 button:disabled { cursor: default; opacity: .5; }
 :focus-visible { outline: 3px solid var(--ficha); outline-offset: 3px; border-radius: 6px; }
-main:focus { outline: none; }
+main:focus, h1[tabindex="-1"]:focus { outline: none; }
+/* Guarda o lugar do que o programa ainda vai pôr, para a página não pular ao carregar */
+#tela:empty { min-height: 100dvh; }
+[data-icone]:not(:has(.icone))::before { content: ""; width: 22px; height: 22px; flex: none; }
+#procura [data-icone]::before { display: none; }
 ::selection { background: var(--ficha); color: var(--tinta); }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .pula { position: fixed; left: 12px; top: -60px; z-index: 90; background: var(--ficha); color: var(--tinta); font-weight: 700; padding: 12px 18px; border-radius: var(--canto-menor); }
@@ -51,7 +55,7 @@ main { flex: 1; width: 100%; max-width: calc(var(--largura) + 2 * var(--borda));
 
 /* A barra do topo */
 .barra { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: clamp(10px, 2vw, 28px); min-height: var(--topo); padding: 10px max(var(--borda), calc((100vw - var(--largura)) / 2)); background: color-mix(in srgb, var(--noite) 88%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid color-mix(in srgb, var(--risco) 60%, transparent); }
-.marca { display: flex; align-items: center; gap: 11px; flex: none; font: 400 21px/1 var(--letreiro); white-space: nowrap; }
+.marca { min-width: 44px; min-height: 44px; display: flex; align-items: center; gap: 11px; flex: none; font: 400 21px/1 var(--letreiro); white-space: nowrap; }
 .marca img { border-radius: 9px; }
 .menu { display: flex; gap: 2px; }
 .menu a { padding: 11px 13px; font-weight: 700; color: var(--suave); white-space: nowrap; position: relative; transition: color .2s; }
@@ -64,7 +68,7 @@ main { flex: 1; width: 100%; max-width: calc(var(--largura) + 2 * var(--borda));
 #busca { width: 100%; height: 44px; border: 1px solid var(--risco-forte); border-radius: var(--canto-menor); background: var(--parede); padding: 0 12px 0 44px; appearance: none; }
 #busca::placeholder, .codigo input::placeholder { color: var(--suave); opacity: 1; }
 #busca::-webkit-search-cancel-button { filter: invert(1) grayscale(1); }
-.eu { display: flex; align-items: center; gap: 9px; flex: none; font-weight: 700; min-height: 44px; }
+.eu { display: flex; align-items: center; gap: 9px; flex: none; font-weight: 700; min-width: 44px; min-height: 44px; }
 .eu span:last-child { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barra .eu[aria-current] span:last-child { color: var(--ficha); }
 .barra-baixo { display: none; }
@@ -89,4 +93,15 @@ main { flex: 1; width: 100%; max-width: calc(var(--largura) + 2 * var(--borda));
   .barra-baixo .emblema { width: 24px; height: 24px; }
   main { padding-top: 14px; padding-bottom: 40px; }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after, *::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Alto contraste do sistema: fundo e sombra somem, então a escolha e os botões ganham borda */
+@media (forced-colors: active) {
+  .botao, .abas button, .aviso, .telao, #ficha, dialog { border: 1px solid ButtonBorder !important; }
+  .abas [aria-pressed=true], .fila [aria-current=true], .jogo [aria-pressed=true], .editar :checked + span { outline: 3px solid Highlight; outline-offset: -3px; }
+  :focus-visible { outline: 3px solid CanvasText !important; outline-offset: 3px !important; }
+  .menu a[aria-current], .barra-baixo a[aria-current] { text-decoration: underline 3px; }
+  .amostra, .estrelas button, .gosta, progress { forced-color-adjust: none; }
+  .estrelas button { color: GrayText; } .estrelas .sim, .gosta[aria-pressed=true] { color: Highlight; }
+  .gosta { color: CanvasText; background: Canvas; } progress { border: 1px solid CanvasText; }
+}

@@ -40,12 +40,12 @@
     <header><h2 id="tEscolha">Escolha o jogo</h2><p>Escolha um e todo mundo entra nele junto.</p></header>
     <div class="filtros"><div id="tipos" class="abas" role="group" aria-label="Tipo de jogo"></div><form id="procura" role="search"></form></div>
     <div id="jogos" class="grade" tabindex="-1"></div>
-    <div id="nada" hidden></div>
+    <p id="achou" class="so-leitor" role="status"></p><div id="nada" hidden></div>
   </section>
 </main>
 <footer class="pe"><p>Projeto de fã, sem ligação com as marcas citadas. Os jogos rodam no navegador, sem cadastro e sem anúncio.</p><button id="anima" type="button" class="link"></button></footer>
 <dialog id="volta" aria-labelledby="tVolta"><h2 id="tVolta"></h2><p>Esse jogo ficou no meio.</p><form method="dialog"><button class="botao forte" value="segue">Continuar de onde parou</button><button class="botao" value="zero">Começar do zero</button><button class="botao leve" value="">Cancelar</button></form></dialog>
 <dialog id="troca" aria-labelledby="tTroca"><h2 id="tTroca">Abrir o save?</h2><p>Os jogos que estão no meio agora dão lugar aos do arquivo.</p><form method="dialog"><button class="botao forte" value="sim">Abrir o save</button><button class="botao leve" value="">Cancelar</button></form></dialog>
-<div id="avisos" role="status" aria-live="polite"></div>
+<div id="avisos" popover="manual" role="status" aria-live="polite"></div>
 <noscript><p class="vazio">Os jogos precisam do JavaScript ligado no navegador.</p></noscript>
 </body></html>

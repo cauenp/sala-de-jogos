@@ -8,6 +8,7 @@
 <meta property="og:title" content="Sala de Jogos"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
 <meta property="og:description" content="Jogue sozinho ou mande o link para a turma. Sem cadastro.">
 <link rel="preload" href="%V%/fontes/albert-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="%V%/fontes/letreiro.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="%IMAGENS%/capas/%CAPA%-g.webp" fetchpriority="high">
 <link rel="stylesheet" href="%V%/estilo.css">
 <link rel="modulepreload" href="%V%/js/catalogo.js"><link rel="modulepreload" href="%V%/js/pecas.js"><link rel="modulepreload" href="%V%/js/perfil.js"><link rel="modulepreload" href="%V%/js/conquistas.js"><link rel="modulepreload" href="%V%/js/comunidade.js"><link rel="modulepreload" href="%V%/js/partida.js"><link rel="modulepreload" href="%V%/js/inicio.js"><link rel="modulepreload" href="%V%/js/lista.js"><link rel="modulepreload" href="%V%/js/ficha.js"><link rel="modulepreload" href="%V%/js/conta.js"><link rel="modulepreload" href="%V%/js/turma.js">
 <script type="module" src="%V%/js/app.js"></script>
@@ -25,6 +26,6 @@
 <footer class="pe"><p>Projeto de fã, sem ligação com as marcas citadas. Os jogos rodam no navegador, sem cadastro e sem anúncio.</p><button id="anima" type="button" class="link"></button></footer>
 <nav class="barra-baixo" aria-label="Principal"><a href="#/" data-para="inicio" data-icone="inicio"><span>Início</span></a><a href="#/jogos" data-para="jogos" data-icone="jogos"><span>Jogos</span></a><a href="#/turma" data-para="turma" data-icone="turma"><span>Turma</span></a><a href="#/favoritos" data-para="favoritos" data-icone="coracao"><span>Favoritos</span></a><a class="eu" href="#/perfil" data-para="perfil"></a></nav>
 <dialog id="ficha" aria-labelledby="tFicha"></dialog>
-<div id="avisos" role="status" aria-live="polite"></div>
+<div id="avisos" popover="manual" role="status" aria-live="polite"></div>
 <noscript><p class="vazio">Os jogos precisam do JavaScript ligado no navegador.</p></noscript>
 </body></html>

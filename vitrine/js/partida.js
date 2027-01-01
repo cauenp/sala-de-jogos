@@ -28,7 +28,7 @@ export function noMeio() {
 export const diaDaVigilia = () => +leJson("vigilia-mundo")?.dia || 0;
 
 /** Pede ao servidor a partida de uma pessoa só. Se ele já fechou a antiga, manda o save guardado aqui. */
-export async function abreSozinho(jogo, zero = false) {
+async function abreSozinho(jogo, zero = false) {
   const sala = le("meu-so"), d = { sala, jogo, zero };
   let x = await posta("/sozinho", d);
   if (x.falta) {
@@ -64,7 +64,7 @@ async function criaSala(d, jogo) {
   location.href = "/" + sala + (jogo ? "#" + jogo : "");
 }
 export const novaSala = (jogo) => criaSala({}, jogo);
-export const voltaParaSala = (sala, jogo) => criaSala({ sala, save: le("salva-" + sala), volta: true }, jogo);
+const voltaParaSala = (sala, jogo) => criaSala({ sala, save: le("salva-" + sala), volta: true }, jogo);
 export const jogaComAmigos = (jogo) => (minhaSala() ? voltaParaSala(minhaSala(), jogo) : novaSala(jogo));
 
 /** Abre um arquivo de save, de uma sala ou de quem joga sozinho. */
@@ -81,6 +81,8 @@ export async function abreSave(texto) {
 /** Aceita o link inteiro, o código da sala (5 letras) ou o de uma partida de jogo com servidor próprio (6 letras). */
 export async function entraComCodigo(texto) {
   try { const u = new URL(texto); if (u.origin === location.origin) return void (location.href = u.href); } catch { /* não é um link */ }
+  const semHttps = /^([^/\s]+)\/([A-Za-z0-9]{5})\/?$/.exec(texto);
+  if (semHttps?.[1] === location.host) return void (location.href = "/" + semHttps[2].toUpperCase());
   const codigo = texto.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (codigo.length === 5) return void (location.href = "/" + codigo);
   if (codigo.length !== 6) throw new Error("O código tem 5 ou 6 letras e números. Confira com quem criou a sala.");
@@ -102,5 +104,5 @@ export function salaFechada(sala, minha) {
       if (r.ok) location.reload();
     } catch { /* continua esperando */ }
   }, 4000);
-  return { titulo: "A sala está fechada", texto: "Quando quem criou abrir, você entra sozinho. Pode deixar esta tela aberta.", espera: true };
+  return { titulo: "A sala está fechada", texto: "Quando quem criou abrir, você entra sozinho. Pode deixar esta tela aberta. Se ninguém abrir, confira o código.", espera: true };
 }

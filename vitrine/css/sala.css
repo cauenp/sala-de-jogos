@@ -39,6 +39,7 @@
 .telao .texto { display: grid; gap: 10px; justify-items: start; padding: clamp(16px, 2.2vw, 30px); }
 .telao h2 { font: 400 clamp(24px, 3.3vw, 46px)/1.02 var(--letreiro); letter-spacing: 0; text-wrap: balance; }
 .telao:not(.apagado) .texto { text-shadow: 0 1px 10px var(--noite), 0 0 3px var(--noite); }
+.telao:not(.apagado) .texto { background: linear-gradient(transparent, color-mix(in srgb, var(--noite) 78%, transparent) 26px); }
 .telao .botao { text-shadow: none; }
 .telao p { font-weight: 700; color: color-mix(in srgb, var(--jogo), #fff 45%); }
 .telao .botao { margin-top: 6px; }
@@ -148,3 +149,5 @@
   .jogo .fichas span, .cheio .fichas::after { font-size: 12.5px; padding: 4px 9px; }
   .voto { justify-content: space-between; }
 }
+@media (max-width: 420px) { .sala .marca span { display: none; } }
+@media (max-width: 640px) { .jogo .resumo { -webkit-line-clamp: 3; } }

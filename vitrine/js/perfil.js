@@ -16,21 +16,22 @@ export const dia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()
 
 const sorteia = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const objeto = (x) => x && typeof x === "object" && !Array.isArray(x);
-const numero = (x) => (Number.isFinite(x) && x > 0 ? x : 0);
+const numero = (x, teto = Infinity) => (Number.isFinite(x) && x > 0 ? Math.min(x, teto) : 0);
 
 /** Só deixa passar o que tem a forma certa: o arquivo pode vir de outra pessoa, ou de uma versão velha do site. */
 function confere(d) {
   const p = { v: 1, aparelho: sorteia(), desde: Date.now(), emblema: EMBLEMAS[0], cor: CORES[0], favoritos: {}, jogos: {}, notas: {}, dias: [], conquistas: {} };
   if (!objeto(d)) return p;
-  if (/^[0-9a-f]{32}$/.test(d.aparelho)) p.aparelho = d.aparelho;
-  p.desde = numero(d.desde) || p.desde;
+  if (typeof d.aparelho === "string" && /^[0-9a-f]{32}$/.test(d.aparelho)) p.aparelho = d.aparelho;
+  const agora = Date.now();
+  p.desde = numero(d.desde, agora) || agora;
   if (EMBLEMAS.includes(d.emblema)) p.emblema = d.emblema;
   if (CORES.includes(d.cor)) p.cor = d.cor;
-  const id = (k) => /^[a-z0-9]{2,12}$/.test(k);
-  for (const campo of ["favoritos", "conquistas"]) if (objeto(d[campo])) for (const [k, em] of Object.entries(d[campo])) if (/^[a-z0-9-]{2,24}$/.test(k) && numero(em)) p[campo][k] = em;
+  const id = (k) => /^[a-z0-9]{2,12}$/.test(k) && !(k in {});
+  for (const campo of ["favoritos", "conquistas"]) if (objeto(d[campo])) for (const [k, em] of Object.entries(d[campo])) if (/^[a-z0-9-]{2,24}$/.test(k) && numero(em)) p[campo][k] = numero(em, agora);
   if (objeto(d.notas)) for (const [k, n] of Object.entries(d.notas)) if (id(k) && [1, 2, 3, 4, 5].includes(n)) p.notas[k] = n;
-  if (objeto(d.jogos)) for (const [k, j] of Object.entries(d.jogos)) if (id(k) && objeto(j) && numero(j.vezes)) p.jogos[k] = { vezes: Math.floor(j.vezes), segundos: Math.floor(numero(j.segundos)), ultima: numero(j.ultima), turma: Math.floor(numero(j.turma)) };
-  if (Array.isArray(d.dias)) p.dias = [...new Set(d.dias.filter((x) => /^\d{4}-\d\d-\d\d$/.test(x)))].sort().slice(-400);
+  if (objeto(d.jogos)) for (const [k, j] of Object.entries(d.jogos)) if (id(k) && objeto(j) && numero(j.vezes)) p.jogos[k] = { vezes: Math.ceil(numero(j.vezes, 1e5)), segundos: Math.floor(numero(j.segundos, 1e8)), ultima: numero(j.ultima, agora), turma: Math.floor(numero(j.turma, 1e5)) };
+  if (Array.isArray(d.dias)) p.dias = [...new Set(d.dias.filter((x) => typeof x === "string" && x <= dia() && /^\d{4}-\d\d-\d\d$/.test(x)))].sort().slice(-400);
   return p;
 }
 
@@ -43,9 +44,9 @@ function muda(faz) {
   faz(p);
   const novas = CONQUISTAS.filter((c) => !p.conquistas[c.id] && c.feito(p) >= c.meta);
   for (const c of novas) p.conquistas[c.id] = Date.now();
-  guarda(CHAVE, JSON.stringify(p));
-  dispatchEvent(new CustomEvent("perfil", { detail: { novas } }));
-  return novas;
+  const guardou = guarda(CHAVE, JSON.stringify(p)), saiu = guardou ? novas : []; // sem guardar, a mesma conquista sairia toda hora
+  dispatchEvent(new CustomEvent("perfil", { detail: { novas: saiu, falhou: !guardou } }));
+  return saiu;
 }
 /** Uma conquista criada depois, ou um perfil trazido de outro aparelho, pode já estar completa. */
 export const confereConquistas = () => muda(() => {});
@@ -60,11 +61,12 @@ export const esquece = (jogo) => muda((p) => { if (jogo) delete p.jogos[jogo]; e
 
 /**
  * A pessoa está jogando: soma o tempo. Os jogos recarregam a página no meio da partida, então
- * só conta mais uma vez quando o jogo ficou meia hora sem ser aberto.
+ * só conta mais uma vez quando o jogo ficou meia hora sem ser aberto. `comTurma` vem uma vez por visita.
  */
 export const jogou = (jogo, segundos, comTurma) => muda((p) => {
   const agora = Date.now(), j = p.jogos[jogo] ??= { vezes: 0, segundos: 0, ultima: 0, turma: 0 };
-  if (agora - j.ultima > MEIA_HORA) { j.vezes++; if (comTurma) j.turma++; }
+  if (agora - j.ultima > MEIA_HORA) j.vezes++;
+  if (comTurma && j.turma < j.vezes) j.turma++; // no máximo uma vez por partida
   j.segundos += segundos; j.ultima = agora;
   if (p.dias.at(-1) !== dia()) p.dias = [...new Set([...p.dias, dia()])].sort().slice(-400);
 });

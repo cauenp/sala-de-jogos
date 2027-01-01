@@ -57,7 +57,7 @@ export const data = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("pt-
 /** As notas de quem jogou. Sem nota nenhuma, não aparece nada. */
 export function nota(id) {
   const c = comunidade.de(id);
-  return c.notas ? `<span class="nota" aria-label="Nota ${ponto(c.nota)} de 5, ${plural(c.notas, "avaliação", "avaliações")}"><b aria-hidden="true">★</b>${ponto(c.nota)}</span>` : "";
+  return c.notas ? `<span class="nota" role="img" aria-label="Nota ${ponto(c.nota)} de 5, ${plural(c.notas, "avaliação", "avaliações")}"><b aria-hidden="true">★</b>${ponto(c.nota)}</span>` : "";
 }
 
 const RECENTE = 5 * 864e5;
@@ -75,7 +75,7 @@ export const capa = (id, grande = false, extra = 'loading="lazy"') =>
 export function cartao(j, { linha, meio = false, posto, gosta } = {}) {
   const tipo = CATEGORIAS[j.categorias[0]];
   return `<article class="cartao" style="--jogo:${j.cor}">
-    <a href="#/jogo/${j.id}" class="capa">${capa(j.id)}${selo(j, meio)}${posto ? `<span class="posto" aria-hidden="true">${posto}</span>` : ""}</a>
+    <a href="#/jogo/${j.id}" class="capa"><span class="so-leitor">${esc(j.nome)}${posto ? `, ${posto}º lugar` : ""}. </span>${capa(j.id)}${selo(j, meio)}${posto ? `<span class="posto" aria-hidden="true">${posto}</span>` : ""}</a>
     <div class="legenda"><h3><a href="#/jogo/${j.id}" tabindex="-1">${esc(j.nome)}</a></h3>${nota(j.id)}
     <p>${linha ?? `${tipo} <i></i> ${esc(j.jogadores.texto)}`}</p></div>${botaoFavorito(j, gosta)}</article>`;
 }
@@ -86,12 +86,19 @@ export const fileira = (titulo, itens, { mais = "", sub = "", classe = "" } = {}
 export const grade = (itens) => `<div class="grade">${itens.join("")}</div>`;
 export const vazio = (titulo, texto, acao = "") => `<div class="vazio"><h2>${titulo}</h2><p>${texto}</p>${acao}</div>`;
 
+/** Depois de redesenhar, o teclado continua de um lugar conhecido, e não do começo da página. */
+export function foca(el) { if (!el) return; if (!el.matches("a,button,input,select,summary")) el.tabIndex = -1; el.focus({ preventScroll: true }); }
+
 /** Um recado que some sozinho. */
 export function avisa(html, classe = "") {
   const x = document.createElement("div");
   x.className = "aviso " + classe;
   x.innerHTML = html;
-  $("#avisos").append(x);
+  const caixa = $("#avisos");
+  const dito = $("dialog[open] [data-dito]");
+  if (dito) { dito.textContent = ""; setTimeout(() => { dito.textContent = x.textContent; }, 60); } // com a ficha aberta, o leitor de tela não ouve o resto da página
+  caixa.append(x);
+  if (caixa.showPopover) { if (caixa.matches(":popover-open")) caixa.hidePopover(); caixa.showPopover(); } // reabrir põe o aviso por cima da ficha
   setTimeout(() => { x.classList.add("sai"); setTimeout(() => x.remove(), 300); }, 4200);
 }
 
