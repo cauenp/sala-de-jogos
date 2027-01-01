@@ -1,6 +1,6 @@
 # Sala de jogos
 
-Vinte e oito jogos. Vinte e sete para jogar sozinho ou com os amigos, cada um na sua casa:
+Vinte e nove jogos. Vinte e sete para jogar sozinho ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
@@ -63,3 +63,7 @@ O Conquista tem dois mapas: o mundo e Santos, com 47 bairros em 6 regiões. Os c
 ## Jogos de servidor próprio dentro da sala da turma
 
 Donos da Bola, Vida em Sociedade e Top 100 aparecem na sala e podem ser votados. Quem criou a sala abre a página do jogo, e `app/turma.js` conta para a sala qual é o código da partida; os amigos vão para lá sozinhos. Na página inicial, o campo de código aceita o da sala (5 letras), o de uma partida desses três jogos (6 letras) ou o link inteiro.
+
+## Quem Sou Eu? (presencial)
+
+Fica na pasta `sou`: `jogo.py` tem as regras, `temas.txt` os personagens, `estilo.css` e `tela.js` a tela. Para criar um tema, acrescente uma linha em `temas.txt` no formato `chave|Nome do tema|Personagem:dica;Personagem:dica`.
