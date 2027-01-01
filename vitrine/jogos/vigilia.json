@@ -1,0 +1,54 @@
+{
+  "id": "vigilia",
+  "nome": "Última Vigília",
+  "titulo": [
+    "ÚLTIMA",
+    "VIGÍLIA"
+  ],
+  "cor": "#ff7a4d",
+  "ordem": 30,
+  "resumo": "O estado de São Paulo em 3D, tomado por zumbis. Procure armas, dirija e monte a sua base.",
+  "descricao": "Você acorda em uma cidade paulista com uma garrafa de água, um curativo e as mãos vazias. Vasculhe casas, lojas e porta-malas, cuide da fome, da sede e do sono e pense bem antes de fazer barulho, porque motor e tiro atraem zumbi. No modo Cinco noites, o assunto é segurar um abrigo contra ondas.",
+  "comoJogar": [
+    "Escolha Mundo aberto ou Cinco noites e entre sozinho ou em grupo.",
+    "Procure uma arma, uma mochila e comida perto de onde você começa.",
+    "Ache um carro com gasolina e explore as outras cidades.",
+    "Junte madeira e sucata e levante a base antes de anoitecer.",
+    "Vença os cinco chefes, conserte o helicóptero e fuja."
+  ],
+  "destaques": [
+    "67 cidades no mapa de São Paulo",
+    "Cinco chefes e 20 missões",
+    "Dois modos: Mundo aberto e Cinco noites"
+  ],
+  "categorias": [
+    "sobrevivencia"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "rota",
+  "rota": "/vigilia/",
+  "adicionado": "2026-12-24",
+  "telas": [
+    {
+      "arquivo": "vigilia-1.webp",
+      "alt": "Noite 1 do modo Cinco noites: a lanterna ilumina um bando de zumbis que invadiu o abrigo"
+    },
+    {
+      "arquivo": "vigilia-2.webp",
+      "alt": "Um carro azul a 40 km/h em uma rua de Sorocaba, com barricadas à frente e uma moto parada ao lado"
+    }
+  ],
+  "apelidos": [
+    "sobrevivência",
+    "zumbi",
+    "construir base"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "conquista",
+  "nome": "Conquista",
+  "titulo": [
+    "CONQUISTA"
+  ],
+  "cor": "#bcd65e",
+  "ordem": 13,
+  "resumo": "Exércitos, dados e um objetivo secreto para cada um.",
+  "descricao": "Cada um começa com territórios espalhados pelo mapa e uma missão que só ele conhece. Você reforça a fronteira, escolhe o vizinho e decide no dado até onde vale insistir. Dá para brigar pelos continentes ou pelos bairros de Santos.",
+  "comoJogar": [
+    "Receba exércitos no começo da vez e coloque nos seus territórios.",
+    "Escolha um território seu e ataque um vizinho: o maior dado vale contra o maior, e empate é de quem defende.",
+    "Conquistou alguma coisa na vez? Ganhe uma carta; três iguais ou três diferentes viram exércitos.",
+    "Antes de passar a vez, leve exércitos de um território seu para outro ligado a ele.",
+    "Cumpra o seu objetivo secreto antes dos outros."
+  ],
+  "destaques": [
+    "Dois mapas: o mundo e Santos, bairro a bairro",
+    "47 bairros no mapa de Santos",
+    "Três jeitos de vencer, à escolha da sala"
+  ],
+  "categorias": [
+    "tabuleiro"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 6,
+    "texto": "Até 6 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "conquista-1.webp",
+      "alt": "Mapa do mundo dividido entre quatro jogadores, com a Suécia atacando a Alemanha nos dados"
+    },
+    {
+      "arquivo": "conquista-2.webp",
+      "alt": "Mapa de Santos por bairros, com Santa Maria recém-conquistada e o objetivo secreto ao lado"
+    }
+  ],
+  "apelidos": [
+    "war",
+    "guerra",
+    "risk"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "top100",
+  "nome": "Top 100 Arena",
+  "titulo": [
+    "TOP 100",
+    "ARENA"
+  ],
+  "cor": "#c8ff58",
+  "ordem": 0,
+  "resumo": "Adivinhe as posições dos rankings, sozinho ou com amigos.",
+  "descricao": "Cada lista esconde 100 nomes em ordem, e você digita de memória quem acha que está lá. Resposta certa abre a posição no quadro e vale pontos; palpite fora da lista custa uma vida. Com amigos, o quadro é o mesmo para todos, então quem lembra primeiro fica com os pontos.",
+  "comoJogar": [
+    "Escolha a lista, o tempo de partida e se vai jogar sozinho ou com amigos.",
+    "Com amigos, mande o código da sala e comece quando houver pelo menos duas pessoas.",
+    "Digite uma resposta por vez. Cada acerto vale 10 pontos.",
+    "Travou? Toque em uma posição vazia para ver a primeira letra. Com dica, o acerto vale 5.",
+    "A partida acaba no fim do tempo, com as 100 posições abertas ou quando todos ficam sem vidas."
+  ],
+  "destaques": [
+    "Três listas: seleções, cestinhas da NBA e países",
+    "Cinco vidas e três dicas por pessoa",
+    "Partidas de 3, 5, 10 ou 15 minutos"
+  ],
+  "categorias": [
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "rota",
+  "rota": "/top100",
+  "adicionado": "2026-12-28",
+  "telas": [
+    {
+      "arquivo": "top100-1.webp",
+      "alt": "Ranking das seleções com 22 posições descobertas, uma dica aberta e o placar de quatro jogadores"
+    },
+    {
+      "arquivo": "top100-2.webp",
+      "alt": "Fim de partida na lista dos 100 maiores países por área, com a vencedora e o placar da sala"
+    }
+  ],
+  "apelidos": [
+    "ranking",
+    "adivinhação"
+  ]
+}

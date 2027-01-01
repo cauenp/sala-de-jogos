@@ -1,0 +1,53 @@
+{
+  "id": "aluguel",
+  "nome": "Rei do Aluguel",
+  "titulo": [
+    "REI DO",
+    "ALUGUEL"
+  ],
+  "cor": "#ffb04d",
+  "ordem": 12,
+  "resumo": "Compre o litoral inteiro, construa resorts e cobre de quem parar.",
+  "descricao": "Você joga os dados e dá a volta pelas praias de Santos até Ilhabela, decidindo na hora se compra o lugar ou deixa ir a leilão. Com a cor inteira na mão, o aluguel dobra e as casas começam a subir. No meio do caminho tem maré boa, maré ruim, trânsito na serra e a conta do IPTU.",
+  "comoJogar": [
+    "Jogue os dados e ande pelo tabuleiro; dados iguais dão mais uma jogada.",
+    "Parou em um lugar sem dono? Compre, ou ele vai a leilão com lances secretos.",
+    "Junte a cor inteira, comprando ou trocando, para dobrar o aluguel e construir casas até o resort.",
+    "Faltou dinheiro para pagar? Venda casas ou penhore lugares. Quem não consegue pagar está fora.",
+    "Quando acabam as voltas, ou quando sobra um só, vence a maior fortuna."
+  ],
+  "destaques": [
+    "22 lugares e 4 viagens para comprar",
+    "Leilão com lances secretos",
+    "Partida de 12 voltas, de 20 ou até sobrar um"
+  ],
+  "categorias": [
+    "tabuleiro"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "aluguel-1.webp",
+      "alt": "Tabuleiro do litoral com três resorts na cor rosa e um robô propondo uma troca a outro"
+    },
+    {
+      "arquivo": "aluguel-2.webp",
+      "alt": "Leilão do Embaré, com a tabela de aluguéis e o controle para dar um lance secreto"
+    }
+  ],
+  "apelidos": [
+    "banco imobiliário",
+    "monopoly"
+  ]
+}

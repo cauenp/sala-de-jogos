@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+# o que o site guarda quando roda no computador
+/data/
+/vitrine.db*
+/sala_salva.json*
+/*carreira_nba_salva.json
+/quiz_marvel_usadas.json
+/cloudflared*

@@ -1,0 +1,44 @@
+{
+  "id": "dubla",
+  "nome": "Dublagem",
+  "titulo": [
+    "DUBLAGEM"
+  ],
+  "cor": "#ffc93f",
+  "ordem": 4,
+  "resumo": "A cena passa sem som e a voz é sua. Filmes de verdade, animes, séries ou o seu vídeo.",
+  "descricao": "Você assiste a um trecho mudo, inventa as falas e grava pelo microfone do celular ou do computador. Depois a turma vê cada versão na tela, com a voz por cima da cena. Dá para pedir um desafio, como encaixar a palavra capivara ou falar como vilão de novela.",
+  "comoJogar": [
+    "Escolha a cena com a turma ou deixe o jogo sortear.",
+    "Assista sem som e separe quem fala em cada pedaço.",
+    "Grave a sua parte e regrave se não gostar.",
+    "Mude a voz, se quiser: grossa, fina, robô, eco ou rádio.",
+    "Assista ao resultado com todo mundo e baixe o vídeo."
+  ],
+  "destaques": [
+    "43 cenas prontas, 21 delas de filmes",
+    "Cinco efeitos de voz",
+    "Seis modos, do clássico ao final surpresa"
+  ],
+  "categorias": [
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 10,
+    "texto": "Até 10 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [],
+  "apelidos": [
+    "dublar",
+    "voz",
+    "cena de filme"
+  ]
+}

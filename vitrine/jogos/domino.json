@@ -1,0 +1,55 @@
+{
+  "id": "domino",
+  "nome": "Dominó",
+  "titulo": [
+    "DOMINÓ"
+  ],
+  "cor": "#8fdca9",
+  "ordem": 9,
+  "resumo": "Na mesa da praça, em dupla ou cada um por si.",
+  "descricao": "Você e três robôs, ou a sua turma, em volta de uma mesa de cimento. Conte as pedras que já saíram, segure a carroça na hora certa e tente trancar o jogo quando a sua mão estiver leve. Com quatro na mesa dá para jogar em dupla.",
+  "comoJogar": [
+    "Cada um recebe sete pedras.",
+    "Na primeira rodada sai quem tem a maior carroça. Depois, sai quem bateu.",
+    "Encaixe uma pedra em uma das pontas da linha.",
+    "Sem pedra que sirva, compre do monte. Se ele acabou, a vez passa.",
+    "Ganha a rodada quem ficar sem pedras ou, no jogo trancado, quem tiver menos pontos na mão."
+  ],
+  "destaques": [
+    "Batida cruzada vale 4, lá e ló vale 3 e carroça vale 2",
+    "Placar por batida ou por pontos, até 50 ou 100",
+    "Com 4 na mesa, em duplas ou cada um por si"
+  ],
+  "categorias": [
+    "cartas",
+    "tabuleiro",
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 4,
+    "texto": "Até 4 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "domino-1.webp",
+      "alt": "Mesa de dominó em duplas com quinze pedras na linha e a vez de quem joga"
+    },
+    {
+      "arquivo": "domino-2.webp",
+      "alt": "Escolha da ponta: a pedra dois e cinco pode entrar dos dois lados da linha"
+    }
+  ],
+  "apelidos": [
+    "dominó",
+    "pedra",
+    "buchudo"
+  ]
+}

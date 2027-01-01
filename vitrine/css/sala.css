@@ -1,0 +1,150 @@
+/* A sala da turma: o convite, quem está, o telão da votação e a grade com as fichas de voto */
+.sala { --baixo: 0px; }
+.sala .barra { justify-content: space-between; }
+.sala .marca span { display: inline; }
+.saves { display: flex; }
+.onde { color: var(--suave); font-weight: 700; }
+.onde strong { font: 400 21px/1 var(--letreiro); color: var(--ficha); letter-spacing: .06em; margin-left: 4px; }
+#cai { position: sticky; top: var(--topo); z-index: 29; padding: 10px 16px; background: var(--perigo); color: var(--tinta); font-weight: 700; text-align: center; }
+
+/* ---------- O convite, a gente e o telão ---------- */
+.frente { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; grid-template-rows: auto 1fr; gap: 26px clamp(26px, 3.4vw, 52px); }
+.frente .telao { grid-column: 2; grid-row: 1 / -1; }
+.convite { padding-top: 6px; }
+.convite h1 { font-size: clamp(28px, 2.9vw, 42px); }
+#mandar { display: grid; gap: 14px; margin-top: 16px; }
+.codigo-sala { display: flex; align-items: center; gap: 16px; }
+.codigo-sala span { color: var(--suave); line-height: 1.25; width: min-content; }
+.codigo-sala strong { font: 400 clamp(42px, 4.4vw, 60px)/1 var(--letreiro); letter-spacing: .09em; color: var(--ficha); }
+#link { padding: 11px 14px; border-radius: var(--canto-menor); background: var(--noite); box-shadow: inset 0 0 0 1px var(--risco-forte); font-size: 17px; overflow-wrap: anywhere; user-select: all; }
+
+.povo h2 b { color: var(--suave); font-weight: 500; margin-left: 4px; }
+#gente { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+#gente:empty { display: none; }
+#gente li { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; }
+/* A pessoa é uma ficha: o miolo liso e os dentes na borda */
+#gente i { display: grid; place-content: center; width: 38px; height: 38px; flex: none; border-radius: 50%; color: var(--tinta); font: 400 17px/1 var(--letreiro);
+  background: radial-gradient(circle, var(--c) 59%, transparent 61%), repeating-conic-gradient(from -11deg, var(--luz) 0 22deg, var(--c) 0 60deg); }
+#ninguem { color: var(--suave); margin-top: 8px; }
+#eu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+#eu label { font-weight: 700; width: 100%; font-size: 15px; }
+#eu input, #nomeia input { height: 46px; min-width: 0; padding: 0 14px; border: 1px solid var(--risco-forte); border-radius: var(--canto-menor); background: var(--noite); }
+#eu input { width: 190px; }
+#eu .erro { width: 100%; }
+
+.telao { position: relative; display: grid; align-items: end; min-height: 372px; border-radius: 20px; overflow: hidden; isolation: isolate; background: color-mix(in srgb, var(--jogo) 20%, var(--noite)); box-shadow: inset 0 0 0 1px var(--risco), 0 24px 70px -34px var(--jogo); transition: box-shadow .5s; }
+.telao .imagens { position: absolute; inset: 0; z-index: -1; display: flex; gap: 4px; }
+.telao .imagens img { flex: 1; width: 0; height: 100%; object-fit: cover; }
+.telao:not(.apagado) .imagens::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 12%, color-mix(in srgb, var(--noite) 80%, transparent) 54%, var(--noite)); }
+.telao .texto { display: grid; gap: 10px; justify-items: start; padding: clamp(16px, 2.2vw, 30px); }
+.telao h2 { font: 400 clamp(24px, 3.3vw, 46px)/1.02 var(--letreiro); letter-spacing: 0; text-wrap: balance; }
+.telao:not(.apagado) .texto { text-shadow: 0 1px 10px var(--noite), 0 0 3px var(--noite); }
+.telao .botao { text-shadow: none; }
+.telao p { font-weight: 700; color: color-mix(in srgb, var(--jogo), #fff 45%); }
+.telao .botao { margin-top: 6px; }
+.telao.apagado { align-items: center; background: repeating-linear-gradient(var(--parede) 0 3px, #11163280 3px 5px); }
+.telao.apagado .texto { justify-items: center; text-align: center; margin: auto; }
+.telao.apagado h2 { font-size: clamp(20px, 2.1vw, 28px); }
+.telao.apagado p { color: var(--suave); font-weight: 500; max-width: 36ch; }
+.telao.apagado .emblema { width: 58px; height: 58px; border-radius: 50%; background: none; }
+.telao.apagado .emblema svg { padding: 0; }
+
+/* ---------- As fichas de voto ---------- */
+.fichas { display: flex; flex-wrap: wrap; gap: 5px; }
+[class] > .fichas span { text-shadow: none; }
+.fichas span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 11px; border-radius: 99px; background: var(--c); color: var(--tinta); font-weight: 700; font-size: 13.5px; line-height: 1.25; outline: 1.5px dashed #11173773; outline-offset: -3.5px; box-shadow: 0 2px 8px #0009; }
+.chegou { animation: cai .5s var(--mola); }
+@keyframes cai { from { opacity: 0; transform: translateY(-40px) rotate(-22deg); } }
+
+/* ---------- Os jogos ---------- */
+.escolha { margin-top: clamp(34px, 4vw, 54px); }
+.escolha > header { margin-bottom: 16px; }
+.escolha > header p { color: var(--suave); margin-top: 3px; }
+.sala .filtros { align-items: center; flex-wrap: nowrap; margin-bottom: 22px; }
+.sala .abas { flex: 1; min-width: 0; margin-right: 0; padding-right: 20px; }
+.sala #procura { flex: 0 1 300px; }
+.jogo { position: relative; min-width: 0; }
+.jogo button { display: grid; align-content: start; width: 100%; height: 100%; text-align: left; border-radius: var(--canto); }
+.jogo .tela { position: relative; display: block; aspect-ratio: 16/9; margin-bottom: 9px; border-radius: var(--canto); overflow: hidden; background: color-mix(in srgb, var(--jogo) 18%, var(--parede)); box-shadow: 0 0 0 1px #ffffff1f; transition: box-shadow .2s, transform .2s var(--sai); }
+.jogo .tela img { width: 100%; height: 100%; object-fit: cover; }
+.jogo strong { line-height: 1.3; }
+.jogo small { color: var(--suave); font-size: 14px; line-height: 1.4; }
+.jogo .resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.jogo .cabem { margin-top: 3px; color: color-mix(in srgb, var(--jogo), var(--luz) 30%); }
+.jogo .cabem:empty { display: none; }
+.jogo button:active .tela { transform: scale(.975); }
+/* As fichas caem em cima da capa e não atrapalham o toque */
+.jogo .fichas { position: absolute; inset: 0 0 auto; aspect-ratio: 16/9; align-content: flex-end; padding: 8px; pointer-events: none; }
+.votado .tela::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, #0b0f24c0); }
+.votado .tela { box-shadow: 0 0 0 2px var(--jogo); }
+.cheio .fichas span:nth-child(n + 4) { display: none; }
+.cheio .fichas::after { content: attr(data-mais); padding: 5px 10px; border-radius: 99px; background: var(--luz); color: var(--tinta); font-weight: 700; font-size: 13.5px; line-height: 1.25; }
+.parou .tela::before, .meu .tela::before, .abrindo .tela::before { position: absolute; left: 8px; top: 8px; z-index: 1; padding: 4px 9px; border-radius: 6px; background: var(--ficha); color: var(--tinta); font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+.parou .tela::before { content: "Ficou no meio"; }
+.meu .tela::before { content: "Seu voto"; }
+.abrindo .tela::before { content: "Abrindo…"; }
+.meu .tela, .abrindo .tela { box-shadow: 0 0 0 3px var(--ficha); }
+
+/* ---------- Quem foi convidado ---------- */
+.entrada { max-width: 440px; margin: clamp(20px, 9vh, 110px) auto 0; }
+.entrada > p { color: var(--suave); margin-top: 8px; font-size: 17px; }
+#nomeia { display: grid; gap: 10px; margin: 26px 0 18px; }
+#nomeia label { font-weight: 700; }
+#nomeia input { height: 54px; font-size: 19px; }
+.chamada { margin: 6px 0 18px; }
+.chamada p { color: var(--suave); margin-top: 4px; }
+#junto .telao { min-height: 300px; }
+#junto > .filtros { margin-top: 34px; }
+.votando { --baixo: calc(68px + env(safe-area-inset-bottom)); }
+.voto { position: fixed; inset: auto 0 0; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 12px 28px; min-height: var(--baixo); padding: 10px var(--borda) calc(10px + env(safe-area-inset-bottom)); background: var(--balcao); border-top: 1px solid var(--risco-forte); }
+.voto.sim { border-top: 3px solid var(--ficha); }
+.voto p { min-width: 0; line-height: 1.3; }
+.voto small, .voto strong { display: block; }
+.voto small { color: var(--suave); font-size: 14px; }
+.voto strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voto.sim strong { font-size: 18px; color: var(--ficha); }
+.voto .botao { background: var(--noite); flex: none; }
+
+/* ---------- As janelas ---------- */
+.sala dialog { width: min(430px, calc(100vw - 32px)); padding: 26px; border: 0; border-radius: 18px; background: var(--parede); color: var(--luz); box-shadow: 0 0 0 1px var(--risco-forte), 0 30px 90px #000c; }
+.sala dialog::backdrop { background: #05081ad9; }
+.sala dialog p { color: var(--suave); margin-top: 6px; }
+.sala dialog form { display: grid; gap: 10px; margin-top: 20px; }
+
+@media (hover: hover) {
+  .jogo button:hover .tela { box-shadow: 0 0 0 2px var(--jogo), 0 14px 34px -8px color-mix(in srgb, var(--jogo) 55%, transparent); }
+  .meu button:hover .tela { box-shadow: 0 0 0 3px var(--ficha); }
+}
+@media (max-width: 900px) {
+  .frente { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 24px; }
+  .frente .telao { grid-column: 1; grid-row: auto; }
+  .telao, #junto .telao { min-height: 250px; border-radius: 16px; }
+  .sala .filtros { flex-wrap: wrap; gap: 12px; }
+  .sala .abas { flex: none; width: 100vw; margin-right: calc(-1 * var(--borda)); padding-right: var(--borda); order: 1; }
+  .sala #procura { flex: 1 1 100%; max-width: none; margin: 0; }
+}
+@media (max-width: 640px) {
+  .saves .botao { padding-inline: 8px; font-size: 14px; }
+  .saves .icone { display: none; }
+  .sala .barra:has(.saves) .marca span { display: none; }
+  .onde { white-space: nowrap; }
+  .botoes .botao { flex: 1; }
+  #eu input { flex: 1; font-size: 16px; }
+  .chamada { margin: 0 0 14px; }
+  .chamada h1 { font-size: 28px; }
+  #junto .frente { gap: 16px; }
+  #junto .povo h2 { display: none; }
+  #junto #gente { margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--borda)); padding-inline: var(--borda); }
+  #junto #gente li { white-space: nowrap; }
+  #gente i { width: 32px; height: 32px; font-size: 14px; }
+  #junto .telao { min-height: 156px; }
+  #junto .telao.apagado { min-height: 156px; }
+  #junto .telao.apagado .emblema { width: 40px; height: 40px; }
+  #junto > .filtros { margin-top: 20px; }
+  .telao .texto { gap: 7px; }
+  .jogo strong { font-size: 15px; }
+  .jogo small { font-size: 13px; }
+  .jogo .fichas { padding: 6px; gap: 4px; }
+  .jogo .fichas span, .cheio .fichas::after { font-size: 12.5px; padding: 4px 9px; }
+  .voto { justify-content: space-between; }
+}

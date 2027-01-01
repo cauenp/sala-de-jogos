@@ -1,0 +1,52 @@
+{
+  "id": "turma",
+  "nome": "Quem da Turma?",
+  "titulo": [
+    "QUEM DA",
+    "TURMA?"
+  ],
+  "cor": "#f7a3de",
+  "ordem": 29,
+  "resumo": "Votem em segredo e virem manchete de jornal.",
+  "descricao": "As perguntas são sobre vocês: quem se perderia usando o GPS, o que o amigo prefere, quantos já fizeram aquilo. Você ganha pontos quando acerta o que a turma pensa, e um jornal conta o resultado para todo mundo. Em algumas rodadas, a turma completa uma frase e escolhe a melhor.",
+  "comoJogar": [
+    "Crie a sala e mande o link para os amigos.",
+    "Leia a pergunta da rodada e responda em segredo, antes de o tempo acabar.",
+    "Dê também o seu palpite: quantos votos você vai levar ou quantos já fizeram aquilo.",
+    "Nas rodadas de frase, escreva a sua e vote na melhor das outras.",
+    "Veja a manchete e o placar. Quem somar mais pontos no fim vence."
+  ],
+  "destaques": [
+    "Quatro tipos de rodada",
+    "145 perguntas e frases para completar",
+    "Partidas de 8, 12 ou 18 rodadas"
+  ],
+  "categorias": [
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 3,
+    "max": 12,
+    "texto": "Até 12 pessoas"
+  },
+  "modos": [
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "turma-1.webp",
+      "alt": "Manchete do jornal diz que Caio sobreviveria mais tempo em um apocalipse zumbi, com os votos e o placar"
+    },
+    {
+      "arquivo": "turma-2.webp",
+      "alt": "Pergunta sobre quem demoraria uma hora para escolher um filme, com Nina marcada entre seis amigos"
+    }
+  ],
+  "apelidos": [
+    "votação",
+    "amigos"
+  ]
+}

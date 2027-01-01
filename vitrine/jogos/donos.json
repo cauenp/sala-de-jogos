@@ -1,0 +1,55 @@
+{
+  "id": "donos",
+  "nome": "Donos da Bola",
+  "titulo": [
+    "DONOS",
+    "DA BOLA"
+  ],
+  "cor": "#ffd34d",
+  "ordem": 2,
+  "resumo": "Comande um clube de verdade: mercado, tática, acessos e títulos, com a turma no mesmo mundo.",
+  "descricao": "Você assume um clube e toca tudo: escalação, treino, contratos, base, obras e dinheiro em caixa. Os jogos passam minuto a minuto em um campinho visto de cima, com parada no intervalo para trocar jogadores e mudar a postura. Chame amigos e cada um comanda o seu clube no mesmo calendário.",
+  "comoJogar": [
+    "Crie a carreira e, se quiser, mande o convite para os amigos.",
+    "Escolha o campeonato e o clube.",
+    "Monte o time, defina a tática e assine com um patrocinador.",
+    "Jogue a partida e mexa no time no intervalo.",
+    "Negocie jogadores, cuide da base e busque a meta da diretoria."
+  ],
+  "destaques": [
+    "604 clubes, 160 deles brasileiros",
+    "Mais de 20 mil jogadores no mercado",
+    "Até 12 técnicos na mesma carreira"
+  ],
+  "categorias": [
+    "carreira",
+    "esportes"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 12,
+    "texto": "Até 12 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "rota",
+  "rota": "/donos-da-bola/",
+  "adicionado": "2026-12-28",
+  "telas": [
+    {
+      "arquivo": "donos-1.webp",
+      "alt": "Partida da Série A aos 26 minutos: placar de 0 a 1, campo visto de cima com os dois times e botões de reação"
+    },
+    {
+      "arquivo": "donos-2.webp",
+      "alt": "Aba Time com a escalação no 4-3-3 sobre o campo e a lista do elenco com nível, idade e valor"
+    }
+  ],
+  "apelidos": [
+    "manager",
+    "brasfoot",
+    "clube de futebol"
+  ]
+}

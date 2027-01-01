@@ -1,0 +1,53 @@
+{
+  "id": "vida",
+  "nome": "Vida em Sociedade",
+  "titulo": [
+    "VIDA EM",
+    "SOCIEDADE"
+  ],
+  "cor": "#80e1cb",
+  "ordem": 1,
+  "resumo": "Nasça, cresça e construa sua vida com seus amigos.",
+  "descricao": "Todo mundo começa como bebê, com zero reais, e envelhece no mesmo ritmo: o ano só vira quando todos estão prontos. A cada idade você cuida da família, estuda, procura emprego, compra bens e resolve situações que mudam sua felicidade, sua saúde e seu saldo. Os outros jogadores vivem na mesma cidade, e dá para namorar, casar, investir junto ou roubar deles.",
+  "comoJogar": [
+    "Crie a sociedade, escolha seu personagem e mande o código. Sozinho também vale.",
+    "Se quiser a cidade cheia, adicione os personagens virtuais antes de iniciar.",
+    "Em cada ano, use as abas Família, Sociedade e Atividades para agir.",
+    "Resolva as decisões que aparecerem e toque em +Idade. O ano vira quando todos tocarem.",
+    "No fim da vida, veja o título que sua história recebeu."
+  ],
+  "destaques": [
+    "34 empregos e 10 cursos de faculdade",
+    "64 situações para decidir, do berço à velhice",
+    "200 personagens virtuais para encher a cidade"
+  ],
+  "categorias": [
+    "carreira"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 999,
+    "texto": "Sem limite de pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "rota",
+  "rota": "/vida-em-sociedade/",
+  "adicionado": "2026-12-28",
+  "telas": [
+    {
+      "arquivo": "vida-1.webp",
+      "alt": "Diário de Lia aos 31 anos, cientista de dados, com os atributos e a lista de participantes"
+    },
+    {
+      "arquivo": "vida-2.webp",
+      "alt": "Aba de atividades de lazer ao lado dos acontecimentos da sociedade"
+    }
+  ],
+  "apelidos": [
+    "bitlife",
+    "simulador de vida"
+  ]
+}

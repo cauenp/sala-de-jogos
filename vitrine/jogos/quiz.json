@@ -1,0 +1,53 @@
+{
+  "id": "quiz",
+  "nome": "Quiz do MCU",
+  "titulo": [
+    "QUIZ",
+    "DO MCU"
+  ],
+  "cor": "#ffc93f",
+  "ordem": 3,
+  "resumo": "Perguntas de Marvel. Quem responde mais rápido ganha mais pontos.",
+  "descricao": "Cada pergunta tem quatro alternativas e só vale o primeiro toque. Acertar na hora rende os pontos cheios, e o valor vai caindo até a metade no fim do tempo. Com amigos, a pergunta aparece na tela de quem apresenta e cada um responde no próprio celular.",
+  "comoJogar": [
+    "Escolha quantas perguntas, a dificuldade e o tempo para responder.",
+    "Leia a pergunta e toque em uma das quatro alternativas. Não dá para trocar.",
+    "Veja a resposta certa, quanto cada um ganhou e o ranking.",
+    "Siga até a última pergunta. Quem tiver mais pontos vence."
+  ],
+  "destaques": [
+    "90 perguntas sobre filmes, séries e animações",
+    "Três dificuldades, valendo até 100, 200 ou 300 pontos",
+    "Sozinho, você enfrenta três robôs"
+  ],
+  "categorias": [
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 30,
+    "texto": "Até 30 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "quiz-1.webp",
+      "alt": "Tela de quem apresenta com a resposta certa revelada e o ranking de quatro amigos"
+    },
+    {
+      "arquivo": "quiz-2.webp",
+      "alt": "Pergunta aberta com quatro alternativas e a barra de tempo correndo"
+    }
+  ],
+  "apelidos": [
+    "marvel",
+    "perguntas",
+    "trivia"
+  ]
+}

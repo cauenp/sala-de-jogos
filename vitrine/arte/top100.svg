@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="ceu" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#3f6a1c"/><stop offset=".42" stop-color="#16341d"/><stop offset="1" stop-color="#050f13"/></radialGradient>
+    <linearGradient id="feixe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ffd0" stop-opacity=".75"/><stop offset=".55" stop-color="#c8ff58" stop-opacity=".22"/><stop offset="1" stop-color="#c8ff58" stop-opacity="0"/></linearGradient>
+    <linearGradient id="grada" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4a26"/><stop offset="1" stop-color="#0b2119"/></linearGradient>
+    <radialGradient id="piso" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#6c9c2c"/><stop offset=".5" stop-color="#2b5522"/><stop offset="1" stop-color="#0a2016"/></radialGradient>
+    <linearGradient id="aceso" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#e2ff8f"/><stop offset=".5" stop-color="#c8ff58"/><stop offset="1" stop-color="#83c02a"/></linearGradient>
+    <linearGradient id="oculto" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#33603a"/><stop offset="1" stop-color="#12301f"/></linearGradient>
+    <linearGradient id="lado" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8f1f"/><stop offset="1" stop-color="#2c5416"/></linearGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3b8"/><stop offset=".45" stop-color="#ffd24a"/><stop offset="1" stop-color="#b9741a"/></linearGradient>
+    <pattern id="torcida" width="46" height="30" patternUnits="userSpaceOnUse"><g fill="#a9d65c"><circle cx="7" cy="9" r="5" opacity=".34"/><circle cx="22" cy="7" r="5" opacity=".16"/><circle cx="37" cy="10" r="5" opacity=".5"/><circle cx="14" cy="23" r="5" opacity=".2"/><circle cx="30" cy="22" r="5" opacity=".4"/><circle cx="44" cy="24" r="5" opacity=".14"/></g></pattern>
+    <filter id="borra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="sombra" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#020a06" flood-opacity=".7"/></filter>
+  </defs>
+  <!-- noite sobre a arena -->
+  <rect width="1280" height="720" fill="url(#ceu)"/>
+  <!-- refletores -->
+  <g fill="#04100c"><path d="M132 62h14v220h-14zM1134 62h14v220h-14z"/><rect x="74" y="30" width="130" height="58" rx="8"/><rect x="1076" y="30" width="130" height="58" rx="8"/></g>
+  <g fill="#d9f59a" opacity=".55"><circle cx="100" cy="48" r="9"/><circle cx="139" cy="48" r="9"/><circle cx="178" cy="48" r="9"/><circle cx="100" cy="72" r="9"/><circle cx="139" cy="72" r="9"/><circle cx="178" cy="72" r="9"/><circle cx="1102" cy="48" r="9"/><circle cx="1141" cy="48" r="9"/><circle cx="1180" cy="48" r="9"/><circle cx="1102" cy="72" r="9"/><circle cx="1141" cy="72" r="9"/><circle cx="1180" cy="72" r="9"/></g>
+  <!-- arquibancadas, três anéis -->
+  <path d="M0 150q640 130 1280 0v420H0z" fill="url(#grada)"/><path d="M0 162q640 130 1280 0v96q-640 130-1280 0z" fill="url(#torcida)"/>
+  <path d="M0 272q640 130 1280 0v14q-640 130-1280 0z" fill="#c8ff58" opacity=".5"/>
+  <path d="M0 290q640 130 1280 0v300H0z" fill="#0c2619"/><path d="M0 300q640 130 1280 0v90q-640 130-1280 0z" fill="url(#torcida)" opacity=".8"/>
+  <path d="M0 400q640 130 1280 0v40q-640 130-1280 0z" fill="#071a12"/>
+  <g stroke="#0a2217" stroke-width="12"><path d="M96 172L128 292M300 200l26 110M980 200l-26 110M1184 172l-32 120M60 306l36 108M262 336l28 102M1018 336l-28 102M1220 306l-36 108"/></g>
+  <!-- piso -->
+  <ellipse cx="640" cy="640" rx="860" ry="212" fill="url(#piso)"/><ellipse cx="640" cy="640" rx="620" ry="146" fill="none" stroke="#c8ff58" stroke-width="5" opacity=".45"/>
+  <!-- a luz que cai no primeiro lugar -->
+  <path d="M540 0h200l300 620H240z" fill="url(#feixe)"/>
+  <g transform="translate(44.8 46) scale(.93)">
+  <ellipse cx="640" cy="650" rx="470" ry="52" fill="#020a06" opacity=".65" filter="url(#borra)"/>
+  <!-- a pirâmide do ranking: aceso é posição descoberta, apagado ainda esconde o nome -->
+  <g font-family="Letreiro" text-anchor="middle">
+    <g filter="url(#sombra)">
+      <path d="M274 498l34-30h664l34 30z" fill="#4d7d2a"/><path d="M274 498l34-30h198l-10 30z" fill="#3b6a3c"/><path d="M762 498l-6-30h216l34 30z" fill="#3b6a3c"/><path d="M518 498l8-30h228l8 30z" fill="#f0ffc0"/>
+      <rect x="274" y="498" width="240" height="160" rx="6" fill="url(#oculto)"/><rect x="520" y="498" width="240" height="160" rx="6" fill="url(#aceso)"/><rect x="766" y="498" width="240" height="160" rx="6" fill="url(#oculto)"/>
+    </g>
+    <g fill="#b9f06a" opacity=".5"><path d="M276 498h236v5H276zM768 498h236v5H768zM398 338h237v5H398z"/></g>
+    <text x="394" y="616" font-size="104" fill="#7fb04a">?</text><text x="640" y="616" font-size="104" fill="#14301a">5</text><text x="886" y="616" font-size="104" fill="#7fb04a">?</text>
+    <g filter="url(#sombra)">
+      <path d="M396 338l30-28h428l30 28z" fill="#3b6a3c"/><path d="M643 338v-28h211l30 28z" fill="#f0ffc0"/>
+      <rect x="396" y="338" width="241" height="152" rx="6" fill="url(#oculto)"/><rect x="643" y="338" width="241" height="152" rx="6" fill="url(#aceso)"/>
+    </g>
+    <text x="516" y="452" font-size="104" fill="#8cc052">?</text><text x="763" y="452" font-size="104" fill="#14301a">3</text>
+    <g filter="url(#sombra)"><path d="M514 158l28-26h196l28 26z" fill="#fbffe6"/><rect x="514" y="158" width="252" height="172" rx="6" fill="url(#aceso)"/><path d="M520 158h120l-76 172h-44q-6 0-6-6V164q0-6 6-6z" fill="#fff" opacity=".2"/></g>
+    <text x="640" y="298" font-size="146" fill="#14301a">1</text>
+  </g>
+  <!-- a taça no topo -->
+  <g transform="translate(640 146)" filter="url(#sombra)"><path d="M-44-92q-36 0-30 28 6 26 44 30M44-92q36 0 30 28-6 26-44 30" fill="none" stroke="#e0a32c" stroke-width="9"/><path d="M-50-108H50q0 62-36 78v14h18v16h-64v-16h18v-14q-36-16-36-78z" fill="url(#ouro)"/><ellipse cx="0" cy="-108" rx="50" ry="8" fill="#fff7d6"/></g>
+  </g>
+  <!-- papel picado -->
+  <g><path d="M392 196l16 6-6 14-16-6z" fill="#e8ffb0"/><path d="M448 268l14-8 6 12-14 8z" fill="#ffd24a"/><path d="M866 222l18-4 2 12-18 4z" fill="#e8ffb0"/><path d="M930 300l12 10-8 10-12-10z" fill="#ffd24a"/><path d="M330 318l16 2-2 12-16-2z" fill="#c8ff58"/><path d="M842 130l14 8-6 10-14-8z" fill="#ffd24a"/><path d="M962 412l14-6 6 12-14 6z" fill="#c8ff58"/><path d="M288 430l12-10 8 10-12 10z" fill="#ffd24a"/><path d="M462 118l14 2-2 12-14-2z" fill="#e8ffb0"/></g>
+</svg>

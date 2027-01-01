@@ -1,0 +1,54 @@
+{
+  "id": "ilha",
+  "nome": "Último Sobrevivente",
+  "titulo": [
+    "ÚLTIMO",
+    "SOBREVIVENTE"
+  ],
+  "cor": "#4fce8a",
+  "ordem": 27,
+  "resumo": "Explore, faça alianças, traia. Só um sai vivo da ilha.",
+  "descricao": "Todo dia você decide em segredo para onde ir e se vai explorar, emboscar ou se esconder. À noite, a ilha conta quem achou comida, quem brigou pela caixa de suprimentos e quem foi atacado pelo próprio aliado. A tempestade vai fechando os lugares, e quem cai volta como fantasma para atrapalhar os vivos.",
+  "comoJogar": [
+    "Toque no mapa para escolher um dos lugares abertos.",
+    "Escolha entre explorar, emboscar ou se esconder.",
+    "Convide alguém para uma aliança, ou arme uma traição contra um aliado.",
+    "Veja à noite o que aconteceu com cada um.",
+    "Saia dos lugares marcados pela tempestade e seja o último de pé."
+  ],
+  "destaques": [
+    "15 lugares, cada um com achados e perigos próprios",
+    "Até dois aliados por vez, e dá para trair",
+    "Quem cai vira fantasma e escolhe onde assombrar"
+  ],
+  "categorias": [
+    "rapido",
+    "sobrevivencia"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 12,
+    "texto": "Até 12 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "ilha-1.webp",
+      "alt": "Mapa da ilha no dia 3, com lugares já tomados pela tempestade e as opções de explorar, emboscar ou se esconder"
+    },
+    {
+      "arquivo": "ilha-2.webp",
+      "alt": "Noite 2 na ilha, com o mapa e a lista de brigas e achados de cada jogador"
+    }
+  ],
+  "apelidos": [
+    "battle royale",
+    "jogos vorazes"
+  ]
+}

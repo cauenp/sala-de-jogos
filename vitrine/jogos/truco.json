@@ -1,0 +1,52 @@
+{
+  "id": "truco",
+  "nome": "Truco Paulista",
+  "titulo": [
+    "TRUCO",
+    "PAULISTA"
+  ],
+  "cor": "#ffcf33",
+  "ordem": 7,
+  "resumo": "Vira, manilha, blefe e grito. Em dupla, trio ou um contra um.",
+  "descricao": "Cada mão é uma melhor de três rodadas, e a carta virada no centro decide quais são as manilhas. Com mão boa ou só com coragem, você pede truco e o outro time escolhe entre aceitar, aumentar ou correr. Em dupla ou trio, dá para fazer sinal ao parceiro, com o risco de um rival perceber.",
+  "comoJogar": [
+    "Receba três cartas e veja a vira: a carta seguinte na ordem é a manilha.",
+    "Jogue uma carta por rodada. Quem vence duas das três rodadas leva a mão.",
+    "Peça truco para a mão valer 3. A resposta pode subir para 6, 9 e 12.",
+    "Com 11 pontos, seu time olha as cartas e decide se joga valendo 3 ou corre.",
+    "O primeiro time a fazer 12 pontos ganha a queda."
+  ],
+  "destaques": [
+    "Baralho limpo ou sujo",
+    "Seis sinais para passar ao parceiro",
+    "Uma queda ou melhor de três"
+  ],
+  "categorias": [
+    "cartas"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 6,
+    "texto": "2, 4 ou 6 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "truco-1.webp",
+      "alt": "Mesa de truco em duplas valendo 3, com placar de 6 a 8 marcado em feijões e duas cartas na mão"
+    },
+    {
+      "arquivo": "truco-2.webp",
+      "alt": "Partida em trios com seis jogadores, a mão valendo 6 e quatro cartas jogadas na mesa"
+    }
+  ],
+  "apelidos": [
+    "baralho"
+  ]
+}

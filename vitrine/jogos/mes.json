@@ -1,0 +1,53 @@
+{
+  "id": "mes",
+  "nome": "Fim do Mês",
+  "titulo": [
+    "FIM",
+    "DO MÊS"
+  ],
+  "cor": "#c5abff",
+  "ordem": 15,
+  "resumo": "Contas, negócios e um salário que nunca dá até o dia 31.",
+  "descricao": "O tabuleiro é um calendário de 31 dias. O correio despeja boletos, os negócios aparecem para comprar barato e revender, e no dia 31 o salário cai junto com tudo o que você deve. Quem aperta demais pega dinheiro no banco e paga juros.",
+  "comoJogar": [
+    "Jogue dois dados e escolha qual deles usar para andar no calendário.",
+    "Resolva o dia em que parou: cartas do correio, bico, sorteio, desafio ou negócio.",
+    "Compre negócios e venda quando cair em um dia de comprador.",
+    "No dia 31, receba o salário, pague contas e juros e guarde o que quiser na poupança.",
+    "Depois do último mês, vence quem tiver mais dinheiro, já descontadas as dívidas."
+  ],
+  "destaques": [
+    "Partidas de 1 a 4 meses",
+    "14 negócios, das figurinhas ao food truck",
+    "Poupança rende 10%, e o banco cobra 10% de juros"
+  ],
+  "categorias": [
+    "tabuleiro"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "mes-1.webp",
+      "alt": "Dia de sorteio: o calendário do mês com os quatro jogadores e os números de 1 a 6 para comprar um bilhete"
+    },
+    {
+      "arquivo": "mes-2.webp",
+      "alt": "Dia 31: o holerite mostra o salário, as contas descontadas e o que sobrou, sobre o calendário"
+    }
+  ],
+  "apelidos": [
+    "jogo da mesada",
+    "salário"
+  ]
+}

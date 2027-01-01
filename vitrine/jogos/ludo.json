@@ -1,0 +1,52 @@
+{
+  "id": "ludo",
+  "nome": "Ludo",
+  "titulo": [
+    "LUDO"
+  ],
+  "cor": "#86b8ff",
+  "ordem": 16,
+  "resumo": "Clássico ou com poderes: foguete, gelo, escudo e troca.",
+  "descricao": "Jogue o dado, tire os peões de casa e dê a volta no tabuleiro antes dos outros. Quem cai em cima de um peão sozinho manda ele de volta para o começo. No modo com poderes, oito casas do caminho mudam a jogada.",
+  "comoJogar": [
+    "Jogue o dado. O peão sai de casa com 6, ou também com 1, como a sala escolher.",
+    "Escolha qual peão anda.",
+    "Caia em cima de um peão sozinho para mandá-lo de volta para casa.",
+    "Tirou 6, comeu alguém ou chegou ao fim? Jogue de novo. Três 6 seguidos perdem a vez.",
+    "Leve todos os seus peões até o centro para vencer."
+  ],
+  "destaques": [
+    "Cinco poderes: foguete, gelo, escudo, troca e dado extra",
+    "Partida com 4 peões ou rápida, com 2",
+    "Casas com estrela protegem o peão"
+  ],
+  "categorias": [
+    "tabuleiro"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 4,
+    "texto": "Até 4 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "ludo-1.webp",
+      "alt": "Tabuleiro de ludo com poderes, dado em 6 e a escolha de qual peão mover"
+    },
+    {
+      "arquivo": "ludo-2.webp",
+      "alt": "Dado rolando com peões espalhados pelo tabuleiro e um peão amarelo já no centro"
+    }
+  ],
+  "apelidos": [
+    "parchís",
+    "peão"
+  ]
+}

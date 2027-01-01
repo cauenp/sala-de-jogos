@@ -1,0 +1,54 @@
+{
+  "id": "carreira",
+  "nome": "Carreira NBA",
+  "titulo": [
+    "CARREIRA",
+    "NBA"
+  ],
+  "cor": "#58b4ff",
+  "ordem": 23,
+  "resumo": "Do draft ao overall 99, por quantas temporadas quiser.",
+  "descricao": "Você cria um jogador de 19 anos, escolhe posição e estilo e espera o draft dizer em que time ele cai. Nos jogos decisivos, cada lance é uma escolha com o risco à vista. Se um amigo está do outro lado, os dois escolhem ao mesmo tempo. Entre um jogo e outro tem treino, lesão, imprevisto fora da quadra e conversa com a diretoria.",
+  "comoJogar": [
+    "Crie o jogador: visual, camisa, posição e estilo de jogo.",
+    "Assista ao draft e descubra qual dos 30 times ficou com você.",
+    "Treine, descanse ou resolva o que aparecer fora da quadra.",
+    "Nos jogos decisivos, escolha cada lance antes que o tempo acabe.",
+    "Gaste os pontos nos seis atributos e siga para playoffs, férias e a próxima temporada."
+  ],
+  "destaques": [
+    "30 times, com temporada de 82 jogos",
+    "4, 7 ou 15 jogos decisivos por temporada",
+    "Peça reforço ou troca de time à diretoria"
+  ],
+  "categorias": [
+    "carreira",
+    "esportes"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 10,
+    "texto": "Até 10 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "carreira-1.webp",
+      "alt": "Contra-ataque do Suns contra o Hawks: à esquerda, a TV da liga com os jogos da rodada; à direita, as quatro opções de lance de Lia"
+    },
+    {
+      "arquivo": "carreira-2.webp",
+      "alt": "Noite do draft: Lia é a escolha número 2 e comemora no palco com confete"
+    }
+  ],
+  "apelidos": [
+    "basquete",
+    "jogador de basquete"
+  ]
+}

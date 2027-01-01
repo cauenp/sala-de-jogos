@@ -1,6 +1,6 @@
 # Sala de jogos
 
-Vinte e nove jogos. Vinte e sete para jogar sozinho ou com os amigos, cada um na sua casa:
+Trinta jogos para jogar sozinho ou com os amigos, cada um na sua casa:
 
 - Quiz do MCU
 - Última Carta, com oito modos
@@ -28,13 +28,13 @@ Cartas e tabuleiro:
 - Batalha Naval: até 6 frotas, com radar, bomba e torpedo.
 - Que Cara É Essa?: perguntas de sim ou não, até 8 pessoas.
 
-E, na aba **Jogos de sobrevivência**:
+De sobrevivência:
 
 - Última Vigília: mundo aberto em 3D no estado de São Paulo, tomado por zumbis. Sozinho ou com até 8 pessoas: quem cria o grupo manda o link ou o código, e os aparelhos se ligam direto um no outro. O mundo roda no aparelho de quem criou e fica salvo nele. Quando a internet de alguém não deixa ligar direto, o site repassa as mensagens dessa pessoa. Os arquivos ficam na pasta `vigilia`, que precisa ir junto com `sala_de_jogos.py`.
 
-**Sozinho:** toque em uma máquina e comece, sem sala nem código. O jogo pausa quando você sai e continua de onde parou.
+**Sozinho:** escolha um jogo e comece, sem sala nem código. O jogo pausa quando você sai e continua de onde parou.
 
-**Com amigos:** crie a sala, mande o link e escolham a máquina juntos.
+**Com amigos:** crie a sala, mande o link e escolham o jogo juntos.
 
 **No mesmo lugar:** abra o Desenho e Mímica na página inicial, monte de 2 a 4 times e passem o celular de mão em mão.
 
@@ -50,6 +50,35 @@ Projeto de fã, sem ligação com as marcas citadas. Os corpos e as roupas do Ú
 
 ```
 python sala_de_jogos.py
+```
+
+## A vitrine
+
+A página inicial, a ficha de cada jogo, o perfil e as páginas da sala ficam na pasta `vitrine/`, que precisa ir junto com `sala_de_jogos.py`. Não há nada para compilar: quem monta e entrega é `vitrine.py`, quando o site liga.
+
+| Onde | O que é |
+| --- | --- |
+| `vitrine/index.html`, `sala.html`, `amigo.html` | as três páginas: o site, a sala de quem criou e a de quem entrou pelo link |
+| `vitrine/css/` | `base` (cores e letras), `pecas` (botões, cartões), `paginas` e `sala` |
+| `vitrine/js/` | um arquivo por assunto; `app.js` cuida das rotas e `jogador.js` entra nas páginas dos jogos (tempo jogado, conquistas e tela cheia) |
+| `vitrine/jogos/NOME.json` | a ficha de cada jogo: textos, categorias, número de pessoas, cor, data e apelidos para a busca |
+| `vitrine/arte/` e `vitrine/capas/` | o desenho original de cada capa (SVG) e as versões que o site usa (WebP) |
+| `vitrine/telas/` | fotos de partidas reais |
+
+**Para mostrar um jogo novo:** crie a ficha em `vitrine/jogos/`, o desenho em `vitrine/arte/` e as fotos em `vitrine/telas/`, e rode `node vitrine/ferramentas/capas.js NOME` para gerar as capas. Os jogos do banner principal estão em `DESTAQUES`, no começo de `vitrine.py`.
+
+### Perfil, conquistas e ranking
+
+Não existe cadastro. Nome, favoritos, histórico, notas e conquistas ficam no navegador de cada pessoa, e dá para levar tudo a outro aparelho por um arquivo, na página do perfil.
+
+O ranking dos mais jogados e a média das notas vêm de `comunidade.py`, que soma o que cada aparelho jogou de verdade. Ele guarda só um número sorteado por aparelho, as vezes jogadas e as notas, sem nome nenhum. Enquanto não houver partidas suficientes, a página diz isso em vez de mostrar um ranking.
+
+No plano gratuito do Render o disco é apagado a cada reinício. O ranking recomeça e volta a se completar conforme as pessoas abrem o site de novo. Para ele ficar guardado de vez, use um disco permanente e aponte a variável `DADOS_VITRINE` para um arquivo nele, como `/var/data/vitrine.db`.
+
+## Testes
+
+```
+python3 -m unittest discover testes
 ```
 
 ## Instalar como aplicativo

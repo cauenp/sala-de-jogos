@@ -7,6 +7,7 @@ nodes = {}
 top = None
 # jogos com servidor próprio em Node: rota -> arquivo
 SERVIDORES = {'vida-em-sociedade':'server.js','donos-da-bola':'donos/servidor.js'}
+IDS = {'vida-em-sociedade':'vida','donos-da-bola':'donos'}  # rota -> nome do jogo no catálogo
 
 def porta(jogo):
     global top
@@ -41,7 +42,8 @@ def achar(codigo):
             finally: conn.close()
         except (OSError,http.client.HTTPException): pass
 
-def atender(h):
+def atender(h, acompanha=lambda jogo: ''):
+    """Repassa o pedido ao servidor do jogo. acompanha(jogo) devolve a linha que a vitrine põe em cada página de jogo."""
     path = h.path
     jogo = path.partition('?')[0].split('/')[1]
     if jogo not in SERVIDORES: jogo = None
@@ -64,7 +66,7 @@ def atender(h):
         finally: conn.close()
     except (OSError,ValueError,http.client.HTTPException,TimeoutError):
         return h.envia({'error':'Jogo indisponível'},503)
-    if res.getheader('Content-Type','').startswith('text/html'): data = aplicativo.veste(data.decode()).replace('</title>','</title><script src="/app/turma.js"></script>',1).encode()
+    if res.getheader('Content-Type','').startswith('text/html'): data = aplicativo.veste(data.decode()).replace('</title>','</title><script src="/app/turma.js"></script>'+acompanha(IDS.get(jogo,'top100')),1).encode()
     h.send_response(res.status)
     h.send_header('Content-Type',res.getheader('Content-Type','application/json'))
     h.send_header('Cache-Control','no-store')

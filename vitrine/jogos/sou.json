@@ -1,0 +1,53 @@
+{
+  "id": "sou",
+  "nome": "Quem Sou Eu?",
+  "titulo": [
+    "QUEM",
+    "SOU EU?"
+  ],
+  "cor": "#7fe3b0",
+  "ordem": 10,
+  "resumo": "Todo mundo no mesmo lugar, cada um com o seu celular. Vire a tela para os colegas e descubra quem você é.",
+  "descricao": "O celular fica virado para a roda, e todos leem o seu personagem menos você. A cada vez, uma pergunta de sim ou não diminui as opções, até você arriscar um palpite. Quem descobre antes soma mais pontos, e dá para jogar quantas rodadas quiser, trocando de tema.",
+  "comoJogar": [
+    "Crie a sala, chame a turma e escolha o tema.",
+    "Quando o contador começar, vire a tela para os colegas sem olhar.",
+    "Na sua vez, faça uma pergunta que se responda com sim ou não.",
+    "Deu um palpite? Um colega toca em ERROU ou em VOCÊ ACERTOU.",
+    "Quando só falta uma pessoa, a rodada fecha e mostra quem era quem."
+  ],
+  "destaques": [
+    "18 temas, com 728 personagens",
+    "A turma pode escrever os personagens",
+    "Quem chega no meio da rodada já entra jogando"
+  ],
+  "categorias": [
+    "rapido",
+    "presencial"
+  ],
+  "jogadores": {
+    "min": 2,
+    "max": 14,
+    "texto": "De 2 a 14 pessoas"
+  },
+  "modos": [
+    "presencial"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-31",
+  "telas": [
+    {
+      "arquivo": "sou-1.webp",
+      "alt": "Tela da Nina virada para os colegas, com a palavra Abacaxi bem grande e os botões Você acertou e Errou"
+    },
+    {
+      "arquivo": "sou-2.webp",
+      "alt": "Fim da rodada de comidas e bebidas, com o personagem de cada pessoa, a ordem de quem descobriu e os pontos"
+    }
+  ],
+  "apelidos": [
+    "heads up",
+    "adivinha na testa"
+  ]
+}

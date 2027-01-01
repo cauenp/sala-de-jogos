@@ -1,0 +1,53 @@
+{
+  "id": "magnata",
+  "nome": "Magnata",
+  "titulo": [
+    "MAGNATA"
+  ],
+  "cor": "#e9cf7c",
+  "ordem": 28,
+  "resumo": "Compre empresas, negocie e deixe os amigos sem dinheiro.",
+  "descricao": "Cada mês começa com as notícias, que fazem um setor render o dobro ou quase nada. Depois vêm o leilão, com lances escondidos, e a hora de melhorar empresas, propor negócios ou sabotar a concorrência. Juntar empresas do mesmo setor rende mais, então vale disputar a que falta para o rival.",
+  "comoJogar": [
+    "Leia as notícias do mês e veja quais setores sobem ou caem.",
+    "Dê lances fechados: o maior leva a empresa e paga o que ofereceu.",
+    "Melhore suas empresas, negocie, pegue empréstimo ou sabote alguém.",
+    "Receba a renda do mês no balanço.",
+    "No último mês, vence quem tiver o maior patrimônio."
+  ],
+  "destaques": [
+    "36 empresas em seis setores",
+    "Partidas de 6, 9 ou 12 meses",
+    "Três empresas do mesmo setor rendem 60% a mais"
+  ],
+  "categorias": [
+    "tabuleiro"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "magnata-1.webp",
+      "alt": "Leilão de maio com três empresas à venda, o lance de Lia e os bairros dos quatro jogadores"
+    },
+    {
+      "arquivo": "magnata-2.webp",
+      "alt": "Tela de gestão com as empresas de Lia e as dos rivais, com botões para propor negócio ou sabotar"
+    }
+  ],
+  "apelidos": [
+    "empresas",
+    "negócios",
+    "dinheiro"
+  ]
+}

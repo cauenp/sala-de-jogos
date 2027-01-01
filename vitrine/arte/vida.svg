@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="ceu" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#3f9f97"/><stop offset=".45" stop-color="#175a63"/><stop offset="1" stop-color="#071a2c"/></radialGradient>
+    <radialGradient id="lua" cx=".42" cy=".35" r=".75"><stop offset="0" stop-color="#fbfff2"/><stop offset=".6" stop-color="#c6f7e6"/><stop offset="1" stop-color="#80e1cb"/></radialGradient>
+    <linearGradient id="longe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b7d80"/><stop offset="1" stop-color="#4fb3a8"/></linearGradient>
+    <linearGradient id="perto" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d3a48"/><stop offset="1" stop-color="#14545c"/></linearGradient>
+    <linearGradient id="morro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fbf9f"/><stop offset=".22" stop-color="#1d7a72"/><stop offset="1" stop-color="#082a38"/></linearGradient>
+    <linearGradient id="caminho" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2ffe9"/><stop offset="1" stop-color="#80e1cb" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="beca" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a5aa8"/><stop offset="1" stop-color="#1a2c62"/></linearGradient>
+    <linearGradient id="casaco" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8f6b"/><stop offset="1" stop-color="#b83f45"/></linearGradient>
+    <linearGradient id="malha" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c7ad6"/><stop offset="1" stop-color="#523a92"/></linearGradient>
+    <radialGradient id="balao" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffc1a0"/><stop offset=".5" stop-color="#ff6f5c"/><stop offset="1" stop-color="#b83350"/></radialGradient>
+    <filter id="borra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+    <filter id="chao" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <!-- contraluz: a lua acende a borda de cima de cada pessoa -->
+    <filter id="luz" x="-20%" y="-20%" width="140%" height="140%"><feOffset in="SourceAlpha" dy="5" result="o"/><feComposite in="SourceAlpha" in2="o" operator="out" result="b"/><feFlood flood-color="#f4fff0" flood-opacity=".7"/><feComposite in2="b" operator="in" result="r"/><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dx="-9" dy="-12" result="p"/><feFlood flood-color="#06283c" flood-opacity=".5"/><feComposite in2="p" operator="out"/><feComposite in2="SourceAlpha" operator="in" result="e"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="e"/><feMergeNode in="r"/></feMerge></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#ceu)"/>
+  <g fill="#e6fff6"><circle cx="110" cy="90" r="3"/><circle cx="232" cy="176" r="2"/><circle cx="302" cy="62" r="3" opacity=".7"/><circle cx="1010" cy="70" r="3"/><circle cx="1120" cy="160" r="2.5" opacity=".8"/><circle cx="1206" cy="66" r="3" opacity=".6"/><circle cx="60" cy="226" r="2" opacity=".6"/></g>
+  <circle cx="640" cy="310" r="320" fill="#9ff2dc" opacity=".4" filter="url(#borra)"/>
+  <circle cx="640" cy="310" r="262" fill="url(#lua)"/>
+  <g fill="#8fdcc8" opacity=".45"><circle cx="520" cy="190" r="34"/><circle cx="742" cy="140" r="22"/><circle cx="800" cy="238" r="30"/><circle cx="590" cy="110" r="14"/></g>
+  <!-- cidade ao longe e cidade perto -->
+  <path d="M0 720V420h70v-60h64v40h52v-90h70v60h46v-36h60v84h56v-40h54v70h60v-30h70v24h76v-36h60v40h70v-78h60v42h48v-90h66v64h56v-40h60v74h52v-44h130v346z" fill="url(#longe)"/>
+  <path d="M0 720V300l58-46 58 46v76h34V214h98v212h60v-66h84v360zM1280 720V286h-62v-62h-74v132h-40l-52-42-52 42v64h-60v300z" fill="url(#perto)"/>
+  <g fill="#ffd98a"><path d="M30 324h22v28H30zM66 324h22v28H66zM30 380h22v28H30zM168 240h20v26h-20zM206 240h20v26h-20zM206 288h20v26h-20zM168 336h20v26h-20zM206 384h20v26h-20zM324 386h20v24h-20zM1162 250h18v24h-18zM1194 296h18v24h-18zM1162 342h18v24h-18zM1236 318h20v26h-20zM1236 372h20v26h-20zM1040 378h24v28h-24z"/></g>
+  <g fill="#1f6c70"><path d="M168 288h20v26h-20zM206 336h20v26h-20zM168 384h20v26h-20zM364 386h20v24h-20zM1162 296h18v24h-18zM1194 250h18v24h-18zM1194 342h18v24h-18z"/></g>
+  <!-- o morro e o caminho -->
+  <ellipse cx="640" cy="1010" rx="1040" ry="440" fill="url(#morro)"/>
+  <path d="M-20 668Q640 520 1300 668V720Q640 560-20 720z" fill="url(#caminho)" opacity=".6"/>
+  <g transform="translate(-37 -38) scale(1.06)">
+  <!-- sombras para a frente -->
+  <g fill="#04202c" opacity=".5" filter="url(#chao)"><ellipse cx="238" cy="646" rx="92" ry="12"/><ellipse cx="402" cy="628" rx="62" ry="12"/><ellipse cx="622" cy="620" rx="92" ry="14"/><ellipse cx="828" cy="626" rx="86" ry="14"/><ellipse cx="1022" cy="638" rx="92" ry="13"/></g>
+  <!-- bebê engatinhando -->
+  <g transform="translate(240 642) scale(1.15)" filter="url(#luz)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-44-34L-66-8H-90M28-44L36-6" fill="none" stroke="#8a5238" stroke-width="20"/><path d="M-62-46Q-54-82-8-78 34-76 42-50 38-26-6-26-58-20-62-46z" fill="#ffd98a"/><path d="M-62-46Q-56-76-24-78-10-50-26-26-58-22-62-46z" fill="#f4fff6"/><path d="M14-46L8-6" stroke="#a8694a" stroke-width="20"/><circle cx="52" cy="-82" r="36" fill="#a8694a"/><path d="M18-92q4-34 40-30-6 14-22 14-4 14-18 16z" fill="#3a2024"/><circle cx="70" cy="-78" r="4" fill="#2a1620"/>
+  </g>
+  <!-- criança com mochila e balão -->
+  <path d="M446 494Q470 400 452 316" fill="none" stroke="#f4fff0" stroke-width="3"/><path d="M452 168c44 0 66 34 62 74-4 36-36 66-62 72-26-6-58-36-62-72-4-40 18-74 62-74z" fill="url(#balao)"/><path d="M444 312h16l6 14h-28z" fill="#b83350"/><ellipse cx="430" cy="210" rx="11" ry="20" fill="#fff" opacity=".55" transform="rotate(24 430 210)"/>
+  <g transform="translate(400 624)" filter="url(#luz)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M-8-84L-30-12M8-84L26-12" stroke="#c98a62" stroke-width="20"/><path d="M-30-8h18M26-8h18" stroke="#fff5dc" stroke-width="18"/><path d="M-32-96h62l6 40h-28l-8-20-12 20h-28z" fill="#264a86"/><rect x="-62" y="-158" width="44" height="70" rx="16" fill="#ffb63d"/><rect x="-58" y="-122" width="30" height="26" rx="8" fill="#d9822a"/><path d="M-26-160h48q14 30 10 70h-64q-4-40 6-70z" fill="#5fd3a0"/><path d="M14-144L46-130" stroke="#5fd3a0" stroke-width="20"/><circle cx="48" cy="-130" r="10" fill="#c98a62"/><circle cx="4" cy="-194" r="37" fill="#c98a62"/><path d="M-36-190q-4-46 42-44 32 2 34 28-22 4-40-6-8 24-36 22z" fill="#5a2c22"/><circle cx="26" cy="-188" r="4" fill="#2a1620"/>
+  </g>
+  <!-- a formatura, no alto do morro -->
+  <g transform="translate(620 616)" filter="url(#luz)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M-16-120L-42-14M14-120L40-14" stroke="#14203f" stroke-width="26"/><path d="M-44-9h22M40-9h24" stroke="#0e1630" stroke-width="20"/><path d="M36-236L92-306" stroke="#4a6cc0" stroke-width="32"/><path d="M-40-262h74q26 72 36 176-74 20-146 0 8-104 36-176z" fill="url(#beca)"/><path d="M-36-238L-60-140" stroke="#4a6cc0" stroke-width="30"/><circle cx="-60" cy="-126" r="13" fill="#7a4630"/><path d="M-26-262L-6-200 16-262h18L8-110h-24L-44-256z" fill="#ffd24a"/><circle cx="96" cy="-316" r="14" fill="#7a4630"/><path d="M68-344L128-306" stroke="#fff5dc" stroke-width="22"/><path d="M92-330l12 8" stroke="#ff6f5c" stroke-width="24" stroke-linecap="butt"/><circle cx="0" cy="-300" r="40" fill="#7a4630"/><path d="M-40-304q-10 40 6 62 12-10 8-44l10-30 50-4-6-22h-60z" fill="#1d1420"/><path d="M-34-338h66v22q-32 12-66 0z" fill="#1a2c62"/><path d="M-70-344L0-372 68-344 0-316z" fill="#3a5aa8"/><path d="M0-344L-56-334v34" stroke="#ffd24a" stroke-width="6"/><circle cx="-56" cy="-296" r="8" fill="#ffd24a"/><circle cx="24" cy="-296" r="4.500" fill="#1d1420"/>
+  </g>
+  <!-- vida adulta, de maleta -->
+  <g transform="translate(826 622)" filter="url(#luz)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M-14-130L-44-14M14-130L44-14" stroke="#1b2b46" stroke-width="28"/><path d="M-46-9h24M44-9h26" stroke="#3a2024" stroke-width="20"/><path d="M-42-246h78q26 60 22 152-58 14-118 0 0-92 18-152z" fill="url(#casaco)"/><path d="M-12-246L2-196 18-246z" fill="#fff5dc"/><path d="M0-196v94" stroke="#8f2c3c" stroke-width="4"/><path d="M30-222L60-142" stroke="#d9584f" stroke-width="28"/><circle cx="64" cy="-128" r="13" fill="#e0a982"/><path d="M50-110q0-14 16-14t16 14" stroke="#3a2024" stroke-width="7"/><rect x="26" y="-110" width="82" height="58" rx="9" fill="#8a5230"/><path d="M26-84h82" stroke="#5c3320" stroke-width="5"/><rect x="60" y="-92" width="14" height="16" rx="3" fill="#ffd24a"/><circle cx="2" cy="-284" r="39" fill="#e0a982"/><path d="M-38-276q-12-54 38-54 42 0 44 34-20-2-34-12-12 24-28 32 0 18-10 22-10-8-10-22z" fill="#2a1a2c"/><circle cx="26" cy="-280" r="4.500" fill="#2a1620"/>
+  </g>
+  <!-- velhice, bengala e cachorro -->
+  <g transform="translate(1018 634)" filter="url(#luz)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M-20-104L-34-12M4-104L14-12" stroke="#2a3a5c" stroke-width="28"/><path d="M-36-8h24M14-8h24" stroke="#4a2c24" stroke-width="19"/><path d="M-50-112Q-50-206 2-214q40 4 34 52L24-90q-38 12-76 0z" fill="url(#malha)"/><path d="M16-184L60-126" stroke="#7a5abc" stroke-width="27"/><path d="M68-4V-118q0-20-18-18" stroke="#8a5230" stroke-width="10"/><circle cx="64" cy="-122" r="13" fill="#b87a54"/><circle cx="30" cy="-242" r="37" fill="#b87a54"/><path d="M-6-232q-6-30 14-42l20 14q-16 6-16 30z" fill="#f4fff6"/><path d="M4-238Q4-194 40-184 70-192 66-224 52-216 38-222 22-224 18-242z" fill="#f4fff6"/><path d="M-6-262q8-32 42-28 26 4 30 26l20 8q-4 8-20 6-38-12-72-12z" fill="#3f8f6c"/><circle cx="52" cy="-240" r="4" fill="#2a1620"/>
+  </g>
+  </g>
+  <!-- folhas no vento -->
+  <g fill="#d9fff0" opacity=".8"><path d="M300 400q12-12 22 0-12 10-22 0zM976 190q12-12 22 0-12 10-22 0zM262 300q12-12 22 0-12 10-22 0z"/></g>
+</svg>

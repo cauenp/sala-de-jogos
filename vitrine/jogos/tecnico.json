@@ -1,0 +1,54 @@
+{
+  "id": "tecnico",
+  "nome": "Técnico Maluco",
+  "titulo": [
+    "TÉCNICO",
+    "MALUCO"
+  ],
+  "cor": "#98a4ff",
+  "ordem": 25,
+  "resumo": "Você no banco: decida rápido quando tudo dá errado.",
+  "descricao": "A partida corre sozinha até alguma coisa dar errado: cachorro em campo, granizo, goleiro querendo bater falta. Aí você tem poucos segundos para escolher entre três saídas, e cada uma pode virar gol, moral ou vexame. Todos os jogos da rodada acontecem ao mesmo tempo, então dá para espiar o desastre dos outros.",
+  "comoJogar": [
+    "Escolha um clube. Todos começam com a mesma força.",
+    "Antes de cada rodada, pegue uma de três cartas de preparação.",
+    "Acompanhe a partida e responda aos imprevistos antes do tempo acabar.",
+    "Some pontos na tabela: vitória vale 3, empate vale 1.",
+    "Termine entre os dois primeiros para jogar a final."
+  ],
+  "destaques": [
+    "22 imprevistos, cada um com três saídas",
+    "134 clubes do Brasil e de seis ligas da Europa",
+    "Final com prorrogação e pênaltis"
+  ],
+  "categorias": [
+    "rapido",
+    "esportes"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "tecnico-1.webp",
+      "alt": "Gol do time da Lia enquanto um imprevisto de granizo pede uma decisão entre três opções"
+    },
+    {
+      "arquivo": "tecnico-2.webp",
+      "alt": "Semana de preparação com três cartas de treino, a força do time e a tabela"
+    }
+  ],
+  "apelidos": [
+    "futebol",
+    "treinador"
+  ]
+}

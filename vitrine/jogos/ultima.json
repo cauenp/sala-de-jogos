@@ -1,0 +1,53 @@
+{
+  "id": "ultima",
+  "nome": "Última Carta",
+  "titulo": [
+    "ÚLTIMA",
+    "CARTA"
+  ],
+  "cor": "#ffb63d",
+  "ordem": 6,
+  "resumo": "Combine cor e número. Oito modos, do tranquilo ao caos com +99.",
+  "descricao": "Todo mundo corre para esvaziar a mão, e cada carta de comprar, pular ou inverter atrapalha quem vem depois. Ao ficar com uma carta só, é preciso gritar Última antes que alguém perceba. Dá para jogar uma rodada rápida ou somar pontos em três ou cinco.",
+  "comoJogar": [
+    "Escolha o modo e o número de rodadas.",
+    "Na sua vez, jogue uma carta da mesma cor ou do mesmo número da que está na mesa.",
+    "Não tem? Compre uma. Se ela servir, pode jogar na hora.",
+    "Ficou com uma carta só? Aperte Última antes que te flagrem, ou compre 2.",
+    "Quem zerar a mão primeiro ganha a rodada. No fim, vence quem somar mais pontos."
+  ],
+  "destaques": [
+    "Onze regras malucas sorteadas no modo Caos",
+    "Modo Relâmpago com seis segundos por jogada",
+    "No Sem dó, quem chega a 25 cartas está fora"
+  ],
+  "categorias": [
+    "cartas",
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 10,
+    "texto": "Até 10 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-23",
+  "telas": [
+    {
+      "arquivo": "ultima-1.webp",
+      "alt": "Modo Caos: um +99 na mesa e a mão do jogador lotada de cartas amarelas, azuis e roxas"
+    },
+    {
+      "arquivo": "ultima-2.webp",
+      "alt": "Modo Bomba-relógio: vez do jogador, com as cartas que servem em destaque na mão"
+    }
+  ],
+  "apelidos": [
+    "uno"
+  ]
+}

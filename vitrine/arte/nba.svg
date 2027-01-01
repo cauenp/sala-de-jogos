@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <radialGradient id="ar" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#e57a28"/><stop offset=".45" stop-color="#7a2f1d"/><stop offset="1" stop-color="#130b1c"/></radialGradient>
+    <linearGradient id="quadra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a95522"/><stop offset=".5" stop-color="#d9823a"/><stop offset="1" stop-color="#57261a"/></linearGradient>
+    <linearGradient id="feixe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c8" stop-opacity=".6"/><stop offset="1" stop-color="#ff9f45" stop-opacity="0"/></linearGradient>
+    <radialGradient id="bola" cx=".34" cy=".24" r=".86"><stop offset="0" stop-color="#ffd59a"/><stop offset=".28" stop-color="#ff9f45"/><stop offset=".68" stop-color="#d95f1e"/><stop offset="1" stop-color="#6d2415"/></radialGradient>
+    <linearGradient id="cabo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8a566"/><stop offset=".45" stop-color="#9a522b"/><stop offset="1" stop-color="#3d1a17"/></linearGradient>
+    <linearGradient id="cabeca" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b2f1e"/><stop offset=".28" stop-color="#e29a5c"/><stop offset=".55" stop-color="#9a4f2a"/><stop offset="1" stop-color="#32141a"/></linearGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b06a14"/><stop offset=".28" stop-color="#fff0b0"/><stop offset=".55" stop-color="#f2ac33"/><stop offset="1" stop-color="#7a3d12"/></linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a3a20"/><stop offset=".35" stop-color="#b4673a"/><stop offset="1" stop-color="#2d1219"/></linearGradient>
+    <radialGradient id="tampo" cx=".42" cy=".35" r=".7"><stop offset="0" stop-color="#f3b377"/><stop offset=".6" stop-color="#b0622f"/><stop offset="1" stop-color="#6e3220"/></radialGradient>
+    <filter id="borra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+    <filter id="leve"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="sombra" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="18" stdDeviation="15" flood-color="#15070c" flood-opacity=".6"/></filter>
+    <clipPath id="redondo"><circle cx="540" cy="356" r="196"/></clipPath>
+  </defs>
+  <!-- fundo: ginásio cheio -->
+  <rect width="1280" height="720" fill="url(#ar)"/>
+  <g fill="#1d0d1c" opacity=".8"><path d="M0 190q640 90 1280 0v250H0z"/></g>
+  <g fill="none" stroke="#7a3120" stroke-width="5" opacity=".8"><path d="M0 232q640 84 1280 0M0 288q640 72 1280 0M0 344q640 56 1280 0"/></g>
+  <g fill="none" stroke="#c96a35" stroke-width="20" stroke-linecap="round" stroke-dasharray="0 37" opacity=".38"><path d="M14 220q640 84 1280 0"/><path d="M0 276q640 72 1280 0"/><path d="M14 332q640 56 1280 0"/></g>
+  <g fill="#fff3d0"><circle cx="110" cy="250" r="4"/><circle cx="246" cy="312" r="3"/><circle cx="330" cy="256" r="4"/><circle cx="960" cy="318" r="3"/><circle cx="1064" cy="262" r="4"/><circle cx="1196" cy="300" r="4"/></g>
+  <!-- refletores -->
+  <g fill="#1b0d18"><path d="M150 0h980v22H150z"/></g><g fill="#fff0c8"><path d="M412 22h186l-8 18H420z"/></g><path d="M412 22h186v6H412z" fill="#ff9f45"/>
+  <path d="M420 40h170l230 540H250z" fill="url(#feixe)"/>
+  <!-- cesta ao fundo, com o relógio de posse -->
+  <g><path d="M790 0h12v80h-12zM938 0h12v80h-12z" fill="#1b0d18"/><g transform="translate(0 30)">
+    <path d="M745 46h250v160H745z" fill="#fbe3c0" opacity=".3"/><path d="M745 46h250v160H745z" fill="none" stroke="#ffe9c8" stroke-width="9"/><path d="M828 112h84v66h-84z" fill="none" stroke="#ffe9c8" stroke-width="7"/>
+    <path d="M834 0h72v40h-72z" fill="#170a14"/><text x="870" y="32" font-family="Letreiro" font-size="34" text-anchor="middle" fill="#ff5a3c">24</text>
+    <g stroke="#fff1da" stroke-width="4" fill="none" opacity=".9"><path d="M818 204l16 74M842 210l12 72M870 212v72M898 210l-12 72M922 204l-16 74M820 212l40 68M846 214l44 66M894 214l-44 66M920 212l-40 68"/></g>
+    <ellipse cx="870" cy="204" rx="56" ry="12" fill="none" stroke="#ff6a2c" stroke-width="10"/></g></g>
+  <!-- quadra -->
+  <path d="M0 440q640-50 1280 0v280H0z" fill="url(#quadra)"/>
+  <g stroke="#6b2f1b" stroke-width="3" opacity=".4"><path d="M560 416L330 720M500 417L120 720M430 419L-120 720M360 422L-380 720M720 416l230 304M780 417l380 303M850 419l550 301M920 422l740 298"/></g>
+  <path d="M1280 560Q640 400 0 560" fill="none" stroke="#fff0d6" stroke-width="9" opacity=".7"/>
+  <ellipse cx="640" cy="590" rx="470" ry="90" fill="#ffd391" opacity=".45" filter="url(#borra)"/>
+  <!-- base do martelo -->
+  <ellipse cx="660" cy="676" rx="420" ry="40" fill="#1d0a12" opacity=".6" filter="url(#leve)"/>
+  <path d="M290 568v54c0 44 156 76 350 76s350-32 350-76v-54z" fill="url(#base)"/><path d="M290 600c0 44 156 76 350 76s350-32 350-76v12c0 44-156 76-350 76s-350-32-350-76z" fill="url(#ouro)"/>
+  <ellipse cx="640" cy="568" rx="350" ry="74" fill="url(#tampo)"/><ellipse cx="640" cy="566" rx="306" ry="58" fill="none" stroke="#ffd9a4" stroke-width="4" opacity=".55"/>
+  <ellipse cx="580" cy="560" rx="176" ry="32" fill="#3b1516" opacity=".45"/><ellipse cx="552" cy="556" rx="104" ry="19" fill="#240b10" opacity=".8"/>
+  <!-- a bola, que é o lote -->
+  <circle cx="540" cy="356" r="196" fill="url(#bola)"/>
+  <g clip-path="url(#redondo)"><g fill="#8a3415" opacity=".35"><path d="M600 130c150 90 170 330 20 440h180V130z"/></g>
+    <g fill="none" stroke="#3a1414" stroke-width="10" transform="rotate(-18 540 356)"><path d="M540 150v412M334 356h412M404 190c92 90 92 242 0 332M676 190c-92 90-92 242 0 332"/></g>
+    <g fill="none" stroke="#ffe0b0" stroke-width="3" opacity=".45" transform="translate(-6 -3) rotate(-18 540 356)"><path d="M540 150v412M334 356h412M404 190c92 90 92 242 0 332M676 190c-92 90-92 242 0 332"/></g>
+    <path d="M392 236c-52 62-58 160-14 224" fill="none" stroke="#ffe9c0" stroke-width="8" stroke-linecap="round" opacity=".55"/><path d="M372 480q160 130 340-20l20 130H360z" fill="#ffb469" opacity=".22"/></g>
+  <ellipse cx="462" cy="252" rx="62" ry="34" transform="rotate(-38 462 252)" fill="#fff6dd" opacity=".5" filter="url(#leve)"/>
+  <!-- o martelo batendo -->
+  <ellipse cx="852" cy="556" rx="120" ry="34" fill="#ffc45e" opacity=".95" filter="url(#borra)"/>
+  <g filter="url(#sombra)" transform="translate(858 548) rotate(-16)">
+    <path d="M40-150h272q26 4 26 28t-26 28H40z" fill="url(#cabo)"/><path d="M252-150h18v56h-18z" fill="#f2ac33"/>
+    <path d="M-72-204v176c0 36 144 36 144 0v-176z" fill="url(#cabeca)"/>
+    <path d="M-80-76v70c0 38 160 38 160 0v-70z" fill="url(#cabeca)"/>
+    <path d="M-80-82v22c0 37 160 37 160 0v-22c0 37-160 37-160 0zM-74-186v20c0 34 148 34 148 0v-20c0 34-148 34-148 0z" fill="url(#ouro)"/>
+    <path d="M-80-226v34c0 38 160 38 160 0v-34z" fill="url(#cabeca)"/><ellipse cx="0" cy="-226" rx="80" ry="27" fill="#d98a4e"/><ellipse cx="0" cy="-226" rx="54" ry="17" fill="none" stroke="#ffe0ae" stroke-width="4" opacity=".7"/>
+  </g>
+  <!-- faíscas da batida -->
+  <g fill="#fff0b8"><path d="M742 560l-50-20 56 4zM772 592l-40 26 30-34zM966 560l58 2-56 12zM940 592l44 30-54-20z"/><circle cx="716" cy="508" r="6"/><circle cx="1010" cy="520" r="6"/><circle cx="1042" cy="598" r="4"/></g>
+</svg>

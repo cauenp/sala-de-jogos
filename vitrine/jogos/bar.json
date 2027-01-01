@@ -1,0 +1,54 @@
+{
+  "id": "bar",
+  "nome": "Bar do Blefe",
+  "titulo": [
+    "BAR DO",
+    "BLEFE"
+  ],
+  "cor": "#ffbe3d",
+  "ordem": 5,
+  "resumo": "Em 3D e primeira pessoa: solte cartas viradas, minta e escape do alçapão.",
+  "descricao": "Você está sentado à mesa de um bar, com cartas na mão e uma caixa de seis alavancas na frente. Cada jogada diz ter só a carta da rodada, e cabe ao próximo acreditar ou gritar Mentira. Quem perde a acusação puxa uma alavanca sem saber qual delas abre o chão.",
+  "comoJogar": [
+    "Veja a carta da rodada: Rei, Dama ou Ás. O Coringa vale por qualquer uma.",
+    "Na sua vez, solte de uma a três cartas viradas para baixo, verdadeiras ou não.",
+    "Desconfiou de quem jogou antes de você? Grite Mentira e as cartas são viradas.",
+    "Se era mentira, quem mentiu puxa uma alavanca. Se era verdade, quem puxa é você.",
+    "Uma das seis alavancas abre o alçapão. Ganha quem ficar de pé."
+  ],
+  "destaques": [
+    "Nove bonecos, da capivara ao palito",
+    "Nove gestos para provocar a mesa",
+    "Três modos: Clássico, Carta do Diabo e Caos"
+  ],
+  "categorias": [
+    "cartas"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "bar-1.webp",
+      "alt": "Mesa do bar em primeira pessoa: dois reis escolhidos na mão e os botões Mentira e Dizer: dois ases, diante de um boneco palito, um lobo-guará e um tucano"
+    },
+    {
+      "arquivo": "bar-2.webp",
+      "alt": "Hora do castigo: a caixa com seis alavancas na mesa e o aviso de que uma delas abre o alçapão"
+    }
+  ],
+  "apelidos": [
+    "blefe",
+    "mentira",
+    "liar's bar"
+  ]
+}

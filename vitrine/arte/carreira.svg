@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="sala" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#123a78"/><stop offset=".6" stop-color="#0a2150"/><stop offset="1" stop-color="#060f2b"/></linearGradient>
+    <radialGradient id="dentro" cx=".5" cy="0" r="1.05"><stop offset="0" stop-color="#d9f0ff"/><stop offset=".22" stop-color="#58b4ff"/><stop offset=".6" stop-color="#1a56b0"/><stop offset="1" stop-color="#0b2559"/></radialGradient>
+    <linearGradient id="nicho" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c2a60"/><stop offset="1" stop-color="#050d26"/></linearGradient>
+    <linearGradient id="feixe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f5ff" stop-opacity=".75"/><stop offset="1" stop-color="#8fd0ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="pano" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3effb"/><stop offset="1" stop-color="#9dbfe6"/></linearGradient>
+    <linearGradient id="numero" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f86ea"/><stop offset="1" stop-color="#0f3f95"/></linearGradient>
+    <radialGradient id="bola" cx=".66" cy=".2" r=".95"><stop offset="0" stop-color="#ffc07a"/><stop offset=".4" stop-color="#f0782a"/><stop offset=".8" stop-color="#a83c16"/><stop offset="1" stop-color="#5c1c14"/></radialGradient>
+    <linearGradient id="banco" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3a768"/><stop offset="1" stop-color="#9b5a30"/></linearGradient>
+    <linearGradient id="penumbra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06183f" stop-opacity=".55"/><stop offset="1" stop-color="#06183f" stop-opacity="0"/></linearGradient>
+    <linearGradient id="apaga" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#030818" stop-opacity=".82"/><stop offset=".32" stop-color="#030818" stop-opacity="0"/><stop offset=".68" stop-color="#030818" stop-opacity="0"/><stop offset="1" stop-color="#030818" stop-opacity=".82"/></linearGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f5b93a"/><stop offset="1" stop-color="#a2631a"/></linearGradient>
+    <linearGradient id="couro" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9c4e6"/></linearGradient>
+    <filter id="borra" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+    <filter id="suave" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="sombra" x="-40%" y="-30%" width="180%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="14" flood-color="#04102e" flood-opacity=".7"/></filter>
+    <clipPath id="camisa"><path d="M548 196l44-10q6 88 48 88t48-88l44 10q4 92 74 128l8 232q-90 22-174 22t-174-22l8-232q70-36 74-128z"/></clipPath>
+    <!-- armário dos colegas: fechado para a luz, com a camisa de sempre -->
+    <g id="armario">
+      <rect width="206" height="600" fill="#174789"/><rect x="14" y="16" width="178" height="584" fill="url(#nicho)"/>
+      <rect x="14" y="132" width="178" height="10" fill="#1f59a6"/><path d="M103 160v16M62 196l41-22 41 22" stroke="#3c78c4" stroke-width="5" fill="none"/>
+      <path d="M62 190l20-4q4 42 21 42t21-42l20 4q2 42 34 62l4 190q-44 12-79 12t-79-12l4-190q32-20 34-62z" fill="#1d4f96"/><path d="M144 190q2 42 34 62l4 190-34 8-16-220q-4-20-8-44z" fill="#143a75"/>
+    </g>
+  </defs>
+  <!-- fundo: o vestiário às escuras -->
+  <rect width="1280" height="720" fill="url(#sala)"/>
+  <rect width="1280" height="34" fill="#071737"/><rect y="34" width="1280" height="5" fill="#2b6fc0" opacity=".6"/>
+  <use href="#armario" x="-32" y="40"/><use href="#armario" x="180" y="40"/>
+  <use href="#armario" x="-1312" y="40" transform="scale(-1 1)"/><use href="#armario" x="-1100" y="40" transform="scale(-1 1)"/>
+  <!-- chão -->
+  <path d="M0 640h1280v80H0z" fill="#081a42"/><ellipse cx="640" cy="672" rx="430" ry="42" fill="#58b4ff" opacity=".5" filter="url(#borra)"/>
+  <!-- o seu armário, o único aceso -->
+  <ellipse cx="640" cy="330" rx="360" ry="330" fill="#3b95f0" opacity=".34" filter="url(#borra)"/>
+  <path d="M392 26h496v616H392z" fill="#2b74c9"/><path d="M392 26h24v616h-24zM864 26h24v616h-24z" fill="#4da3f2"/><path d="M392 26h496v6H392z" fill="#8fd0ff"/>
+  <rect x="416" y="48" width="448" height="594" fill="url(#dentro)"/>
+  <path d="M416 48l40 22v500l-40 72zM864 48l-40 22v500l40 72z" fill="#0c2f6e" opacity=".55"/>
+  <path d="M470 56h340l54 560H416z" fill="url(#feixe)"/>
+  <rect x="456" y="48" width="368" height="14" rx="7" fill="#fff"/><rect x="440" y="44" width="400" height="26" rx="13" fill="#dff2ff" opacity=".6" filter="url(#suave)"/>
+  <!-- prateleira: o boné do draft e a taça -->
+  <path d="M416 152h448v12H416z" fill="#a9d8ff"/><path d="M416 164h448v12H416z" fill="#1c5cb8"/>
+  <path d="M416 176h448v84H416z" fill="url(#penumbra)"/>
+  <g><path d="M476 148q-4-58 48-58t52 58z" fill="#1c5fc4"/><path d="M524 90q52 0 52 58h-26q0-42-26-58z" fill="#123f8d"/><path d="M476 148q-4-58 48-58-26 14-28 58z" fill="#5fb2ff"/><circle cx="524" cy="90" r="5" fill="#8fd0ff"/><path d="M462 152q0-12 20-12h66q-18 2-22 12z" fill="#ffc23d"/></g>
+  <g><path d="M736 152v-8h56v8z" fill="#123f8d"/><path d="M750 144q10-6 10-22h8q0 16 10 22z" fill="url(#ouro)"/><circle cx="764" cy="104" r="22" fill="url(#ouro)"/><path d="M742 104h44M764 82v44M749 88q12 16 0 32M779 88q-12 16 0 32" stroke="#a2631a" stroke-width="2.500" fill="none"/></g>
+  <!-- a camisa 99 -->
+  <path d="M640 176v14M560 214q40-26 80-28 40 2 80 28" stroke="#0a2759" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <g filter="url(#sombra)">
+    <path d="M592 186q6 88 48 88t48-88l-12-2q-8 66-36 66t-36-66z" fill="#7fa6d6"/>
+    <path d="M548 196l44-10q6 88 48 88t48-88l44 10q4 92 74 128l8 232q-90 22-174 22t-174-22l8-232q70-36 74-128z" fill="url(#pano)"/>
+    <g clip-path="url(#camisa)">
+      <path d="M456 484l184 62 184-62v130H456z" fill="#58b4ff"/><path d="M456 516l184 62 184-62v100H456z" fill="url(#numero)"/><path d="M456 470l184 62 184-62v8l-184 62-184-62z" fill="#ff8a4c"/>
+      <path d="M800 330q-66 110-62 270h82V330z" fill="#14458f" opacity=".2"/><path d="M546 318q-22 130 6 280h-24q-20-160 18-280zM694 486q10 56 0 110h26q10-60-26-110z" fill="#2a5ca4" opacity=".2"/><path d="M500 330q-18 120-12 250h-20l8-250z" fill="#fff" opacity=".6"/>
+      <path d="M592 186q6 88 48 88t48-88" fill="none" stroke="#2f86ea" stroke-width="28"/><path d="M548 196q-4 92-74 128M732 196q4 92 74 128" fill="none" stroke="#2f86ea" stroke-width="26"/>
+      <path d="M576 186q6 104 64 104t64-104" fill="none" stroke="#ff8a4c" stroke-width="5"/>
+    </g>
+  </g>
+  <text x="640" y="454" font-family="Letreiro" font-size="188" text-anchor="middle" fill="#0a2a66" opacity=".28" transform="translate(6 9)">99</text>
+  <text x="640" y="454" font-family="Letreiro" font-size="188" text-anchor="middle" fill="url(#numero)">99</text>
+  <!-- banco -->
+  <path d="M168 640h40v80h-46zM1072 640h40l6 80h-46z" fill="#5c321e"/>
+  <rect x="96" y="606" width="1088" height="18" rx="4" fill="url(#banco)"/><rect x="96" y="624" width="1088" height="28" rx="4" fill="#6e3d22"/><path d="M440 606h400l30 18H410z" fill="#ffe2b0" opacity=".7"/><rect x="96" y="624" width="1088" height="4" fill="#ffcf94" opacity=".5"/>
+  <!-- bola -->
+  <ellipse cx="340" cy="614" rx="92" ry="9" fill="#2a1420" opacity=".6"/>
+  <circle cx="352" cy="528" r="88" fill="url(#bola)"/>
+  <g transform="translate(352 528) rotate(-24)" fill="none" stroke="#4a1a14" stroke-width="6"><path d="M4-88q22 88-4 176M-88-4q88 26 176 0M-64-60q50 62 4 122M62-62q-38 62 0 124"/></g>
+  <path d="M372 446a84 84 0 0 1 62 62q-22-44-62-62z" fill="#dff2ff" opacity=".85"/>
+  <!-- tênis -->
+  <ellipse cx="972" cy="615" rx="140" ry="8" fill="#2a1420" opacity=".6"/>
+  <g transform="translate(52 -3)" opacity=".99"><use href="#pe"/><path d="M856 458q36 16 74 2 8 36 38 54 26 16 62 22 32 8 30 44v10q0 18-18 18H866q-14 0-14-16-8-70 4-134z" fill="#08265c" opacity=".55"/></g>
+  <g id="pe">
+    <path d="M856 458q36 16 74 2 8 36 38 54 26 16 62 22 32 8 30 48H854q-10-64 2-126z" fill="url(#couro)"/>
+    <path d="M856 458q36 16 74 2 3 18 12 32-10 44-90 52-2-44 4-86z" fill="#2f86ea"/><path d="M856 458q36 16 74 2l4 15q-40 15-80 1z" fill="#8fd0ff"/>
+    <path d="M852 544q60-2 92-34 10 40 46 46 34 6 70 4v24H854q-2-20-2-40z" fill="#c3d8f0"/>
+    <path d="M1002 528q28 6 40 12 20 10 18 44h-34q8-34-24-56z" fill="#2f86ea"/><path d="M853 476q16 6 30 5l-3 46q-14 4-28 3z" fill="#ff8a4c"/>
+    <path d="M940 480l-20 14M949 496l-20 15M961 511l-19 16M976 522l-16 18" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <path d="M850 580q100 10 212 0 4 26-22 26H866q-16 0-16-26z" fill="#fff"/><path d="M852 594q100 6 208-1-4 13-20 13H866q-12 0-14-12z" fill="#8fb4de"/>
+  </g>
+  <!-- sombra dos lados, poeira na luz -->
+  <rect width="1280" height="720" fill="url(#apaga)"/>
+  <g fill="#e6f5ff"><circle cx="470" cy="250" r="4" opacity=".7"/><circle cx="446" cy="350" r="3" opacity=".6"/><circle cx="822" cy="270" r="4" opacity=".6"/><circle cx="838" cy="400" r="3" opacity=".5"/><circle cx="700" cy="110" r="3" opacity=".7"/><circle cx="610" cy="120" r="3" opacity=".7"/></g>
+</svg>

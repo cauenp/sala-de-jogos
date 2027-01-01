@@ -1,0 +1,52 @@
+{
+  "id": "poke",
+  "nome": "Leilão Pokémon",
+  "titulo": [
+    "LEILÃO",
+    "POKÉMON"
+  ],
+  "cor": "#a9e34f",
+  "ordem": 21,
+  "resumo": "Monte o time e escolha os golpes nas batalhas.",
+  "descricao": "Todo mundo começa com o mesmo dinheiro e disputa no lance os Pokémon que aparecem um a um, com atributos e golpes à mostra. O overall de cada um só é revelado quando o seu time fecha com cinco. Aí vem o campeonato por turnos, em que os golpes mais fortes acabam depressa e a vantagem de tipo decide muita batalha.",
+  "comoJogar": [
+    "Chame os amigos ou fique com os robôs e marque as gerações que entram no leilão.",
+    "Dê lances ou passe a vez até fechar cinco Pokémon sem ficar sem dinheiro.",
+    "Na batalha, escolha um golpe ou troque de Pokémon a cada turno. Cada golpe tem usos contados.",
+    "Derrube os cinco do rival e siga no campeonato até sobrar um campeão."
+  ],
+  "destaques": [
+    "607 Pokémon de nove gerações",
+    "163 golpes, com 1 a 4 usos por batalha",
+    "Mata-mata ou todos contra todos"
+  ],
+  "categorias": [
+    "leilao"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "poke-1.webp",
+      "alt": "Batalha por turnos num gramado: Vespiquen usa Zumbido contra Mewtwo, com a vida de cada um e a classificação ao lado"
+    },
+    {
+      "arquivo": "poke-2.webp",
+      "alt": "Leilão com a carta do Mewtwo, atributos, quatro golpes, botões de lance e os times dos quatro participantes"
+    }
+  ],
+  "apelidos": [
+    "pokemon",
+    "pikachu"
+  ]
+}

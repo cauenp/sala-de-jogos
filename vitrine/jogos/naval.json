@@ -1,0 +1,54 @@
+{
+  "id": "naval",
+  "nome": "Batalha Naval",
+  "titulo": [
+    "BATALHA",
+    "NAVAL"
+  ],
+  "cor": "#4accea",
+  "ordem": 17,
+  "resumo": "Esconda a frota e ache a dos outros, com radar e torpedo.",
+  "descricao": "Cada pessoa tem o seu mar, e na sua vez você escolhe em qual deles atirar. Bolha branca é água, fogo é acerto, e acertar dá direito a outro tiro. Uma bomba em cruz e um torpedo que corre a linha ajudam quando o palpite não basta.",
+  "comoJogar": [
+    "Arraste os navios para mudar de lugar e toque para virar.",
+    "Na sua vez, escolha um inimigo e uma casa do mar dele.",
+    "Use o radar, a bomba e o torpedo quando precisar: é um de cada por partida.",
+    "Afunde a frota inteira de alguém para tirar essa pessoa do jogo.",
+    "Vence quem ficar por último com navio boiando."
+  ],
+  "destaques": [
+    "De 2 a 6 frotas na mesma partida",
+    "Três regras de tiro para escolher",
+    "Radar, bomba e torpedo, um de cada por pessoa"
+  ],
+  "categorias": [
+    "tabuleiro",
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 6,
+    "texto": "Até 6 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "naval-1.webp",
+      "alt": "Mar de um adversário com três navios em chamas, a área do radar e a sua frota ao lado"
+    },
+    {
+      "arquivo": "naval-2.webp",
+      "alt": "Arrumação da frota: cinco navios espalhados no mar de 10 por 10"
+    }
+  ],
+  "apelidos": [
+    "navio",
+    "submarino"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "multi",
+  "nome": "Leilão Multiverso",
+  "titulo": [
+    "LEILÃO",
+    "MULTIVERSO"
+  ],
+  "cor": "#35d9c4",
+  "ordem": 20,
+  "resumo": "Marvel, DC, animes e Power Rangers no mesmo leilão.",
+  "descricao": "O sorteio mistura personagens de mundos que nunca se cruzariam, e todos usam as mesmas quatro notas. Você decide quanto cada um vale antes de o martelo bater. Depois os times de cinco se enfrentam na arena, um golpe por vez.",
+  "comoJogar": [
+    "Marque os universos que entram no leilão e acerte dinheiro, tempo e formato.",
+    "Veja as notas do personagem e dê um lance, ou deixe passar.",
+    "Guarde dinheiro para completar as cinco vagas do time.",
+    "Assista às batalhas: cada time enfrenta todos os outros.",
+    "Vence quem ganhar a final ou, só nos pontos corridos, liderar a tabela."
+  ],
+  "destaques": [
+    "432 personagens de seis universos",
+    "Você escolhe quais universos entram no leilão",
+    "Times de cinco, com batalhas golpe a golpe"
+  ],
+  "categorias": [
+    "leilao"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "multi-1.webp",
+      "alt": "Lote do Pokémon Mew em disputa, com botões de lance e os times de quatro jogadores formados por personagens de universos diferentes"
+    },
+    {
+      "arquivo": "multi-2.webp",
+      "alt": "Batalha entre os times de Lia e Robô 3, com lutadores coloridos por universo e a tabela ao lado"
+    }
+  ],
+  "apelidos": [
+    "heróis",
+    "anime",
+    "crossover"
+  ]
+}

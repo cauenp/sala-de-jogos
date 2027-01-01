@@ -1,0 +1,54 @@
+{
+  "id": "craque",
+  "nome": "Carreira Futebol",
+  "titulo": [
+    "CARREIRA",
+    "FUTEBOL"
+  ],
+  "cor": "#5be3ff",
+  "ordem": 24,
+  "resumo": "Da base até a Bola de Ouro, com lances decisivos e transferências.",
+  "descricao": "Seu jogador começa aos 17 anos, com três clubes atrás dele. Cada semana pede uma decisão de treino e outra de vida, e nos jogos você escolhe o que fazer em cada lance, às vezes com uma barra de mira para acertar no meio. O jornal da turma publica os gols, as transferências e os vexames de todo mundo.",
+  "comoJogar": [
+    "Crie o jogador: posição, estilo, seleção, visual e comemoração.",
+    "Escolha um dos três clubes que fizeram proposta.",
+    "Na semana, decida o treino e resolva a situação fora de campo.",
+    "No jogo decisivo, escolha cada lance e acerte a mira quando ela aparecer.",
+    "Evolua os atributos, veja os prêmios do ano e decida se fica ou troca de clube."
+  ],
+  "destaques": [
+    "134 clubes de sete ligas",
+    "Sete posições, do goleiro ao atacante",
+    "3, 5 ou 8 jogos decisivos por temporada"
+  ],
+  "categorias": [
+    "carreira",
+    "esportes"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 10,
+    "texto": "Até 10 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "craque-1.webp",
+      "alt": "Lia na ponta, de frente para o lateral, com três opções de lance na tela e o jogo empatado em 1 a 1"
+    },
+    {
+      "arquivo": "craque-2.webp",
+      "alt": "Lia comemora de joelhos o gol da virada, com confete e o goleiro caído no gramado"
+    }
+  ],
+  "apelidos": [
+    "jogador de futebol",
+    "bitlife"
+  ]
+}

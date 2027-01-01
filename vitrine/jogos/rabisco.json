@@ -1,0 +1,54 @@
+{
+  "id": "rabisco",
+  "nome": "Desenho e Mímica",
+  "titulo": [
+    "DESENHO",
+    "E MÍMICA"
+  ],
+  "cor": "#ffd93b",
+  "ordem": 11,
+  "resumo": "Todo mundo no mesmo lugar, com um celular só. Um desenha ou faz mímica, o time adivinha.",
+  "descricao": "Cada time leva um lápis pelo tabuleiro, e a casa onde ele para decide se a palavra vai ser desenhada ou feita com o corpo. Uma pessoa vê a palavra escondida, e o time dela chuta em voz alta antes de o tempo acabar. Dá para desenhar na própria tela ou em papel de verdade.",
+  "comoJogar": [
+    "Monte de 2 a 4 times e escolha o tamanho do tabuleiro e o tempo.",
+    "Passe o aparelho para quem vai fazer e deixe só essa pessoa ver a palavra.",
+    "Ela desenha ou faz mímica, sem falar, e o time tenta adivinhar.",
+    "Acertaram? Joguem o dado e andem. Se não, a vez passa.",
+    "Na última casa, acertem mais uma palavra para vencer."
+  ],
+  "destaques": [
+    "620 palavras: 364 para desenhar e 256 para mímica",
+    "Tabuleiro de 20, 30 ou 42 casas",
+    "Os desenhos da partida ficam num álbum para baixar"
+  ],
+  "categorias": [
+    "presencial",
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 4,
+    "max": 24,
+    "texto": "De 2 a 4 times"
+  },
+  "modos": [
+    "presencial"
+  ],
+  "abre": "presencial",
+  "rota": "/desenho",
+  "adicionado": "2026-12-23",
+  "telas": [
+    {
+      "arquivo": "rabisco-1.webp",
+      "alt": "Lia desenha um barco a vela na folha da tela, com as cores, as ferramentas e o tempo correndo"
+    },
+    {
+      "arquivo": "rabisco-2.webp",
+      "alt": "Tabuleiro de 30 casas com os lápis de três times e a vez do Time Rosa em uma casa em que todos jogam"
+    }
+  ],
+  "apelidos": [
+    "imagem e ação",
+    "gartic",
+    "mímica"
+  ]
+}

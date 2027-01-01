@@ -1,0 +1,53 @@
+{
+  "id": "torneio",
+  "nome": "Torneio de Anime",
+  "titulo": [
+    "TORNEIO",
+    "DE ANIME"
+  ],
+  "cor": "#eceeff",
+  "ordem": 26,
+  "resumo": "Crie seu lutador, aprenda poderes e vença o torneio.",
+  "descricao": "Você monta o lutador e entra em duelos por turnos em que os dois escolhem o golpe em segredo, ao mesmo tempo. Golpe interrompe quem carrega energia, defesa segura golpe e o especial fura a defesa. Com a barra cheia sai o supremo, com o nome do ataque ocupando a tela.",
+  "comoJogar": [
+    "Crie seu lutador: elemento, estilo, cabelo, pele e roupa.",
+    "A cada turno, escolha entre golpe, especial, defesa, carregar e supremo.",
+    "Junte energia para soltar o especial e, com a barra cheia, o supremo.",
+    "Depois de cada rodada, aprenda um poder novo.",
+    "Com quatro ou mais lutadores, os quatro melhores vão às semifinais."
+  ],
+  "destaques": [
+    "Seis elementos, cada um com seu supremo",
+    "16 poderes para aprender entre as lutas",
+    "Oito arenas, do bambuzal ao topo do vulcão"
+  ],
+  "categorias": [
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "torneio-1.webp",
+      "alt": "Lutadora de água acerta um especial de 30 de dano na Rua dos Letreiros"
+    },
+    {
+      "arquivo": "torneio-2.webp",
+      "alt": "Supremo Oceano Sem Fundo tomando a tela da luta"
+    }
+  ],
+  "apelidos": [
+    "luta",
+    "anime"
+  ]
+}

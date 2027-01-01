@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06162e"/><stop offset=".6" stop-color="#0d4a6c"/><stop offset="1" stop-color="#2b9dbd"/></linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c9fbff" stop-opacity=".85"/><stop offset=".4" stop-color="#4accea" stop-opacity=".4"/><stop offset="1" stop-color="#4accea" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35b4d2"/><stop offset=".3" stop-color="#127a9d"/><stop offset="1" stop-color="#04263f"/></linearGradient>
+    <linearGradient id="claro" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#f0fdff"/><stop offset=".4" stop-color="#9bd3e2"/><stop offset="1" stop-color="#33718b"/></linearGradient>
+    <linearGradient id="escuro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#37708a"/><stop offset=".5" stop-color="#1b4560"/><stop offset="1" stop-color="#0a2338"/></linearGradient>
+    <linearGradient id="torre" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8f5fa"/><stop offset=".42" stop-color="#7fb9ca"/><stop offset=".5" stop-color="#3a6f88"/><stop offset="1" stop-color="#16364e"/></linearGradient>
+    <linearGradient id="cano" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5e93a6"/><stop offset=".25" stop-color="#e2fbff"/><stop offset=".6" stop-color="#3d6f86"/><stop offset="1" stop-color="#0f2c42"/></linearGradient>
+    <linearGradient id="chama" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff0a8"/><stop offset=".4" stop-color="#ffb02e"/><stop offset="1" stop-color="#ea4f22"/></linearGradient>
+    <linearGradient id="agua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#7fe0f2"/></linearGradient>
+    <radialGradient id="brasa" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb02e" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a1e" stop-opacity="0"/></radialGradient>
+    <filter id="borra" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="nevoa" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <clipPath id="soMar"><rect y="392" width="1280" height="328"/></clipPath>
+  </defs>
+  <!-- fundo: lua, estrelas e nuvens rasas -->
+  <rect width="1280" height="400" fill="url(#ceu)"/>
+  <g fill="#d8fbff"><circle cx="110" cy="84" r="2.500"/><circle cx="214" cy="162" r="2"/><circle cx="92" cy="226" r="2"/><circle cx="330" cy="58" r="2"/><circle cx="930" cy="62" r="2.500"/><circle cx="1046" cy="140" r="2"/><circle cx="1180" cy="76" r="3"/><circle cx="1124" cy="228" r="2"/><circle cx="1222" cy="186" r="2"/></g>
+  <circle cx="470" cy="190" r="330" fill="url(#halo)"/>
+  <circle cx="470" cy="190" r="112" fill="#effeff"/><g fill="#bfeaf2"><circle cx="428" cy="160" r="22"/><circle cx="446" cy="232" r="14"/><circle cx="400" cy="206" r="9"/><circle cx="486" cy="118" r="11"/></g>
+  <g fill="#0d3f5e" opacity=".75"><path d="M0 350q50-44 112-22 40-40 100-8 62-20 112 30 40 8 66 40H0z"/><path d="M1280 326q-50-40-106-6-54-30-100 12-52-4-84 58h290z"/></g>
+  <!-- meio: a frota inimiga no horizonte -->
+  <g fill="#0a3049"><path d="M88 392l-14-26h46v-16h20v-22h8v22h22v16h62l-12 26zM1010 392l-16-24h58v-14h18v-26h10v-16h6v16h12v26h24v14h66l-16 24z"/></g>
+  <rect y="390" width="1280" height="330" fill="url(#mar)"/>
+  <path d="M0 390h1280v4H0z" fill="#a6f2ff" opacity=".7"/>
+  <!-- o tabuleiro desenhado na água -->
+  <g clip-path="url(#soMar)">
+    <ellipse cx="470" cy="440" rx="250" ry="60" fill="#d6fcff" opacity=".55" filter="url(#borra)"/>
+    <path d="M640 330L-1400 720M640 330L-900 720M640 330L-460 720M640 330L-60 720M640 330L300 720M640 330L980 720M640 330L1340 720M640 330L1740 720M640 330L2180 720M640 330L2680 720M0 418h1280M0 456h1280M0 510h1280M0 588h1280M0 700h1280" stroke="#a9f3ff" stroke-width="3" opacity=".5"/>
+    <g fill="#d6fcff" opacity=".5"><path d="M330 432h96q-48 8-96 0zM430 470h120q-60 10-120 0zM250 482h90q-45 8-90 0zM140 544h130q-65 10-130 0zM900 438h90q-45 8-90 0zM1040 480h110q-55 9-110 0zM960 660h170q-85 12-170 0zM90 656h150q-75 12-150 0z"/></g>
+  </g>
+  <!-- acerto: navio pegando fogo -->
+  <ellipse cx="222" cy="530" rx="210" ry="120" fill="url(#brasa)"/>
+  <g fill="#0a2740" opacity=".8"><circle cx="196" cy="372" r="24"/><circle cx="222" cy="340" r="30"/><circle cx="262" cy="306" r="36"/><circle cx="312" cy="280" r="30"/><circle cx="354" cy="264" r="20"/></g><g fill="#7c3a2c" opacity=".55"><circle cx="190" cy="380" r="16"/><circle cx="214" cy="352" r="16"/></g>
+  <path d="M96 556l20-58 62 10 14-32 46 8-6 32 96 18-22 30q-110 22-210-8z" fill="#0b2a3f"/><path d="M116 498l62 10 14-32 46 8-2 12-36-6-14 30-74-12z" fill="#ffb26b"/>
+  <g><path d="M170 510c-34-40-4-76 4-124 34 24 38 50 36 70 12-10 16-26 14-42 38 34 46 66 24 98z" fill="url(#chama)"/><path d="M192 512c-16-24 2-42 8-66 20 20 32 42 18 66z" fill="#fff3b8"/><path d="M262 524c-16-22 2-42 6-66 22 20 32 46 14 68z" fill="url(#chama)"/></g>
+  <path d="M70 560q24-14 46-4 30-12 54 2 34-12 62 2 34-12 58 0 20-8 44 2-130 26-264-2z" fill="#c9f8ff"/>
+  <!-- tiro na água -->
+  <g><path d="M1020 556c-2-60-14-84-46-108-10-10 2-26 16-18 18 10 30 26 38 46-2-60-10-92-20-118-6-18 18-28 28-10l8 20c-2-30-4-50-4-72 0-24 32-24 32 0 0 24-2 46-4 74l10-24c10-16 32-8 26 10-10 28-20 64-24 118 8-22 22-38 40-46 14-6 24 10 14 20-32 26-42 50-44 108z" fill="url(#agua)"/>
+    <path d="M1066 556c4-90 8-170 2-276 8 4 6 10 6 16 0 24-2 46-4 74l10-24c10-16 32-8 26 10-10 28-20 64-24 118 8-22 22-38 40-46 14-6 24 10 14 20-32 26-42 50-44 108z" fill="#58c6de" opacity=".7"/>
+    <g fill="#eafdff"><circle cx="984" cy="366" r="8"/><circle cx="1012" cy="320" r="6"/><circle cx="1100" cy="330" r="8"/><circle cx="1132" cy="376" r="6"/><circle cx="1054" cy="258" r="7"/></g>
+    <ellipse cx="1056" cy="558" rx="112" ry="22" fill="#9eeefb" opacity=".6"/><ellipse cx="1056" cy="554" rx="66" ry="13" fill="#fff"/></g>
+  <!-- assunto: o encouraçado de proa -->
+  <ellipse cx="650" cy="640" rx="330" ry="52" fill="#02182b" opacity=".75" filter="url(#borra)"/>
+  <g>
+    <!-- mastro e radar -->
+    <path d="M634 54h12v110h-12z" fill="#8cc6d6"/><path d="M584 96h112v7H584zM600 124h80v6h-80z" fill="#8cc6d6"/><path d="M590 66q50 34 100 0l-6-14q-44 22-88 0z" fill="url(#torre)"/><circle cx="640" cy="44" r="7" fill="#ff8a4a"/>
+    <!-- chaminés -->
+    <path d="M520 190h48v90h-48zM712 190h48v90h-48z" fill="url(#torre)"/><path d="M516 182h56v14h-56zM708 182h56v14h-56z" fill="#0c2c42"/>
+    <!-- ponte -->
+    <path d="M592 146h96l10 44H582z" fill="url(#torre)"/><path d="M562 190h156l8 16H554z" fill="#dff8fc"/><path d="M640 190h78l8 16h-86z" fill="#4d8298"/>
+    <path d="M568 206h144l14 80H554z" fill="url(#torre)"/>
+    <path d="M578 218h124l4 24H574z" fill="#0a2338"/><g fill="#ffd979"><path d="M581 222h20l-1 16h-22zM606 222h20v16h-21zM631 222h18v16h-18zM654 222h20l1 16h-21zM679 222h20l3 16h-22z"/></g>
+    <path d="M500 268h280l20 62H480z" fill="url(#torre)"/><path d="M500 268h280l3 9H497z" fill="#e9fcff" opacity=".8"/>
+    <!-- torre de trás -->
+    <path d="M574 262h132l20 42H554z" fill="url(#torre)"/>
+    <!-- casco -->
+    <path d="M640 322C560 322 470 326 416 344c20 92 66 196 92 290 40 14 92 18 132 18z" fill="url(#claro)"/>
+    <path d="M640 322c80 0 170 4 224 22-20 92-66 196-92 290-40 14-92 18-132 18z" fill="url(#escuro)"/>
+    <path d="M494 588q70 24 146 24v42q-76 0-132-20z" fill="#d9573a"/><path d="M786 588q-70 24-146 24v42q76 0 132-20z" fill="#7c2a2c"/>
+    <path d="M490 574q72 26 150 26v12q-78 0-146-24z" fill="#f4feff"/><path d="M790 574q-72 26-150 26v12q78 0 146-24z" fill="#6fa6b8"/>
+    <path d="M416 344c54-18 144-22 224-22s170 4 224 22l-4 18c-54-16-140-20-220-20s-166 4-220 20z" fill="#effdff"/><path d="M640 322c80 0 170 4 224 22l-4 18c-54-16-140-20-220-20z" fill="#5d97ac"/>
+    <path d="M634 342h6v310h-6z" fill="#fff" opacity=".85"/>
+    <g fill="none" stroke="#2b6178" stroke-width="2.500" opacity=".45"><path d="M434 424q90 20 200 20M462 506q80 20 172 20M560 344l14 296"/></g><g fill="none" stroke="#5c9ab0" stroke-width="2.500" opacity=".35"><path d="M846 424q-90 20-200 20M818 506q-80 20-172 20M720 344l-14 296"/></g>
+    <!-- âncoras -->
+    <g fill="none" stroke="#12364c" stroke-width="9" stroke-linecap="round"><path d="M540 400v54M518 440q4 24 22 26 18-2 22-26M528 412h24"/></g><g fill="none" stroke="#071c2e" stroke-width="9" stroke-linecap="round"><path d="M740 400v54M718 440q4 24 22 26 18-2 22-26M728 412h24"/></g>
+    <!-- torre da frente, três canhões -->
+    <path d="M530 338l22-54h176l22 54q-110 18-220 0z" fill="url(#torre)"/><path d="M552 284h176l4 10H548z" fill="#f4feff" opacity=".85"/>
+    <path d="M560 318l-30-64q8-12 30-10l34 66q-14 12-34 8z" fill="url(#cano)"/><ellipse cx="545" cy="248" rx="18" ry="13" transform="rotate(-14 545 248)" fill="#effdff"/><ellipse cx="545" cy="247" rx="11" ry="7.500" transform="rotate(-14 545 247)" fill="#041524"/>
+    <path d="M620 322l-3-74h46l-3 74q-20 8-40 0z" fill="url(#cano)"/><ellipse cx="640" cy="248" rx="25" ry="15" fill="#dff9fd"/><ellipse cx="640" cy="247" rx="15" ry="9" fill="#041524"/>
+    <path d="M720 318l30-64q-8-12-30-10l-34 66q14 12 34 8z" fill="url(#cano)"/><ellipse cx="735" cy="248" rx="18" ry="13" transform="rotate(14 735 248)" fill="#a9d6e2"/><ellipse cx="735" cy="247" rx="11" ry="7.500" transform="rotate(14 735 247)" fill="#041524"/>
+    <path d="M540 322q100 18 200 0l4 12q-104 18-208 0z" fill="#0d2f46" opacity=".55"/>
+  </g>
+  <!-- onda da proa -->
+  <path d="M636 600c-44 26-70 20-104-8-20-16-46-14-58 6 14-2 22 4 20 14-30-8-58 4-66 28 18-8 32-4 34 6-60 4-110 24-186 54 120-4 250 12 364 4 114 8 244-8 364-4-76-30-126-50-186-54 2-10 16-14 34-6-8-24-36-36-66-28-2-10 6-16 20-14-12-20-38-22-58-6-34 28-60 34-104 8z" fill="#48bfda"/>
+  <path d="M638 612c-44 30-80 24-112-6-12-10-26-10-34-4 18 2 24 14 18 24-22-10-48-6-58 8 22-2 34 8 28 20-52-4-98 14-150 34 110-10 214 10 310-2 96 12 200-8 310 2-52-20-98-38-150-34-6-12 6-22 28-20-10-14-36-18-58-8-6-10 0-22 18-24-8-6-22-6-34 4-32 30-68 36-112 6z" fill="#f4feff"/>
+  <path d="M640 626c-34 34-84 36-132 30 40 20 92 18 132 6 40 12 92 14 132-6-48 6-98 4-132-30z" fill="#a6e6f2"/><path d="M400 686q120-18 240-6 120-12 240 6-120 14-240 4-120 10-240-4z" fill="#a6e6f2"/>
+  <g fill="#f4feff"><circle cx="462" cy="616" r="9"/><circle cx="430" cy="638" r="6"/><circle cx="486" cy="596" r="5"/><circle cx="818" cy="614" r="9"/><circle cx="850" cy="636" r="6"/><circle cx="796" cy="594" r="5"/></g>
+</svg>

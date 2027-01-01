@@ -1,0 +1,54 @@
+{
+  "id": "casarao",
+  "nome": "O Casarão",
+  "titulo": [
+    "O",
+    "CASARÃO"
+  ],
+  "cor": "#e8bb55",
+  "ordem": 14,
+  "resumo": "A esmeralda sumiu. Descubra quem foi, com o quê e onde.",
+  "descricao": "Três cartas estão trancadas no cofre: uma pessoa, um objeto e um cômodo. A cada visita a um cômodo você levanta uma suspeita, e o primeiro que tiver uma daquelas cartas mostra só para você. O caderno marca sozinho o que já foi visto, e acusar errado tira você do caso.",
+  "comoJogar": [
+    "Jogue os dados e entre em um dos cômodos acesos.",
+    "Levante uma suspeita: quem foi e com o quê, no cômodo em que você está.",
+    "Veja em segredo a carta que alguém mostrar e confira o caderno.",
+    "Quando pedirem a você, escolha qual das suas cartas mostrar.",
+    "Na sua vez, acuse. Acertou as três, venceu. Errou, está fora."
+  ],
+  "destaques": [
+    "6 suspeitos, 6 objetos e 9 cômodos",
+    "Passagens secretas ligam os cantos da casa",
+    "Dados iguais deixam espiar uma carta de alguém"
+  ],
+  "categorias": [
+    "tabuleiro"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 6,
+    "texto": "Até 6 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "casarao-1.webp",
+      "alt": "Um robô pede para ver uma carta: o casarão com nove cômodos, as duas cartas que podem ser mostradas e o caderno de pistas"
+    },
+    {
+      "arquivo": "casarao-2.webp",
+      "alt": "Suspeita na Sala dos troféus: Nico Faísca e o chá sonífero escolhidos entre as cartas de suspeitos e objetos"
+    }
+  ],
+  "apelidos": [
+    "detetive",
+    "clue",
+    "mistério"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "nba",
+  "nome": "Leilão NBA",
+  "titulo": [
+    "LEILÃO",
+    "NBA"
+  ],
+  "cor": "#ff9f45",
+  "ordem": 22,
+  "resumo": "Mais de mil jogadores, temporada e playoffs.",
+  "descricao": "Cada jogador vai a leilão com notas de arremesso, infiltração, passe, defesa e rebote, e você tem dinheiro contado para montar o quinteto. Não basta comprar os maiores nomes: gente fora de posição enfraquece o time. Depois a liga roda sozinha, com manchetes, tabela e playoffs em melhor de sete, e as finais têm jogo decisivo ao vivo.",
+  "comoJogar": [
+    "Escolha a época dos jogadores, o dinheiro de cada um e quantos times entram na liga.",
+    "Dê lances ou passe a vez até completar as cinco vagas do quinteto.",
+    "Veja o overall do time revelado e acompanhe os 82 jogos da temporada.",
+    "Passe pelos playoffs e assista ao último jogo das finais lance por lance."
+  ],
+  "destaques": [
+    "1.371 fichas de jogadores, dos anos 60 até hoje",
+    "Modo All-Time e sete épocas separadas",
+    "Liga de até 30 times, com 82 jogos para cada"
+  ],
+  "categorias": [
+    "leilao",
+    "esportes"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "nba-1.webp",
+      "alt": "Final do Leste ao vivo, 57 a 59 no segundo quarto, com a jogada na quadra e a narração embaixo"
+    },
+    {
+      "arquivo": "nba-2.webp",
+      "alt": "Leilão de Michael Redd com as notas do jogador, botões de lance e o dinheiro de cada participante"
+    }
+  ],
+  "apelidos": [
+    "basquete"
+  ]
+}

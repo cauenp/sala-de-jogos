@@ -1,0 +1,52 @@
+{
+  "id": "poquer",
+  "nome": "Pôquer",
+  "titulo": [
+    "PÔQUER"
+  ],
+  "cor": "#3fd0b6",
+  "ordem": 8,
+  "resumo": "Texas com fichas de brincadeira. Blefe, aumente e leve o pote.",
+  "descricao": "Você recebe duas cartas que só você vê e divide outras cinco com a mesa. A cada rodada de apostas dá para passar, pagar, aumentar ou apostar tudo. O jogo escreve na tela a mão que você tem no momento, então dá para aprender jogando.",
+  "comoJogar": [
+    "Receba duas cartas fechadas. Dois jogadores começam com apostas obrigatórias.",
+    "Na sua vez, desista, passe, pague ou aumente a aposta.",
+    "Cinco cartas abrem na mesa em três etapas, com novas apostas em cada uma.",
+    "No fim, a melhor combinação de cinco cartas leva o pote. Se todos desistirem, leva quem ficou.",
+    "Termine as mãos combinadas com o maior saldo de fichas, ou jogue até sobrar um."
+  ],
+  "destaques": [
+    "Mesa com até oito jogadores",
+    "Partidas de 10, 20 ou 40 mãos, ou até sobrar um",
+    "Fichas de brincadeira, sem dinheiro"
+  ],
+  "categorias": [
+    "cartas"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "poquer-1.webp",
+      "alt": "Quatro cartas abertas na mesa, pote de 1.500 fichas e os botões de passar e apostar"
+    },
+    {
+      "arquivo": "poquer-2.webp",
+      "alt": "Fim de uma mão com full house de cincos com ases vencendo dois flushes, com confete na tela"
+    }
+  ],
+  "apelidos": [
+    "poker",
+    "texas holdem"
+  ]
+}

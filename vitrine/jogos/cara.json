@@ -1,0 +1,54 @@
+{
+  "id": "cara",
+  "nome": "Que Cara É Essa?",
+  "titulo": [
+    "QUE CARA",
+    "É ESSA?"
+  ],
+  "cor": "#ffe066",
+  "ordem": 18,
+  "resumo": "Perguntas de sim ou não até descobrir a cara do vizinho.",
+  "descricao": "Você esconde uma cara e caça a da próxima pessoa da roda, enquanto alguém caça a sua. Todo mundo pergunta ao mesmo tempo, e as caras que não servem abaixam sozinhas. Dá para arriscar um chute cedo, mas quem erra fica uma rodada sem perguntar.",
+  "comoJogar": [
+    "Escolha a sua cara na mesa, ou deixe o jogo sortear.",
+    "Faça uma pergunta sobre rosto, cabelo, coisas ou roupa e nome.",
+    "Veja a resposta e as caras que sobraram em pé.",
+    "Quando tiver certeza, toque em uma cara e arrisque.",
+    "Quem descobre primeiro marca o ponto. Ganha quem descobrir mais caras."
+  ],
+  "destaques": [
+    "31 perguntas prontas, em quatro grupos",
+    "16 ou 24 caras, sorteadas de novo a cada rodada",
+    "Partidas de 1, 3 ou 5 rodadas"
+  ],
+  "categorias": [
+    "tabuleiro",
+    "rapido"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-25",
+  "telas": [
+    {
+      "arquivo": "cara-1.webp",
+      "alt": "Mesa com parte das caras abaixadas e as respostas de sim ou não dos outros jogadores"
+    },
+    {
+      "arquivo": "cara-2.webp",
+      "alt": "Mesa com 24 caras em pé e a lista de perguntas sobre óculos, boné, brinco e outros itens"
+    }
+  ],
+  "apelidos": [
+    "cara a cara",
+    "adivinha quem"
+  ]
+}

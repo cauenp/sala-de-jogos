@@ -1,0 +1,54 @@
+{
+  "id": "marvel",
+  "nome": "Leilão Marvel",
+  "titulo": [
+    "LEILÃO",
+    "MARVEL"
+  ],
+  "cor": "#a68bff",
+  "ordem": 19,
+  "resumo": "Dispute os heróis no lance e veja os times lutarem.",
+  "descricao": "Cada lote traz um personagem com notas de força, inteligência, poderes e luta. Você cobre o lance ou deixa passar, sempre de olho no dinheiro que falta para fechar cinco vagas. Com os times completos, as batalhas rodam sozinhas e mostram quem comprou melhor.",
+  "comoJogar": [
+    "Escolha o dinheiro de cada um, o tempo do lote e o formato do campeonato.",
+    "Veja a ficha do personagem e dê um lance, ou toque em \"Não quero este\".",
+    "Feche as cinco vagas do time antes que o dinheiro aperte.",
+    "Confira a nota geral dos times e assista às batalhas de cinco contra cinco.",
+    "Vence quem ganhar a final ou, só nos pontos corridos, liderar a tabela."
+  ],
+  "destaques": [
+    "177 heróis, vilões e anti-heróis para disputar",
+    "Times de cinco, com batalhas golpe a golpe",
+    "Dinheiro inicial de 10 a 1000, à sua escolha"
+  ],
+  "categorias": [
+    "leilao"
+  ],
+  "jogadores": {
+    "min": 1,
+    "max": 8,
+    "texto": "Até 8 pessoas"
+  },
+  "modos": [
+    "sozinho",
+    "amigos"
+  ],
+  "abre": "sala",
+  "rota": null,
+  "adicionado": "2026-12-22",
+  "telas": [
+    {
+      "arquivo": "marvel-1.webp",
+      "alt": "Lote do vilão Fauce de Ébano com o maior lance em 14 moedas, botões para cobrir e os times dos quatro jogadores ao lado"
+    },
+    {
+      "arquivo": "marvel-2.webp",
+      "alt": "Batalha na arena entre os times de Robô 2 e Robô 3, com a tabela do campeonato ao lado"
+    }
+  ],
+  "apelidos": [
+    "heróis",
+    "vingadores",
+    "super-heróis"
+  ]
+}
