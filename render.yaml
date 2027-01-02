@@ -13,3 +13,12 @@ services:
         generateValue: true
       - key: PYTHON_VERSION
         value: 3.13.5
+      # Entrar com o Google (opcional; veja o README). Os valores são preenchidos no painel do Render, nunca aqui
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

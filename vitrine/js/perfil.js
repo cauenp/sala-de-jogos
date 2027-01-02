@@ -1,5 +1,5 @@
 // O perfil da pessoa neste aparelho: favoritos, histórico, notas, dias de jogo e conquistas.
-// Fica só no navegador (localStorage). A vitrine e as páginas dos jogos usam este mesmo arquivo.
+// Fica no navegador (localStorage), e quem entra com o Google também guarda na conta (nuvem.js). A vitrine e as páginas dos jogos usam este mesmo arquivo.
 import { CONQUISTAS } from "./conquistas.js";
 
 const CHAVE = "sala-perfil", NOME = "sala-nome"; // o nome é o mesmo que os jogos já usam
@@ -14,12 +14,12 @@ export const leJson = (k) => { try { return JSON.parse(le(k)); } catch { return 
 /** O dia no relógio da pessoa, como 2027-01-31. */
 export const dia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-const sorteia = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+export const sorteia = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const objeto = (x) => x && typeof x === "object" && !Array.isArray(x);
 const numero = (x, teto = Infinity) => (Number.isFinite(x) && x > 0 ? Math.min(x, teto) : 0);
 
 /** Só deixa passar o que tem a forma certa: o arquivo pode vir de outra pessoa, ou de uma versão velha do site. */
-function confere(d) {
+export function confere(d) {
   const p = { v: 1, aparelho: sorteia(), desde: Date.now(), emblema: EMBLEMAS[0], cor: CORES[0], favoritos: {}, jogos: {}, notas: {}, dias: [], conquistas: {} };
   if (!objeto(d)) return p;
   if (typeof d.aparelho === "string" && /^[0-9a-f]{32}$/.test(d.aparelho)) p.aparelho = d.aparelho;
@@ -85,6 +85,12 @@ export function nivel(p = perfil()) {
   const pontos = Math.floor(Object.values(p.jogos).reduce((s, j) => s + j.segundos, 0) / 60) + 40 * Object.keys(p.conquistas).length;
   const n = Math.floor((1 + Math.sqrt(1 + (4 * pontos) / 30)) / 2), de = 30 * n * (n - 1), ate = 30 * n * (n + 1);
   return { nivel: n, pontos, faltam: ate - pontos, parte: (pontos - de) / (ate - de) };
+}
+
+/** Põe no lugar o perfil que veio da conta. `daConta` avisa que não é preciso mandar de volta. */
+export function troca(p, n) {
+  guarda(CHAVE, JSON.stringify(p)); guarda(NOME, n.trim().slice(0, 14));
+  dispatchEvent(new CustomEvent("perfil", { detail: { novas: [], daConta: true } }));
 }
 
 /** O perfil inteiro em texto, para levar a outro aparelho. */

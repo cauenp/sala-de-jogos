@@ -233,3 +233,15 @@ html:has(#ficha[open]) { overflow: hidden; }
 /* Celular deitado: a capa da ficha não pode empurrar o botão de jogar para fora da tela */
 @media (max-height: 500px) and (min-width: 761px) { #ficha .topo { aspect-ratio: auto; height: 150px; } }
 @media (max-width: 340px) { .escolhas select { padding-inline: 5px; } }
+
+/* ---------- Conta Google e privacidade ---------- */
+.google { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 0 20px; border-radius: 12px; background: #fff; color: #1f1f1f; font-weight: 700; text-decoration: none; }
+.google:hover { background: #eef2fb; }
+.da-conta .botoes { align-items: center; }
+.miudo { margin-top: 12px; color: var(--suave); font-size: 14px; }
+.miudo a, .pe a, .leitura p a:not(.botao) { text-decoration: underline; text-underline-offset: 3px; }
+.leitura { max-width: 760px; line-height: 1.6; }
+.leitura h2 { margin: 34px 0 10px; }
+.leitura p, .leitura ul { margin-top: 12px; }
+.leitura ul { list-style: disc; padding-left: 22px; }
+.leitura li { margin-top: 6px; }

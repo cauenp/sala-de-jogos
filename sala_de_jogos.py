@@ -27,6 +27,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import aplicativo
 import comunidade
+import contas
 import vitrine
 
 # O código de cada jogo, inteiro. As aspas triplas dele aparecem como §§§ e voltam ao normal na hora de abrir.
@@ -41070,6 +41071,8 @@ VIGILIA = le_vigilia()
 VITRINE = vitrine.Vitrine(GUARDADOS if VIGILIA else (*GUARDADOS, "vigilia"))
 COMUNIDADE = comunidade.Comunidade(os.environ.get("DADOS_VITRINE") or os.path.join(PASTA, "vitrine.db"), VITRINE.ids)
 
+CONTAS = contas.Contas(os.environ)  # entrar com o Google; só funciona com as chaves configuradas
+
 
 def le_cenas():
     """Os trechos de filmes livres da Dublagem ficam na pasta cenas: o vídeo e a capa de cada um."""
@@ -41497,6 +41500,10 @@ class Atendente(BaseHTTPRequestHandler):
             return VITRINE.entrega(self, rota)
         if rota == "/comunidade":
             return COMUNIDADE.atende(self)
+        if rota == "/conta" or rota.startswith("/conta/"):
+            return CONTAS.atende(self, rota, versao)
+        if rota == "/privacidade":
+            return self.envia(VITRINE.pagina("privacidade"), tipo="text/html")
         if rota == "/desenho":
             return self.envia(PAGINA_DESENHO.replace("</title>", "</title>" + VITRINE.acompanha("rabisco"), 1), tipo="text/html")
         if rota == "/vigilia":
@@ -41517,7 +41524,7 @@ class Atendente(BaseHTTPRequestHandler):
             codigo = self.path[1:].split("/")[0].upper()
             codigo = codigo if re.fullmatch(r"[A-Z0-9]{5}", codigo) else ""
             meu = "sim" if codigo and self.tem_prova(codigo) else ""
-            return self.envia(VITRINE.pagina("index", SALA=codigo, MINHA=meu), tipo="text/html")
+            return self.envia(VITRINE.pagina("index", SALA=codigo, MINHA=meu, CONTA="sim" if CONTAS.ligada else ""), tipo="text/html")
         if self.tela_velha():
             return self.envia({"erro": "O jogo mudou."}, 410)
         s = self.sala
@@ -41548,6 +41555,8 @@ class Atendente(BaseHTTPRequestHandler):
             return atender(self, VITRINE.acompanha)
         if self.path == "/comunidade":
             return COMUNIDADE.atende(self)
+        if self.path == "/conta" or self.path.startswith("/conta/"):
+            return CONTAS.atende(self, self.path)
         if NO_AR and self.path == "/achar":
             return self.acha_codigo()
         if NO_AR and self.path in ("/criar", "/sozinho"):

@@ -108,7 +108,7 @@ class TesteMontagem(unittest.TestCase):
             self.assertEqual(self.v.acompanha(escondido), "")
 
     def test_moldes_sem_sobra(self):
-        pagina = self.v.pagina("index", SALA="AB234", MINHA="sim")
+        pagina = self.v.pagina("index", SALA="AB234", MINHA="sim", CONTA="sim")
         self.assertNotRegex(pagina, r"%[A-Z]+%")
         self.assertIn('data-sala="AB234"', pagina)
 

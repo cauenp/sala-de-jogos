@@ -31,6 +31,16 @@ function comTurma() {
   return !window.SOZINHO; // o Desenho e Mímica é jogado em roda, em volta de um aparelho
 }
 
+let guardei = 0;
+/** Quem entrou com o Google: leva o tempo para a conta quando a partida começa, a cada dois minutos e ao sair. */
+function guardaNaConta(agora) {
+  let tem = false;
+  try { tem = !!localStorage.getItem("sala-conta"); } catch { /* navegador sem memória */ }
+  if (!tem || (!agora && Date.now() - guardei < 120e3)) return;
+  guardei = Date.now();
+  import("./nuvem.js").then((n) => n.logo(0)).catch(() => {});
+}
+
 function contaTempo() {
   // Os jogos recarregam a página no meio da partida: o que já passou fica guardado na aba
   let t = daAba("sala-tempo"), antes = Date.now();
@@ -44,6 +54,7 @@ function contaTempo() {
     if (turma) t.turma = true;
     t.segundos -= s; t.valeu = true;
     if (novas.length) daAba("sala-aviso", [...(daAba("sala-aviso") || []), ...novas.map(({ nome, metal }) => ({ nome, metal }))]);
+    guardaNaConta(vezes() > tinha);
     if (vezes() > tinha) import("./comunidade.js").then((c) => c.sincroniza()).catch(() => {});
   };
   const soma = () => {
@@ -54,7 +65,7 @@ function contaTempo() {
     t.segundos += passou / 1000; t.em = agora;
   };
   if (SALA && !window.SOZINHO) { olhaSala(); setInterval(() => document.hidden || olhaSala(), 8000); }
-  const sai = () => { soma(); entrega(); daAba("sala-tempo", t); };
+  const sai = () => { soma(); entrega(); daAba("sala-tempo", t); guardaNaConta(t.valeu); };
 
   setInterval(() => {
     if (document.hidden) return;

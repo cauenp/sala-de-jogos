@@ -3,6 +3,7 @@ import { $, porId, esc, icone, emblema, medalha, nota, avisa, calmo, vazio, ajei
 import { perfil, nome, le, confereConquistas } from "./perfil.js";
 import { salaFechada, minhaSala, jogaSozinho } from "./partida.js";
 import * as comunidade from "./comunidade.js";
+import * as nuvem from "./nuvem.js";
 import { inicio, populares } from "./inicio.js";
 import { jogos, favoritos } from "./lista.js";
 import { conta } from "./conta.js";
@@ -106,6 +107,21 @@ function soRecado() {
   r.falha?.catch((e) => { $(".erro", tela).textContent = e.message; $(".vazio", tela).insertAdjacentHTML("beforeend", '<a class="botao" href="/">Ir para o começo</a>'); });
 }
 
+/** Voltou do Google, ou já estava na conta: traz o que foi jogado nos outros aparelhos. */
+async function daConta() {
+  const e = leEndereco(), volta = e.tela === "perfil" && e.pedido?.get("conta");
+  if (volta) history.replaceState(history.state, "", "#/perfil"); // recarregar a página não repete o recado
+  embaixo = naTela = location.hash;
+  if (volta === "venceu") avisa("A entrada demorou demais ou foi aberta em outro navegador. Tente de novo.", "ruim");
+  if (volta === "falhou") avisa("Não consegui entrar na conta agora. Tente de novo daqui a pouco.", "ruim");
+  if (volta !== "entrou" && !nuvem.dentro()) return;
+  try {
+    const foi = await nuvem.atualiza();
+    if (volta) avisa(foi ? "Pronto! Seu perfil agora está na sua conta." : "O navegador não guardou a entrada. Veja se os cookies estão ligados.", foi ? "" : "ruim");
+  } catch (x) { if (volta) avisa(esc(x.message), "ruim"); }
+  if (atual === "perfil" && !$(".editar[open]")) pinta(leEndereco());
+}
+
 function comeca() {
   history.scrollRestoration = "manual";
   for (const x of document.querySelectorAll("[data-icone]")) x.insertAdjacentHTML("afterbegin", icone(x.dataset.icone));
@@ -130,7 +146,9 @@ function comeca() {
   });
   addEventListener("perfil", (e) => {
     topo();
-    const { novas, falhou } = e.detail;
+    const { novas, falhou, daConta } = e.detail;
+    if (daConta) { if (["perfil", "favoritos"].includes(atual) && !$("#ficha").open && !$(".editar[open]")) pinta(leEndereco()); return; }
+    nuvem.logo();
     if (falhou) return avisa("Este navegador não deixa guardar o perfil.", "ruim");
     if (novas.length > 2) return avisa(`${medalha(novas.at(-1), true)}<span><strong>${novas.length} conquistas novas</strong><small>Veja no seu perfil</small></span>`, "premio");
     for (const c of novas) avisa(`${medalha(c, true)}<span><strong>${c.nome}</strong><small>Conquista nova</small></span>`, "premio");
@@ -144,6 +162,7 @@ function comeca() {
   mostra();
   if (le("sala-perfil")) confereConquistas();
   (async () => {
+    await daConta();
     if (Object.keys(perfil().jogos).length) await comunidade.sincroniza();
     await comunidade.busca();
     const p = $("#populares");

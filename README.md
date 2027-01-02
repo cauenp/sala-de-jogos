@@ -69,11 +69,21 @@ A página inicial, a ficha de cada jogo, o perfil e as páginas da sala ficam na
 
 ### Perfil, conquistas e ranking
 
-Não existe cadastro. Nome, favoritos, histórico, notas e conquistas ficam no navegador de cada pessoa, e dá para levar tudo a outro aparelho por um arquivo, na página do perfil.
+Não precisa de cadastro. Nome, favoritos, histórico, notas e conquistas ficam no navegador de cada pessoa, e dá para levar tudo a outro aparelho por um arquivo, na página do perfil, ou entrando com o Google.
 
 O ranking dos mais jogados e a média das notas vêm de `comunidade.py`, que soma o que cada aparelho jogou de verdade. Ele guarda só um número sorteado por aparelho, as vezes jogadas e as notas, sem nome nenhum. A fileira só aparece quando pelo menos 5 jogos tiverem gente jogando.
 
 No plano gratuito do Render o disco é apagado a cada reinício. O ranking recomeça e volta a se completar conforme as pessoas abrem o site de novo. Para ele ficar guardado de vez, use um disco permanente e aponte a variável `DADOS_VITRINE` para um arquivo nele, como `/var/data/vitrine.db`.
+
+### Entrar com o Google
+
+É opcional, e o botão só aparece quando as chaves estão configuradas. `contas.py` conversa com o Google e com o Supabase, que guarda os perfis; `vitrine/js/nuvem.js` leva e traz, e `vitrine/js/juncao.js` junta o que foi jogado em cada aparelho sem contar duas vezes. O site não guarda e-mail nem nome do Google, só um código calculado a partir da conta.
+
+1. **Supabase** (supabase.com): crie um projeto. Em **SQL Editor**, cole o conteúdo de `contas.sql` e aperte **Run**. Em **Project Settings → API Keys**, crie ou copie a **Secret key** (`sb_secret_...`). O endereço do projeto (`https://....supabase.co`) aparece no botão **Connect**.
+2. **Google** (console.cloud.google.com/auth): crie um projeto e preencha **Branding** com o nome do site, o endereço e a página `/privacidade`. Em **Audience**, escolha **External** e aperte **Publish app**. Em **Clients**, crie um do tipo **Web application** com este endereço em **Authorized redirect URIs**: `https://ENDERECO-DO-SITE/conta/volta`.
+3. **Render**: em **Environment**, preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SUPABASE_URL` e `SUPABASE_SECRET_KEY`. `SEGREDO` já precisa existir. Se o site tiver outro endereço além do `onrender.com`, ponha o principal em `SITE_URL`.
+
+No plano gratuito, o Supabase pausa o banco depois de uma semana com pouco uso. Os jogos continuam e ninguém perde o que está no aparelho; para as contas voltarem, abra o painel e aperte **Resume**.
 
 ## Testes
 
