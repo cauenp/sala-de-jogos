@@ -7,13 +7,13 @@
   ],
   "cor": "#7fe3b0",
   "ordem": 10,
-  "resumo": "Todo mundo no mesmo lugar, cada um com o seu celular. Vire a tela para os colegas e descubra quem você é.",
-  "descricao": "O celular fica virado para a roda, e todos leem o seu personagem menos você. A cada vez, uma pergunta de sim ou não diminui as opções, até você arriscar um palpite. Quem descobre antes soma mais pontos, e dá para jogar quantas rodadas quiser, trocando de tema.",
+  "resumo": "Todo mundo sabe quem você é, menos você. Descubra com perguntas de sim ou não, de longe ou com a turma reunida.",
+  "descricao": "Cada pessoa recebe um personagem e vê o de todo mundo, menos o próprio. De casa, você escreve a pergunta na sua vez e a turma responde na tela com um toque. No mesmo lugar, o celular fica virado para a roda e a conversa é ao vivo. Quem descobre antes soma mais pontos, e dá para jogar quantas rodadas quiser, trocando de tema.",
   "comoJogar": [
-    "Crie a sala, chame a turma e escolha o tema.",
-    "Quando o contador começar, vire a tela para os colegas sem olhar.",
-    "Na sua vez, faça uma pergunta que se responda com sim ou não.",
-    "Deu um palpite? Um colega toca em ERROU ou em VOCÊ ACERTOU.",
+    "Crie a sala, mande o link para a turma e escolha se é cada um na sua casa ou todos no mesmo lugar.",
+    "Você vê o personagem dos outros. O seu fica escondido só para você.",
+    "Na sua vez, faça uma pergunta que se responda com sim ou não. De longe, se a maioria disser sim, você pergunta de novo.",
+    "Quando souber, dê o palpite. Errou, a vez passa. Acertou, você ajuda a responder para os outros.",
     "Quando só falta uma pessoa, a rodada fecha e mostra quem era quem."
   ],
   "destaques": [
@@ -31,6 +31,7 @@
     "texto": "De 2 a 14 pessoas"
   },
   "modos": [
+    "amigos",
     "presencial"
   ],
   "abre": "sala",
@@ -48,6 +49,8 @@
   ],
   "apelidos": [
     "heads up",
-    "adivinha na testa"
+    "adivinha na testa",
+    "adivinhar personagem",
+    "perguntas"
   ]
 }

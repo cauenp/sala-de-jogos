@@ -40490,7 +40490,7 @@ const BASE='/'+location.pathname.split('/')[1],$=i=>document.getElementById(i),l
 if(!largo())location.replace(BASE+'/jogar');else{$('eu').src=BASE+'/jogar';let comecou=false;const arruma=()=>{const v=comecou&&largo();if(v&&!$('tv').src)$('tv').src=BASE+'/tv';document.body.classList.toggle('dois',v)};window.liga=v=>{if(v!==comecou){comecou=v;arruma()}};addEventListener('resize',arruma)}
 </script></body></html>'''
 
-# Quem Sou Eu?: o jogo presencial em que cada um vira o próprio celular para a turma. Regras, temas e telas ficam na pasta sou
+# Quem Sou Eu?: cada um descobre o próprio personagem, de longe ou com a turma reunida. Regras, temas e telas ficam na pasta sou
 def _sou():
     pasta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sou")
     codigo = ""

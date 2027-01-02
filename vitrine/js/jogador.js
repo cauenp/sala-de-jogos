@@ -27,8 +27,8 @@ function comTurma() {
   if (JOGO === "vida") return typeof snapshot !== "undefined" && snapshot?.humanos > 1;
   if (JOGO === "donos") return typeof E !== "undefined" && E?.humanos?.length > 1;
   if (JOGO === "vigilia") return document.querySelectorAll("#sGente li:not(.fora)").length > 1;
-  if (SALA && JOGO !== "sou") return !window.SOZINHO && juntos > 1;
-  return !window.SOZINHO; // o Quem Sou Eu? e o Desenho e Mímica são jogados em roda, em volta de um aparelho
+  if (SALA) return !window.SOZINHO && juntos > 1;
+  return !window.SOZINHO; // o Desenho e Mímica é jogado em roda, em volta de um aparelho
 }
 
 function contaTempo() {

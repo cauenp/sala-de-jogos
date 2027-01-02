@@ -16,3 +16,21 @@
 .acoes{display:grid;gap:10px;width:min(560px,100%)}.acoes label{text-align:left;font-weight:800}.acoes select{margin-top:5px}.fraco{background:none;color:inherit;text-decoration:underline;font-weight:700}
 body[data-fase=vira] #topo,body[data-fase=joga] #topo,body[data-fase=resultado] #topo{display:none}
 @media(orientation:landscape) and (max-height:520px){.bot{grid-template-columns:1fr 1fr;gap:6px 10px}.bot .err{grid-column:1/-1}.bot button{min-height:58px}}
+/* De longe: a vez no alto, a turma inteira embaixo e o caderno de cada um */
+[data-b=temaO]{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:800}
+[data-b=cena]{background:var(--painel);border-radius:var(--curvaG);padding:clamp(18px,3.5vw,32px) clamp(14px,3vw,30px);min-height:300px;display:grid;align-content:center;justify-items:center;text-align:center;gap:14px}[data-b=cena].minha{box-shadow:inset 0 0 0 4px #ffd23f}
+.nomeO{font:400 clamp(38px,8.5vw,76px)/1 var(--titulo),Impact,sans-serif;color:#ffd23f;text-wrap:balance;overflow-wrap:anywhere}.eleE{font-weight:800;font-size:19px;margin-bottom:-8px}.dicaO{font-weight:800;opacity:.85;margin-top:-6px}.quemF{font-size:15px;font-weight:700;opacity:.85}
+[data-b=cena] blockquote{margin:0;background:#f5fbff;color:#15293a;border-radius:20px 20px 20px 5px;padding:13px 20px;font-weight:900;font-size:clamp(20px,3.4vw,28px);line-height:1.25;max-width:min(640px,100%);overflow-wrap:anywhere}
+.fo{width:min(600px,100%);text-align:left;display:grid;gap:6px}.fo label{font-weight:800}.fo>div{display:flex;gap:8px}.fo input{flex:1;font-size:18px}.fo button{flex:none;min-width:128px}.pal{margin-top:4px}
+.linhaO{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}.linhaO .fraco{min-height:44px}
+.respO{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:min(640px,100%)}.respO.palpite{grid-template-columns:1fr 1fr}.respO button{min-height:66px;font:400 clamp(20px,3vw,27px)/1.05 var(--titulo),Impact,sans-serif;padding:8px;opacity:.94}.respO [aria-pressed=true]{outline:4px solid #fff;outline-offset:2px;opacity:1}
+.r{border-radius:10px}.r.sim,.r.certo{background:#0d7a55;color:#fff}.r.nao,.r.errado{background:#b3261e;color:#fff}.r.depende{background:#7a5600;color:#fff}.r.naosei{background:#3b5468;color:#fff}
+.saiu{font:400 clamp(44px,10vw,92px)/1 var(--titulo),Impact,sans-serif;padding:12px 30px;border-radius:22px;transform:rotate(-2deg)}
+.votosO{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.votosO span:not(.av){display:inline-flex;align-items:center;gap:7px;font-weight:800;background:#ffffff14;border-radius:99px;padding:4px 5px 4px 4px}.votosO .r{border-radius:99px;padding:3px 11px;font-size:15px}
+[data-b=soube]{margin-top:12px;text-align:center;font-weight:800;background:#0d7a55;color:#fff;border-radius:14px;padding:10px 14px}
+.mesaO{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.mesaO li{background:var(--c);color:#142433;border-radius:14px;padding:10px 12px;display:grid;gap:3px;align-content:space-between;min-height:104px}.mesaO b{font:400 21px/1.05 var(--titulo),Impact,sans-serif;overflow-wrap:anywhere}.mesaO small,.mesaO em{font-style:normal;font-weight:800;font-size:14px}.mesaO .davez{outline:4px solid #ffd23f;outline-offset:3px}.mesaO .ja,.mesaO .longe{background:#2a5b80;color:#f5fbff}
+[data-b=cadernos]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 24px}[data-b=cadernos] h3{grid-row:1;margin:22px 0 8px}.cad{grid-row:2;list-style:none;margin:0;padding:0;display:grid;gap:6px;align-content:start}.cad li{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--painel);border-radius:12px;padding:8px 8px 8px 14px;font-weight:700}.cad li span{overflow-wrap:anywhere}.cad .r{flex:none;padding:3px 11px;font-size:15px}
+[data-b=pe]{margin-top:18px}
+/* o botão de tela cheia fica neste canto */
+@media(max-width:760px){body:is([data-fase=vez],[data-fase=responde],[data-fase=mostra]) #topo{padding-right:54px}}
+@media(max-width:560px){.fo>div{flex-wrap:wrap}.fo input,.fo button{flex:1 1 100%}.respO{grid-template-columns:1fr 1fr}.mesaO{grid-template-columns:1fr 1fr}[data-b=cadernos]{display:block}}

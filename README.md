@@ -93,6 +93,8 @@ O Conquista tem dois mapas: o mundo e Santos, com 47 bairros em 6 regiões. Os c
 
 Donos da Bola, Vida em Sociedade e Top 100 aparecem na sala e podem ser votados. Quem criou a sala abre a página do jogo, e `app/turma.js` conta para a sala qual é o código da partida; os amigos vão para lá sozinhos. Na página inicial, o campo de código aceita o da sala (5 letras), o de uma partida desses três jogos (6 letras) ou o link inteiro.
 
-## Quem Sou Eu? (presencial)
+## Quem Sou Eu?
+
+Tem dois jeitos de jogar, escolhidos por quem cria a sala: **cada um na sua casa**, por turnos, com perguntas e respostas na tela, e **todos no mesmo lugar**, com o celular virado para os colegas. Quem fecha o jogo perde a vez, mas não o lugar. O personagem de cada um não sai do servidor para o próprio aparelho antes de ser descoberto.
 
 Fica na pasta `sou`: `jogo.py` tem as regras, `temas.txt` os personagens, `estilo.css` e `tela.js` a tela. Para criar um tema, acrescente uma linha em `temas.txt` no formato `chave|Nome do tema|Personagem:dica;Personagem:dica`.
