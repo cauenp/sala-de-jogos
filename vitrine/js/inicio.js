@@ -1,4 +1,4 @@
-// A primeira tela: o banner, a turma e as fileiras de jogos.
+// A primeira tela: o banner, os amigos e as fileiras de jogos.
 import { $, JOGOS, CATEGORIAS, DESTAQUES, porId, esc, icone, capa, cartao, fileira, botaoFavorito, nota, plural, quando, data, calmo, ajeitaFileiras } from "./pecas.js";
 import { perfil } from "./perfil.js";
 import { noMeio, minhaSala, diaDaVigilia } from "./partida.js";
@@ -80,7 +80,7 @@ function categorias() {
 export function inicio(el) {
   const p = perfil(), sala = minhaSala();
   el.innerHTML = `<h1 class="so-leitor">Sala de Jogos</h1>${banner()}${continuar(p)}
-    <section class="turma" aria-labelledby="tTurma"><div><h2 id="tTurma">Chame a turma</h2><p>Crie a sala, mande o link e escolham o jogo juntos. Ninguém precisa de cadastro.</p></div>${formularioTurma(sala)}</section>
+    <section class="turma" aria-labelledby="tTurma"><div><h2 id="tTurma">Jogue com os amigos</h2><p>Crie a sala, mande o link e escolham o jogo juntos. Ninguém precisa de cadastro.</p><a class="mais" href="#/amigos">${document.documentElement.dataset.conta === "sim" ? "Ver amigos e placar" : "Como funciona"}</a></div>${formularioTurma(sala)}</section>
     <div id="populares">${populares(p)}</div>${recentes(p)}${estante("Partidas rápidas", "rapido", p)}${estante("Para a noite toda no tabuleiro", "tabuleiro", p)}${categorias()}`;
   ligaBanner($(".banner", el));
   ligaTurma($(".turma", el));

@@ -17,19 +17,14 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from amigos import Amigos, ForaDoAr, Recusa, SemConta
+
 GOOGLE_ENTRADA = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TROCA = "https://oauth2.googleapis.com/token"
 MAIOR_PERFIL = 60_000
 DIAS = 180              # quanto tempo a pessoa continua dentro sem voltar ao site
 DEZ_MINUTOS = 600       # para escolher a conta na tela do Google
-
-
-class ForaDoAr(Exception):
-    """O Google ou o Supabase não respondeu como devia."""
-
-
-class SemConta(Exception):
-    """Ninguém entrou neste aparelho, ou a conta foi apagada."""
+DOZE_HORAS = 12 * 3600  # o crachá que liga o jogador à conta dentro das salas
 
 
 def _b64(dados):
@@ -55,6 +50,8 @@ class Contas:
         self.site = (v("SITE_URL") or v("RENDER_EXTERNAL_URL")).rstrip("/")
         self.segredo = v("SEGREDO").encode()
         self.ligada = all((self.cliente, self.senha, self.banco, self.chave, self.site, self.segredo))
+        self.sala_aberta = lambda codigo: False  # quem liga é o site, que conhece as salas
+        self.amigos = Amigos(self)
 
     # ---------- Os biscoitos ----------
     def _assina(self, tipo, *partes):
@@ -64,14 +61,35 @@ class Contas:
     def _le_biscoito(self, h, tipo):
         """As partes de um biscoito que este site escreveu e que ainda vale. A primeira é sempre a validade."""
         m = re.search(rf"(?:^|;\s*){tipo}=([\w.-]+)", h.headers.get("Cookie") or "")
-        partes = m[1].split(".")[:-1] if m else []
-        if not partes or not hmac.compare_digest(m[1].encode(), self._assina(tipo, *partes).encode()) or int(partes[0]) < time.time():
+        return self._le_assinado(tipo, m[1]) if m else None
+
+    def _le_assinado(self, tipo, texto):
+        partes = texto.split(".")[:-1]
+        if not partes or not hmac.compare_digest(texto.encode(), self._assina(tipo, *partes).encode()) or int(partes[0]) < time.time():
             return None
         return partes[1:]
 
     def _biscoito(self, tipo, segundos, *partes):
         valor = self._assina(tipo, str(int(time.time()) + segundos), *partes) if segundos else ""
         return f"{tipo}={valor}; Path=/conta; Max-Age={segundos}; HttpOnly; SameSite=Lax" + ("; Secure" if self.site.startswith("https:") else "")
+
+    # ---------- Para as salas ----------
+    def _cracha(self, quem):
+        """O biscoito da conta só chega em /conta. O crachá é o que as salas recebem, e não abre a conta de ninguém."""
+        ate = int(time.time()) + DOZE_HORAS
+        return {"cracha": self._assina("cracha", str(ate), quem), "ate": ate * 1000}
+
+    def le_cracha(self, texto):
+        """A conta de um crachá que este site escreveu e que ainda vale, ou None."""
+        if not self.ligada or not isinstance(texto, str) or not re.fullmatch(r"[0-9]{1,12}\.[0-9a-f]{64}\.[0-9a-f]{64}", texto):
+            return None
+        partes = self._le_assinado("cracha", texto)
+        return partes[0] if partes else None
+
+    def soma_vitoria(self, ids):
+        """Mais uma vitória no total de cada conta. Volta na hora e grava em segundo plano."""
+        if self.ligada:
+            self.amigos.soma_vitoria(ids)
 
     # ---------- O Supabase ----------
     def _tabela(self, metodo, filtro, corpo=None, prefere=""):
@@ -181,7 +199,17 @@ class Contas:
                 linha = self._le(quem)
                 h.biscoito = self._biscoito("conta", DIAS * 86400, quem)  # cada visita renova o prazo
                 return h.envia({"quem": quem[:16], **linha})
-            if h.command != "POST" or rota not in ("/conta", "/conta/sair", "/conta/apagar"):
+            if h.command == "GET" and rota == "/conta/cracha":
+                quem = self._quem(h)
+                try:
+                    self._le(quem)  # a conta ainda existe?
+                except ForaDoAr:
+                    pass  # o crachá não depende do banco
+                return h.envia(self._cracha(quem))
+            if h.command == "GET" and rota in ("/conta/amigos", "/conta/novidades"):
+                return h.envia(self.amigos.atende(rota.removeprefix("/conta/"), self._quem(h)))
+            de_amigos = rota in ("/conta/amigos/pedir", "/conta/amigos/aceitar", "/conta/amigos/recusar", "/conta/amigos/tirar", "/conta/amigos/chamar")
+            if h.command != "POST" or not de_amigos and rota not in ("/conta", "/conta/sair", "/conta/apagar"):
                 return h.envia({"erro": "Não encontrado"}, 404)
             d = self._confere(h)
             if rota == "/conta/sair":
@@ -189,14 +217,18 @@ class Contas:
                 return h.envia({"ok": True})
             quem = self._quem(h)
             if rota == "/conta/apagar":
-                self._tabela("DELETE", {"id": "eq." + quem}, prefere="return=minimal")
+                self.amigos.apaga_conta(quem)
                 h.biscoito = self._biscoito("conta", 0)
                 return h.envia({"ok": True})
+            if de_amigos:
+                return h.envia(self.amigos.atende(rota.removeprefix("/conta/"), quem, d))
             if type(d["versao"]) is not int or not 0 <= d["versao"] < 2 ** 31 - 1 or not isinstance(d["perfil"], dict) or not re.fullmatch(r"[0-9a-f]{32}", d["marca"]) \
                     or len(d["nome"]) > 14 or "\\u0000" in json.dumps(d):
                 raise ValueError
             versao = self._guarda(quem, d)
             h.envia({"versao": versao} if versao else {"erro": "Outro aparelho guardou antes."}, 200 if versao else 409)
+        except Recusa as x:
+            h.envia({"erro": x.texto}, x.codigo)
         except SemConta:
             h.biscoito = self._biscoito("conta", 0)
             h.envia({"erro": "Entre na conta de novo."}, 401)

@@ -77,13 +77,31 @@ No plano gratuito do Render o disco é apagado a cada reinício. O ranking recom
 
 ### Entrar com o Google
 
-É opcional, e o botão só aparece quando as chaves estão configuradas. `contas.py` conversa com o Google e com o Supabase, que guarda os perfis; `vitrine/js/nuvem.js` leva e traz, e `vitrine/js/juncao.js` junta o que foi jogado em cada aparelho sem contar duas vezes. O site não guarda e-mail nem nome do Google, só um código calculado a partir da conta.
+É opcional, e o botão só aparece quando as chaves estão configuradas. `contas.py` conversa com o Google e com o Supabase, que guarda os perfis; `vitrine/js/nuvem.js` leva e traz, e `vitrine/js/juncao.js` junta o que foi jogado em cada aparelho sem contar duas vezes. O site não guarda e-mail nem nome do Google, só um código calculado a partir da conta. Ela também é necessária para ter amigos e entrar no placar total.
 
 1. **Supabase** (supabase.com): crie um projeto. Em **SQL Editor**, cole o conteúdo de `contas.sql` e aperte **Run**. Em **Project Settings → API Keys**, crie ou copie a **Secret key** (`sb_secret_...`). O endereço do projeto (`https://....supabase.co`) aparece no botão **Connect**.
 2. **Google** (console.cloud.google.com/auth): crie um projeto e preencha **Branding** com o nome do site, o endereço e a página `/privacidade`. Em **Audience**, escolha **External** e aperte **Publish app**. Em **Clients**, crie um do tipo **Web application** com este endereço em **Authorized redirect URIs**: `https://ENDERECO-DO-SITE/conta/volta`.
 3. **Render**: em **Environment**, preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SUPABASE_URL` e `SUPABASE_SECRET_KEY`. `SEGREDO` já precisa existir. Se o site tiver outro endereço além do `onrender.com`, ponha o principal em `SITE_URL`.
 
 No plano gratuito, o Supabase pausa o banco depois de uma semana com pouco uso. Os jogos continuam e ninguém perde o que está no aparelho; para as contas voltarem, abra o painel e aperte **Resume**.
+
+### Amigos, convites e placar total
+
+Ficam na aba **Amigos** (`/#/amigos`; o endereço antigo `/#/turma` abre a mesma tela), junto com criar sala, voltar para a sala e entrar com código, que continuam sem exigir conta. A lista de amigos, os convites e o placar total precisam da conta Google e só aparecem quando as chaves estão configuradas.
+
+- **Adicionar:** cada conta tem um código de 8 letras e um link (`/#/amigos?amigo=CODIGO`). Quem abre o link confirma o pedido, e a outra pessoa aceita ou recusa.
+- **Chamar:** manda um convite para a sala, na aba Amigos ou na tela de quem criou a sala. Quem está com o site aberto vê o aviso em até uns 20 segundos, com "Entrar" e "Agora não". Com o site fechado não chega nada, e a tela oferece o link para mandar por mensagem.
+- **Placar total:** só a pessoa e os amigos dela, por partidas vencidas. Quem conta é o servidor, em sala com 2 ou mais pessoas de verdade, a partir do dia em que o placar entrou no ar.
+
+| Onde | O que faz |
+| --- | --- |
+| `amigos.py` | pedidos, listas, convites e a soma das vitórias, na mesma tabela `contas` do Supabase (linhas `social:` e `codigo:`), sem SQL novo |
+| `noite.py` | o placar de hoje, o campeonato, a roleta e as reações de cada sala; não precisa de conta |
+| `vitrine/js/amigos.js` | a tela Amigos, a lista da sala e o aviso de convite |
+| `vitrine/js/convites.js` | pergunta ao site a cada 20 segundos se chegou convite, só com a aba à vista |
+| `vitrine/js/cracha.js` | guarda o crachá de 12 horas que liga as vitórias à conta |
+
+Os convites e quem está com o site aberto ficam só na memória do servidor: um reinício do Render esquece os convites que ainda não chegaram, e os amigos e o placar continuam no banco.
 
 ## Testes
 

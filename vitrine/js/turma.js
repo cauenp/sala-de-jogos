@@ -1,6 +1,7 @@
-// Criar a sala da turma, voltar para ela, entrar com código e abrir um save. Aparece no início e na tela da turma.
+// Criar a sala, voltar para ela, entrar com código e abrir um save. Aparece no início e na tela dos amigos.
 import { $, esc, icone, avisa } from "./pecas.js";
-import { novaSala, entraComCodigo, abreSave } from "./partida.js";
+import { le, guarda } from "./perfil.js";
+import { novaSala, minhaSala, entraComCodigo, abreSave } from "./partida.js";
 
 /** A luz do salão toma a cor do jogo que está em cena. */
 export const acendeSala = (cor) => document.body.style.setProperty("--luz-sala", cor);
@@ -31,4 +32,21 @@ export function ligaTurma(el) {
     arquivo.value = "";
     if (f && await tenta($("[data-sala=save]", el), async () => abreSave(await f.text()), "Abrindo…")) { avisa("Save aberto. Os jogos estão em Continue jogando."); dispatchEvent(new Event("hashchange")); }
   };
+}
+
+/** Deixa a minha sala aberta sem sair desta tela: a que já existia, com os jogos como estavam, ou uma nova. Devolve o código. */
+export async function abreMinhaSala() {
+  const minha = minhaSala(), d = minha ? { sala: minha, save: le("salva-" + minha), volta: true } : {};
+  const abre = async (corpo) => {
+    const r = await fetch("/criar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const x = await r.json();
+    if (!r.ok) throw Object.assign(new Error(x.erro || "A sala não abriu. Tente de novo."), { codigo: r.status });
+    return x.sala;
+  };
+  const sala = await abre(d).catch((x) => { if (!minha || x.codigo !== 400) throw x; return abre({}); }); // o save estragou: abre uma nova
+  guarda("minha-sala", sala);
+  // Os botões desta tela passam a oferecer a volta para a sala
+  const el = $("#tela .turma"), campo = el && $(".codigo input", el);
+  if (campo && !campo.value) { $(".acoes-turma", el).outerHTML = formularioTurma(sala); ligaTurma(el); }
+  return sala;
 }

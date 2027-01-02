@@ -60,7 +60,7 @@
 .turma.aberta .acoes-turma { justify-content: flex-start; }
 .turma.aberta .erro { text-align: left; }
 .passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 32px; margin-top: 34px; counter-reset: passo; }
-.passos li { counter-increment: passo; display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; }
+.passos li { counter-increment: passo; display: grid; align-content: start; grid-template-columns: auto 1fr; gap: 2px 16px; }
 .passos li::before { content: counter(passo); grid-row: span 2; font: 400 44px/1 var(--letreiro); color: var(--ficha); }
 .passos span { color: var(--suave); }
 
@@ -245,3 +245,74 @@ html:has(#ficha[open]) { overflow: hidden; }
 .leitura p, .leitura ul { margin-top: 12px; }
 .leitura ul { list-style: disc; padding-left: 22px; }
 .leitura li { margin-top: 6px; }
+
+/* ---------- Amigos ---------- */
+.turma > div > .mais { min-height: 44px; }
+#link-amigo { display: grid; gap: 12px; margin-bottom: 20px; padding: clamp(18px, 2vw, 26px) clamp(18px, 2.4vw, 32px); border-radius: 18px; background: var(--balcao); box-shadow: inset 0 0 0 2px var(--ficha); }
+#link-amigo > p { max-width: 64ch; }
+#link-amigo form, .adiciona form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#link-amigo .campo input { max-width: 320px; }
+.codigo-amigo { white-space: nowrap; letter-spacing: .06em; }
+.amigos .meu-codigo { font: 400 clamp(26px, 2.6vw, 36px)/1.2 var(--letreiro); color: var(--ficha); user-select: all; }
+.amigos[data-espera=sim] { min-height: 420px; }
+.amigos[data-espera] :is(.placar, .adiciona) { display: none; }
+.seus .erro + .botao { margin-top: 12px; }
+.amigos h2 { margin-bottom: 8px; }
+.amigos p { color: var(--suave); max-width: 60ch; }
+.amigos .erro { color: var(--perigo); }
+.esperando:not(:empty) { margin-bottom: 32px; padding: 16px clamp(14px, 2vw, 24px) 8px; border-radius: 18px; background: var(--balcao); }
+.lados { display: grid; grid-template: "lista placar" auto "adiciona placar" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 36px clamp(28px, 4vw, 64px); }
+.lista { grid-area: lista; } .placar { grid-area: placar; } .adiciona { grid-area: adiciona; }
+.gente { margin: 0; }
+.gente li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; }
+.gente li + li { border-top: 1px solid color-mix(in srgb, var(--risco) 60%, transparent); }
+.quem-e { flex: 1; min-width: 0; line-height: 1.3; }
+.quem-e strong { display: block; overflow-wrap: anywhere; }
+.quem-e small { display: block; color: var(--suave); font-size: 14px; }
+.quem-e .aqui { color: #7fe0ab; }
+.gente .botao { padding-inline: 16px; flex: none; }
+.gente [aria-disabled=true] { opacity: .6; cursor: default; }
+.gente .tira { flex: none; margin-left: -6px; }
+.gente .num { flex: none; font-weight: 700; }
+.lugar { width: 1.6em; flex: none; text-align: center; font: 400 22px/1 var(--letreiro); color: var(--ficha); }
+.placar .sou-eu { margin-inline: -12px; padding-inline: 12px; border-radius: 12px; background: var(--parede); }
+.ir-para-sala { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 8px; padding: 12px 16px; border-radius: 12px; background: var(--balcao); }
+.adiciona .meu-codigo { margin-bottom: 10px; }
+.adiciona form { margin-top: 24px; max-width: 460px; }
+.linha { display: flex; gap: 8px; margin-top: -6px; }
+.linha input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--risco-forte); border-radius: var(--canto-menor); background: var(--noite); font-size: 16px; }
+.atalho > .botao { margin-top: 2px; }
+.amigos + .passos { margin-top: clamp(40px, 5vw, 64px); }
+.chamar a:not(.google, .botao) { text-decoration: underline; text-underline-offset: 3px; }
+.chamar .botoes { margin-top: 12px; }
+.chamar .google { width: 100%; max-width: 340px; }
+
+/* Pedidos de amizade esperando, na aba Amigos */
+.sinal { display: inline-grid; place-content: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 5px; border-radius: 10px; background: var(--ficha); color: var(--tinta); font-size: 13px; line-height: 1; }
+.barra-baixo a { position: relative; }
+.barra-baixo .sinal { position: absolute; left: calc(50% + 6px); top: 6px; margin: 0; }
+
+/* O convite de um amigo, em cima de qualquer tela */
+#convites { position: fixed; z-index: 85; inset: calc(var(--topo) + 12px) max(16px, env(safe-area-inset-right)) auto auto; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+#convites:empty { display: none; }
+.convite-amigo { display: grid; gap: 12px; padding: 16px 18px; border-radius: 16px; background: var(--luz); color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta), 0 18px 50px #000b; animation: sobe .35s var(--mola); }
+.convite-amigo p { max-width: none; color: inherit; line-height: 1.35; overflow-wrap: anywhere; }
+.convite-amigo small { display: block; font-size: 14px; }
+.convite-amigo .botoes > * { flex: 1; }
+.convite-amigo .botao:not(.forte) { background: none; box-shadow: inset 0 0 0 1px var(--tinta); }
+.convite-amigo .botao.forte { box-shadow: inset 0 0 0 1px var(--tinta); }
+.convite-amigo :focus-visible { outline-color: var(--tinta); }
+@media (hover: hover) { .convite-amigo .botao:not(.forte):hover { background: #11173714; } }
+@media (forced-colors: active) { .convite-amigo, .esperando, #link-amigo { border: 1px solid ButtonBorder; } }
+
+@media (max-width: 860px) { .lados { grid-template: "lista" "adiciona" "placar" / minmax(0, 1fr); } .lados:has(.seus li) { grid-template-areas: "lista" "placar" "adiciona"; } }
+@media (max-width: 480px) {
+  #link-amigo .botoes > *, .adiciona .botoes > * { flex: 1 1 auto; }
+  .esperando li { flex-wrap: wrap; }
+  .esperando .quem-e { flex-basis: calc(100% - 48px); }
+  .esperando .botoes { width: 100%; }
+  .esperando .botoes > * { flex: 1; }
+  .gente li { gap: 10px; }
+  .gente .botao { padding-inline: 12px; }
+  #convites { left: 16px; right: 16px; width: auto; }
+}

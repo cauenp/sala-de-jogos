@@ -1,9 +1,10 @@
 // A tela de quem criou a sala: o convite, a escolha do jogo e os saves.
 import { $, porId, esc, icone, avisa } from "./pecas.js";
 import { le, guarda } from "./perfil.js";
-import { BASE, SALA, DA_SALA, pede, entra, olha, vai, saindo, rotaDe, naFrente, pinta, montaJogos } from "./votacao.js";
+import { BASE, SALA, DA_SALA, pede, entra, olha, olhaDeNovo, vai, saindo, rotaDe, naFrente, pinta, montaJogos, ligaPecas } from "./votacao.js";
+import { mostraNoite, ligaDono, botaoRoleta } from "./noite.js";
 
-let estado = null, quer = null; // quer: o jogo que espera a resposta da janela "ficou no meio"
+let estado = null, quer = null, doZero = null; // quer: o jogo que espera a resposta da janela "ficou no meio"; doZero: como ele recomeça
 // A página inicial manda o jogo no endereço, como em /KX7P2#truco: ele abre direto
 let pedido = DA_SALA.includes(location.hash.slice(1)) ? location.hash.slice(1) : null;
 if (pedido) history.replaceState(null, "", location.pathname);
@@ -21,24 +22,30 @@ async function abre(jogo, zero = false) {
 }
 function escolhe(jogo) {
   if (!estado?.andando.includes(jogo)) return abre(jogo);
-  quer = jogo;
+  pergunta(jogo, () => abre(jogo, true));
+}
+function pergunta(jogo, zero) {
+  quer = jogo; doZero = zero;
   $("#tVolta").textContent = porId(jogo).nome;
   $("#volta").returnValue = "";
   $("#volta").showModal();
 }
-$("#volta").onclose = () => { const v = $("#volta").returnValue; if (v) abre(quer, v === "zero"); };
+$("#volta").onclose = () => { const v = $("#volta").returnValue; if (v === "zero") doZero(); else if (v) abre(quer); };
 montaJogos("Abrir", escolhe);
 $("#telao").onclick = (e) => {
-  if (!e.target.closest("button") || saindo()) return;
+  if (!e.target.closest("[data-vota]") || saindo()) return;
   const f = naFrente(estado.votos);
   if (f.length) escolhe(f[(Math.random() * f.length) | 0]);
 };
+
+ligaDono({ abre: escolhe, segue: pergunta, muda: () => olhaDeNovo(mostra) });
 
 // ---------- O convite ----------
 
 const TUNEL = { baixando: "Preparando o link. Na primeira vez demora mais.", falhou: "Não consegui criar o link. Confira a internet e abra o programa de novo." };
 function convite(e) {
-  $("#tConvite").textContent = e.link ? "Mande o link para a turma" : TUNEL[e.tunel] || "Criando o link da turma…";
+  const titulo = e.link ? "Mande o link para os amigos" : TUNEL[e.tunel] || "Criando o link da sala…";
+  if ($("#tConvite").textContent !== titulo) $("#tConvite").textContent = titulo;
   if ($("#link").textContent !== (e.link || "")) $("#link").textContent = e.link || "";
   $("#mandar").hidden = !e.link;
 }
@@ -121,8 +128,9 @@ function mostra(e) {
   if (pedido) { const jogo = pedido; pedido = null; escolhe(jogo); }
   convite(e);
   pinta(e, {
+    semTelao: mostraNoite(e),
     sub: "O jogo mais votado aparece aqui. Se preferir, abra um da lista.",
-    botao: (f) => `<button type="button" class="botao forte grande">${icone("jogar")}${f.length > 1 ? "Sortear e abrir" : `Abrir ${esc(porId(f[0]).nome)}`}</button>`,
+    botao: (f) => `<div class="botoes">${f.length ? `<button type="button" class="botao forte grande" data-vota>${icone("jogar")}${f.length > 1 ? "Sortear e abrir" : `Abrir ${esc(porId(f[0]).nome)}`}</button>` : ""}${e.noite ? botaoRoleta : ""}</div>`,
   });
   for (const el of document.querySelectorAll(".jogo")) { const sim = e.andando.includes(el.dataset.k); el.classList.toggle("parou", sim); $(`#e-${el.dataset.k}`).textContent = sim ? "Ficou no meio." : ""; }
 }
@@ -131,3 +139,4 @@ for (const x of document.querySelectorAll("[data-icone]")) x.insertAdjacentHTML(
 if (le("sala-nome")) await entra(le("sala-nome")).catch(() => {});
 olha(mostra);
 setInterval(() => olha(mostra), 900);
+ligaPecas();

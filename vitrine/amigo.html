@@ -3,19 +3,20 @@
 <head><script>%ANIMACOES%</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sala de Jogos</title>
-<meta name="description" content="Escreva seu nome, vote no próximo jogo e jogue com a turma. Sem cadastro."><meta name="robots" content="noindex">
+<meta name="description" content="Escreva seu nome, vote no próximo jogo e jogue com os amigos. Sem cadastro."><meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0f24">
 <meta property="og:title" content="Entre na sala de jogos"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
-<meta property="og:description" content="Escreva seu nome, vote no próximo jogo e jogue com a turma. Sem cadastro.">
+<meta property="og:description" content="Escreva seu nome, vote no próximo jogo e jogue com os amigos. Sem cadastro.">
 <link rel="preload" href="%V%/fontes/albert-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="%V%/fontes/letreiro.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="%V%/estilo.css"><link rel="stylesheet" href="%V%/sala.css">
-<link rel="modulepreload" href="%V%/js/catalogo.js"><link rel="modulepreload" href="%V%/js/pecas.js"><link rel="modulepreload" href="%V%/js/perfil.js"><link rel="modulepreload" href="%V%/js/conquistas.js"><link rel="modulepreload" href="%V%/js/comunidade.js"><link rel="modulepreload" href="%V%/js/partida.js"><link rel="modulepreload" href="%V%/js/turma.js"><link rel="modulepreload" href="%V%/js/lista.js"><link rel="modulepreload" href="%V%/js/votacao.js">
+<link rel="modulepreload" href="%V%/js/catalogo.js"><link rel="modulepreload" href="%V%/js/pecas.js"><link rel="modulepreload" href="%V%/js/perfil.js"><link rel="modulepreload" href="%V%/js/conquistas.js"><link rel="modulepreload" href="%V%/js/comunidade.js"><link rel="modulepreload" href="%V%/js/partida.js"><link rel="modulepreload" href="%V%/js/turma.js"><link rel="modulepreload" href="%V%/js/lista.js"><link rel="modulepreload" href="%V%/js/votacao.js"><link rel="modulepreload" href="%V%/js/noite.js"><link rel="modulepreload" href="%V%/js/reacoes.js"><link rel="modulepreload" href="%V%/js/convites.js"><link rel="modulepreload" href="%V%/js/cracha.js">
 <script type="module" src="%V%/js/amigo.js"></script>
 </head>
 <body class="sala">
 <a class="pula" href="#jogos">Ir para os jogos</a>
 <header class="barra">
   <a class="marca" href="/" aria-label="Sala de Jogos, início"><img src="/app/icone.svg" width="34" height="34" alt=""><span>Sala de Jogos</span></a>
+  <span id="reage"></span>
   <p class="onde" hidden>Sala <strong data-codigo></strong></p>
 </header>
 <p id="cai" role="status" hidden>Sem conexão com a sala. Tentando de novo…</p>
@@ -35,6 +36,10 @@
     </section>
     <section id="telao" class="telao apagado" aria-label="O jogo na frente da votação"></section>
     </div>
+    <div class="noite">
+    <section id="campeonato" aria-labelledby="tCampeonato" hidden></section>
+    <section id="hoje" aria-labelledby="tHoje" hidden></section>
+    </div>
     <div class="filtros"><div id="tipos" class="abas" role="group" aria-label="Tipo de jogo"></div><form id="procura" role="search"></form></div>
     <div id="jogos" class="grade" tabindex="-1"></div>
     <p id="achou" class="so-leitor" role="status"></p><div id="nada" hidden></div>
@@ -42,6 +47,7 @@
 </main>
 <footer class="pe"><p>Projeto de fã, sem ligação com as marcas citadas. Os jogos rodam no navegador, sem cadastro e sem anúncio.</p><button id="anima" type="button" class="link"></button></footer>
 <div id="voto" class="voto" role="status" hidden><p></p><button type="button" id="tira" class="botao" hidden>Tirar o voto</button></div>
+<p id="dito" class="so-leitor" role="status"></p>
 <div id="avisos" popover="manual" role="status" aria-live="polite"></div>
 <noscript><p class="vazio">Os jogos precisam do JavaScript ligado no navegador.</p></noscript>
 </body></html>

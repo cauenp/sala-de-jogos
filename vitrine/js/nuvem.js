@@ -1,6 +1,8 @@
 // A conta Google, que é opcional: leva o perfil deste aparelho para o servidor e traz o dos outros aparelhos.
 import { perfil, nome, le, leJson, guarda, confere, troca, sorteia, confereConquistas } from "./perfil.js";
 import { junta, igual } from "./juncao.js";
+import { esqueceCracha } from "./cracha.js";
+import { esqueceConvites } from "./convites.js";
 
 const CHAVE = "sala-conta"; // { quem, versao, nome, perfil, indo, em, fora }: o que este aparelho e a conta tinham em comum
 export const disponivel = document.documentElement.dataset.conta === "sim"; // o dono do site já ligou as contas?
@@ -9,7 +11,8 @@ export const situacao = () => leJson(CHAVE);
 export const dentro = () => !!le(CHAVE) && !situacao()?.fora;
 
 const anota = (x) => { if (!guarda(CHAVE, JSON.stringify(x))) throw new Error("Este navegador não deixa guardar o perfil."); };
-const esquece = () => { try { localStorage.removeItem(CHAVE); } catch { /* navegador sem memória */ } };
+const daPessoa = () => { esqueceCracha(); esqueceConvites(); }; // o que não pode passar para a próxima conta
+const esquece = () => { daPessoa(); try { localStorage.removeItem(CHAVE); } catch { /* navegador sem memória */ } };
 const manda = (rota, corpo) => fetch(rota, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), keepalive: JSON.stringify(corpo).length < 60000 });
 const meu = () => ({ nome: nome(), perfil: perfil() });
 /** Duas abas juntando ao mesmo tempo contariam em dobro: uma espera a outra. */
@@ -30,6 +33,7 @@ async function sincroniza() {
     const novo = outra ? deles || { nome: "", perfil: confere(null) } : deles ? junta(base, meu(), deles) : meu();
     novo.perfil = confere(novo.perfil);
     const comum = { quem: c.quem, versao: c.versao, em: Date.now(), ...(deles || { nome: "", perfil: null }) };
+    if (outra) daPessoa();
     const marca = sorteia(), pronto = deles && igual(novo, deles);
     anota(pronto ? comum : { ...comum, indo: { marca, ...novo } });
     troca(novo.perfil, novo.nome);

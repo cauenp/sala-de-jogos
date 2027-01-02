@@ -12,14 +12,14 @@ function botoes(j) {
   if (j.abre !== "sala") {
     const dia = j.id === "vigilia" && diaDaVigilia();
     return `<div class="botoes"><a class="botao forte grande" href="${j.rota}">${icone("jogar")}${dia ? `Continuar no dia ${dia}` : meio ? "Continuar de onde parou" : "Jogar"}</a></div>
-      <p class="mini">${j.modos.includes("presencial") ? "Com a turma no mesmo lugar e um aparelho só." : "Lá dentro você escolhe se joga sozinho ou com amigos."}</p>`;
+      <p class="mini">${j.modos.includes("presencial") ? "Com os amigos no mesmo lugar e um aparelho só." : "Lá dentro você escolhe se joga sozinho ou com amigos."}</p>`;
   }
   const so = j.modos.includes("sozinho");
   return `<label class="campo">Seu nome no jogo<input id="seuNome" maxlength="14" autocomplete="off" value="${esc(nome())}" placeholder="Jogador"></label>
     <div class="botoes">${meio && so ? `<button type="button" class="botao forte grande" data-abre="segue">${icone("jogar")}Continuar de onde parei</button>` : ""}
     ${so ? `<button type="button" class="botao ${meio ? "" : "forte"} grande" data-abre="${meio ? "zero" : "so"}">${meio ? "Começar do zero" : icone("jogar") + "Jogar sozinho"}</button>` : ""}
     <button type="button" class="botao ${so ? "" : "forte"} grande" data-abre="turma">${icone("turma")}Jogar com amigos</button></div>
-    ${so ? "" : `<p class="mini">${j.modos.includes("presencial") ? "Cada um entra com o próprio aparelho, de casa ou com a turma reunida. Na sala, você escolhe o jeito." : "Só com amigos, porque as perguntas são sobre vocês."}</p>`}<p class="erro" role="alert"></p>`;
+    ${so ? "" : `<p class="mini">${j.modos.includes("presencial") ? "Cada um entra com o próprio aparelho, de casa ou com todo mundo reunido. Na sala, você escolhe o jeito." : "Só com amigos, porque as perguntas são sobre vocês."}</p>`}<p class="erro" role="alert"></p>`;
 }
 
 const estrelas = (j, minha) => `<div class="estrelas" role="radiogroup" aria-label="Sua nota">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-nota="${n}" aria-checked="${n === minha}" aria-label="${plural(n, "estrela", "estrelas")}" class="${n <= minha ? "sim" : ""}" tabindex="${n === (minha || 1) ? 0 : -1}">★</button>`).join("")}</div>`;

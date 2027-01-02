@@ -19,6 +19,7 @@ import socket
 import tempfile
 import threading
 import time
+import traceback
 import types
 import urllib.request
 import webbrowser
@@ -28,6 +29,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import aplicativo
 import comunidade
 import contas
+import noite
 import vitrine
 
 # O código de cada jogo, inteiro. As aspas triplas dele aparecem como §§§ e voltam ao normal na hora de abrir.
@@ -40431,8 +40433,10 @@ const BASE='%BASE%',JOGO='%JOGO%',VEZ=%VEZ%,SO=%SO%,DENTRO=SO&&window.top!==wind
 const LEILAO=!['quiz','carreira'].includes(JOGO);let fora=false,volta0=0;
 const abre=window.open.bind(window);window.open=(u,...r)=>abre(u==='/jogar'?BASE+u:u,...r);
 let indo=false;const troca=()=>{if(!indo&&!DENTRO){indo=true;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#111737';document.documentElement.append(d);if(d.animate)d.animate([{transform:'translateY(102%)'},{transform:'none'}],{duration:300,easing:'cubic-bezier(.6,0,.2,1)'});setTimeout(()=>location.reload(),310)}return new Promise(()=>{})};
+// Quem entrou com o Google leva o crachá, e a vitória conta no total dele. Ele só serve para dizer quem é, e vence em poucas horas
+const cracha=()=>{try{const c=SO?null:JSON.parse(le('sala-cracha'));return c&&c.ate>Date.now()&&/^[\w.-]+$/.test(c.cracha)?{'X-Cracha':c.cracha}:{}}catch{return{}}};
 // Todo pedido do jogo diz de que vez ele é. Se a turma já mudou de jogo, a tela muda junto
-window.fetch=async(u,o)=>{if(typeof u!=='string'||!u.startsWith('/api/'))return pega(u,o);const r=await pega(BASE+u+'?vez='+VEZ,o);if(r.status===410)return troca();if(SO&&r.ok)r.clone().json().then(x=>dispatchEvent(new CustomEvent('estado-so',{detail:x}))).catch(()=>{});if(LEILAO&&u==='/api/estado')r.clone().json().then(x=>fora=!x.eu).catch(()=>{});return r};
+window.fetch=async(u,o)=>{if(typeof u!=='string'||!u.startsWith('/api/'))return pega(u,o);const r=await pega(BASE+u+'?vez='+VEZ,o&&{...o,headers:{...o.headers,...cracha()}});if(r.status===410)return troca();if(SO&&r.ok)r.clone().json().then(x=>dispatchEvent(new CustomEvent('estado-so',{detail:x}))).catch(()=>{});if(LEILAO&&u==='/api/estado')r.clone().json().then(x=>fora=!x.eu).catch(()=>{});return r};
 const central=(rota,d={})=>pega(BASE+'/central/'+rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chave:le('sala-chave'),...d})}).then(r=>r.json());
 let e=null;const olha=async()=>{try{e=await central('estado',SO&&!DENTRO&&!document.hidden?{vendo:true}:{});if(SO&&e.andando){guarda('meu-so',BASE.slice(1));guarda('so-jogo',JOGO);guarda('so-andando',JSON.stringify(e.andando))}if(e.vez!==VEZ)troca()}catch{}};
 // Na internet, o andamento de tudo também fica guardado no navegador de quem criou a sala
@@ -40766,6 +40770,7 @@ class Sala:
         self.tunel = {"link": None, "situacao": "abrindo", "processo": None}
         self.partida = None  # {"jogo", "codigo", "n"} quando a turma está em um jogo de servidor próprio
         self.codigos = {}    # jogo de servidor próprio -> código da última partida da turma
+        self.noite = None if so else noite.Noite([n for n in NOMES if n in noite.REGRAS])  # placar, campeonato, reações e sorteio
 
     def abre_jogo(self, nome):
         """Carrega o jogo na memória, com o link da sala."""
@@ -40790,6 +40795,23 @@ class Sala:
             m.PAGINA = m.PAGINA.replace("pede('estado')", "pede('estado',{olhar:window.mesaLook?.angle||0})").replace('function recebe(x){', 'function recebe(x){if(window.mesaLook&&x.olhares)window.mesaLook.poses=x.olhares;')
             olhares = {}
         m.vistos = {}
+        m.crachas = {}  # senha -> (crachá, conta). Fica só na memória, nunca no save
+        conta = not self.so and nome in noite.REGRAS
+        com_podio = conta and nome in NOVOS
+        if com_podio:
+            podio = m.podio
+
+            def podio_e_avisa(ordem):
+                podio(ordem)
+                self.acabou(nome, m, ordem)
+            m.podio = podio_e_avisa
+        m.contou = False  # quem não tem pódio: a partida que está no fim já foi contada?
+
+        def confere_fim():
+            fim = m.jogo.get("fase") == "fim"
+            if fim and not m.contou:
+                self.acabou(nome, m)
+            m.contou = fim
         trata = m.Atendente.trata
 
         def trata_e_reconhece(pedido, d):
@@ -40804,6 +40826,8 @@ class Sala:
                 return resposta
             if isinstance(d.get("senha"), str) and d["senha"] in m.jogadores:
                 m.vistos[d["senha"]] = time.monotonic()
+                if conta:
+                    self.le_cracha(m, d["senha"], pedido.headers.get("X-Cracha"))
             if pedido.path == "/api/entrar" and isinstance(d.get("nome"), str):
                 quem = " ".join(d["nome"].split()).lower()
                 for senha, j in m.jogadores.items():
@@ -40811,6 +40835,8 @@ class Sala:
                         m.vistos[senha] = time.monotonic()
                         return {"senha": senha}, 200
             resposta, status = trata(pedido, d)
+            if conta and not com_podio:
+                confere_fim()
             if nome == 'truco' and status == 200 and pedido.path == '/api/estado':
                 agora = time.monotonic()
                 pessoa = m.jogadores.get(d.get('senha')) if isinstance(d.get('senha'), str) else None
@@ -40830,10 +40856,40 @@ class Sala:
         else:
             (m.zera_tudo if nome == "carreira" else m.zera)()
             original = m.anda
-            # Só anda o jogo que está aberto na sala. Os outros esperam, parados
-            m.anda = lambda *a: original(*a) if self.abertos.get(nome) is m and self.ativo == nome and not self.descansa(m) else None
+
+            def anda(*a):
+                # Só anda o jogo que está aberto na sala. Os outros esperam, parados
+                if self.abertos.get(nome) is m and self.ativo == nome and not self.descansa(m):
+                    original(*a)
+                    if conta and not com_podio:
+                        confere_fim()
+            m.anda = anda
             threading.Thread(target=m.relogio, daemon=True).start()
         self.abertos[nome] = m
+
+    def le_cracha(self, m, senha, cracha):
+        """Liga o jogador à conta dele. Sem crachá, ou com um que não vale, ele joga sem conta."""
+        if not cracha:
+            m.crachas.pop(senha, None)
+        elif m.crachas.get(senha, ("",))[0] != cracha:
+            m.crachas[senha] = cracha, CONTAS.le_cracha(cracha)
+
+    def acabou(self, nome, m, ordem=None):
+        """Uma partida chegou ao fim. Roda com a trava do jogo presa, então não pode pegar a da sala."""
+        try:
+            r = noite.apura(nome, m, ordem)
+            if not r:
+                return
+            lugares, venceu = r
+            self.noite.resultado(nome, [(j["nome"], lugar) for j, lugar in lugares], [j["nome"] for j in venceu])
+            contas_ = {j["id"]: m.crachas[s][1] for s, j in m.jogadores.items() if s in m.crachas and m.crachas[s][1]}
+            if len(contas_) == len(lugares) and len(set(contas_.values())) == 1:
+                return  # uma pessoa só, jogando contra ela mesma
+            ganham = {contas_[j["id"]] for j in venceu if j["id"] in contas_}
+            if ganham:
+                CONTAS.soma_vitoria(ganham)
+        except Exception:  # um erro no placar não pode estragar o fim do jogo
+            traceback.print_exc()
 
     def poe_robos(self, nome, m):
         """Quem joga sozinho enfrenta robôs."""
@@ -40872,11 +40928,16 @@ class Sala:
             codigo = codigo.replace("%JOGO%", nome).replace("%VEZ%", str(self.vez + 1)).replace("%BASE%", self.base()).replace("%SO%", "true" if self.so else "false")
             for pagina, texto in self.abertos[nome].originais.items():
                 setattr(self.abertos[nome], pagina, sem_esperar_letras(texto).replace("<head>", "<head>" + codigo + VITRINE.acompanha(nome), 1))
+            self.fecha_roleta()
         self.vez += 1
         self.ativo = nome
         self.partida = None
         for p in self.pessoas.values():
             p["voto"] = None
+
+    def fecha_roleta(self):
+        if self.noite:
+            self.noite.abriu()
 
     def base(self):
         return "/" + self.codigo if self.codigo else ""
@@ -40906,6 +40967,8 @@ class Sala:
         e = {"ativo": self.ativo, "vez": self.vez, "votos": {n: [p["nome"] for p in gente if p["voto"] == n] for n in (*NOMES, *DE_FORA)},
              "partida": self.partida,
              "gente": [p["nome"] for p in gente]}
+        if self.noite:
+            e["noite"] = self.noite.estado()
         if chave in self.pessoas:
             e["eu"] = {"nome": self.pessoas[chave]["nome"], "voto": self.pessoas[chave]["voto"]}
         if manda:
@@ -40923,8 +40986,12 @@ class Sala:
             self.quieta = d.get("v") is True
             self.acorda()
             return {"ok": True}, 200
-        if rota in ("escolher", "guardar", "restaurar", "partida") and not manda:
+        if rota in ("escolher", "guardar", "restaurar", "partida", "campeonato", "proximo", "sortear") and not manda:
             return {"erro": "Só quem criou a sala pode fazer isso."}, 403
+        if rota in ("campeonato", "proximo", "sortear", "reagir", "reacoes"):
+            if self.so:
+                raise ValueError
+            return self.trata_noite(rota, d, chave, manda)
         if rota == "escolher":
             nome = d.get("jogo")
             if nome in DE_FORA and not self.so:
@@ -40934,6 +41001,7 @@ class Sala:
                 if not (codigo and self.partida and self.partida["jogo"] == nome):
                     self.escolhe(None)
                     self.partida = {"jogo": nome, "codigo": codigo, "n": self.vez}
+                    self.fecha_roleta()
                 return self.estado(None, True), 200
             if nome is not None and nome not in NOMES:
                 raise ValueError
@@ -40974,6 +41042,49 @@ class Sala:
                 p["voto"] = None if p["voto"] == d["jogo"] else d["jogo"]
         return self.estado(chave, manda), 200
 
+    def trata_noite(self, rota, d, chave, manda):
+        if rota == "reacoes":
+            desde = d.get("desde")
+            if desde is not None and type(desde) is not int:
+                raise ValueError
+            return {**self.noite.reacoes(desde), "manda": manda}, 200
+        if rota == "reagir":
+            emoji, pessoa = d.get("emoji"), self.pessoas.get(chave)
+            if type(emoji) is not int or not 0 <= emoji < noite.EMOJIS:
+                raise ValueError
+            # Quem entrou direto no jogo, pelo link, não passou pela tela da sala: aí vale o nome que ele mandou
+            nome = pessoa["nome"] if pessoa else " ".join(str(d.get("nome", "")).split())[:14]
+            if not nome:
+                return {"erro": "Escreva seu nome."}, 400
+            if not self.noite.reage(chave if pessoa else "nome:" + nome.casefold(), nome, emoji):
+                return {"erro": "Calma, uma reação de cada vez."}, 429
+            return {"ok": True}, 200
+        if rota == "campeonato":
+            if d.get("fim") is True:
+                self.noite.encerra()
+            elif not self.noite.comeca(d.get("jogos")):
+                return {"erro": "Escolha de 3 a 5 jogos diferentes."}, 400
+        elif rota == "proximo":
+            jogo = self.noite.proximo()
+            if not jogo:
+                return {"erro": "Não tem próximo jogo no campeonato."}, 409
+            if d.get("pula") is True:
+                self.noite.pula()
+            elif self.ativo != jogo or self.abertos[jogo].jogo.get("fase") != "sala":  # o segundo toque no botão não recomeça o que acabou de abrir
+                self.escolhe(jogo, True)
+        elif rota == "sortear":
+            if self.ativo or self.partida:
+                return {"erro": "Volte para a escolha dos jogos antes de sortear."}, 409
+            gente = self.quem_esta()
+            votados = {p["voto"] for p in gente if p["voto"]}
+            n = max(2, len(gente))
+            cabem = {f["id"] for f in VITRINE.jogos if f["jogadores"]["min"] <= n <= f["jogadores"]["max"]}
+            jogos = [x for x in (*NOMES, *DE_FORA) if x in (votados if len(votados) > 1 else cabem)]
+            if not jogos:
+                return {"erro": "Nenhum jogo cabe tanta gente."}, 409
+            self.noite.sorteia(jogos)
+        return self.estado(chave, True), 200
+
     def arquivo_da_liga(self):
         return os.path.join(PASTA, self.codigo + "carreira_nba_salva.json")
 
@@ -40989,10 +41100,11 @@ class Sala:
                 liga = f.read()
         except OSError:
             liga = None
-        nova = hashlib.sha256((json.dumps({n: j["estado"] for n, j in jogos.items()}) + str(liga)).encode()).hexdigest()[:16]
-        if nova == marca or not jogos and not liga:
+        da_noite = self.noite.guarda() if self.noite else None
+        nova = hashlib.sha256((json.dumps({n: j["estado"] for n, j in jogos.items()}) + str(liga) + json.dumps(da_noite)).encode()).hexdigest()[:16]
+        if nova == marca or not jogos and not liga and not da_noite:
             return {"nada": True}
-        dados = base64.b64encode(zlib.compress(json.dumps({"jogos": jogos, "liga": liga}, ensure_ascii=False).encode(), 6)).decode()
+        dados = base64.b64encode(zlib.compress(json.dumps({"jogos": jogos, "liga": liga, "noite": da_noite}, ensure_ascii=False).encode(), 6)).decode()
         return {"marca": nova, "save": json.dumps({"tipo": "sala_de_jogos", "versao": 1, "sala": self.codigo, "sozinho": self.so, "dono": self.dono if self.codigo else "",
                                                     "dia": time.strftime("%d/%m/%Y"), "dados": dados})}
 
@@ -41012,14 +41124,18 @@ class Sala:
         liga = conteudo.get("liga")
         if liga is not None and json.loads(liga)["versao"] != 1:
             raise ValueError
+        da_noite = self.noite.le(conteudo["noite"]) if self.noite and conteudo.get("noite") is not None else None  # os saves antigos não têm
         if self.ativo:
             self.escolhe(None)
+        if da_noite:
+            self.noite.abre(da_noite)
         for nome, (jogo, jogadores, usadas, hora) in prontos_.items():
             self.abre_jogo(nome)
             m = self.abertos[nome]
             with m.trava:
                 m.time.conta = (time.monotonic() - hora, time.monotonic(), None)
                 m.jogo.update(jogo)
+                m.contou = jogo.get("fase") == "fim"  # esta partida já valeu quando acabou
                 m.jogadores.clear()
                 m.jogadores.update(jogadores)
                 if usadas is not None:
@@ -41072,6 +41188,7 @@ VITRINE = vitrine.Vitrine(GUARDADOS if VIGILIA else (*GUARDADOS, "vigilia"))
 COMUNIDADE = comunidade.Comunidade(os.environ.get("DADOS_VITRINE") or os.path.join(PASTA, "vitrine.db"), VITRINE.ids)
 
 CONTAS = contas.Contas(os.environ)  # entrar com o Google; só funciona com as chaves configuradas
+CONTAS.sala_aberta = lambda codigo: bool((s := salas.get(codigo)) and not s.so)  # um amigo só é chamado para uma sala que existe
 
 
 def le_cenas():

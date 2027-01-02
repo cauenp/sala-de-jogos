@@ -1,7 +1,8 @@
 // A tela de quem recebeu o link: diz o nome, vota e espera o jogo abrir.
 import { $, porId, esc, foca } from "./pecas.js";
 import { le, guarda } from "./perfil.js";
-import { BASE, pede, entra, olha, vai, saindo, caiu, rotaDe, telao, pinta, montaJogos } from "./votacao.js";
+import { BASE, pede, entra, olha, vai, saindo, caiu, rotaDe, telao, pinta, montaJogos, ligaPecas } from "./votacao.js";
+import { mostraNoite } from "./noite.js";
 
 let tentou = false; // já tentou entrar sozinho com o nome guardado?
 $("#nome").value = le("sala-nome") || "";
@@ -64,7 +65,8 @@ function mostra(e) {
   if (e.partida) partida(e.partida);
   if (saindo()) return;
   meuVoto(e.eu.voto);
-  pinta(e, { sub: "O jogo mais votado aparece aqui.", semTelao: !!e.partida });
+  pinta(e, { sub: "O jogo mais votado aparece aqui.", semTelao: mostraNoite(e) || !!e.partida });
 }
 await olha(mostra);
 setInterval(() => olha(mostra), 1000);
+ligaPecas();

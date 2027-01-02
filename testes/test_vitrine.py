@@ -2,6 +2,7 @@
 import ast
 import datetime
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -111,6 +112,14 @@ class TesteMontagem(unittest.TestCase):
         pagina = self.v.pagina("index", SALA="AB234", MINHA="sim", CONTA="sim")
         self.assertNotRegex(pagina, r"%[A-Z]+%")
         self.assertIn('data-sala="AB234"', pagina)
+
+    def test_amigos_no_menu(self):
+        """A aba da turma virou Amigos, no topo e na barra de baixo, e todo arquivo que a página adianta existe."""
+        pagina = self.v.pagina("index", SALA="", MINHA="", CONTA="")
+        self.assertEqual(pagina.count('href="#/amigos" data-para="amigos"'), 2)
+        self.assertNotIn("#/turma", pagina)
+        for nome in re.findall(r'href="/vitrine/\w+/(js/[\w.]+)"', pagina):
+            self.assertIn(nome, self.v.arquivos)
 
     def test_versao_muda_com_o_conteudo_e_so_com_ele(self):
         outra = vitrine.Vitrine((*GUARDADOS, "truco"))

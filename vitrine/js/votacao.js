@@ -1,6 +1,6 @@
 // O que a tela de quem criou a sala e a dos convidados têm em comum: falar com a sala, mostrar quem está,
 // os jogos com os votos em cima, o telão com o jogo na frente, a busca e os tipos.
-import { $, JOGOS, CATEGORIAS, IMAGENS, porId, esc, icone, emblema, capa, vazio, plural } from "./pecas.js";
+import { $, JOGOS, CATEGORIAS, IMAGENS, porId, esc, icone, emblema, capa, vazio, plural, foca } from "./pecas.js";
 import { CORES, le, guarda } from "./perfil.js";
 import { acha } from "./lista.js";
 import { acendeSala } from "./turma.js";
@@ -12,7 +12,7 @@ export const DA_SALA = JOGOS.filter((j) => j.abre !== "presencial" && j.id !== "
 
 // ---------- Falar com a sala ----------
 
-let chave = le("sala-chave"), indo = false, mexeu = 0, olhando = false;
+let chave = le("sala-chave"), indo = false, mexeu = 0, olhando = null; // olhando: a pergunta que está no caminho
 export async function pede(rota, d = {}) {
   const muda = rota !== "estado";
   if (muda) mexeu++;
@@ -29,12 +29,15 @@ export async function entra(nome) {
 export const caiu = (sim) => { $("#cai").hidden = !sim; };
 
 /** Pergunta como a sala está. Se um jogo abriu ou a sala fechou, a página muda sozinha. */
-export async function olha(mostra) {
-  if (olhando) return; // com a internet lenta, uma pergunta de cada vez
-  olhando = true;
+export function olha(mostra) {
+  return olhando ??= pergunta(mostra).finally(() => { olhando = null; }); // com a internet lenta, uma pergunta de cada vez
+}
+/** Depois de mudar alguma coisa: a resposta que já vinha está velha, então espera por ela e pergunta de novo. */
+export async function olhaDeNovo(mostra) { while (olhando) await olhando; await olha(mostra); }
+async function pergunta(mostra) {
   const antes = mexeu;
   let codigo, e;
-  try { [codigo, e] = await pede("estado"); } catch { return caiu(true); } finally { olhando = false; }
+  try { [codigo, e] = await pede("estado"); } catch { return caiu(true); }
   if (indo) return;
   if (codigo > 399) return location.reload();
   caiu(false);
@@ -54,7 +57,7 @@ export const rotaDe = (jogo, codigo) => `${porId(jogo).rota}?turma=${SALA || "lo
 /** Cada nome tem sempre a mesma cor, na lista de gente e nas fichas de voto. */
 const cores = new Map();
 /** A cor sai do nome; se alguém já estiver com ela, vai para a próxima livre. */
-function corDe(nome) {
+export function corDe(nome) {
   if (!cores.has(nome)) {
     const comeco = [...nome].reduce((h, l) => (h * 31 + l.charCodeAt()) % 997, 0), usadas = new Set(cores.values());
     const fila = CORES.map((_, i) => CORES[(comeco + i) % CORES.length]);
@@ -80,7 +83,7 @@ let primeira = true; // quem já estava aqui quando a página abriu não precisa
 function povo(nomes) {
   acerta($("#gente"), nomes, (n) => `<i aria-hidden="true">${esc([...n][0].toUpperCase())}</i>${esc(n)}`, !primeira);
   $("#ninguem").hidden = !!nomes.length;
-  $("#quantos").textContent = nomes.length || "";
+  if ($("#quantos").textContent !== `${nomes.length || ""}`) $("#quantos").textContent = nomes.length || "";
 }
 const NA_CAPA = 4; // em cima da capa cabem poucas fichas; o resto vira um número
 function votosNaCapa(el, nomes) {
@@ -100,21 +103,22 @@ export function naFrente(votos) {
 
 let noTelao = null;
 const imagem = (k) => `<img src="${IMAGENS}/capas/${k}-g.webp" srcset="${IMAGENS}/capas/${k}.webp 480w, ${IMAGENS}/capas/${k}-g.webp 1280w" sizes="(max-width: 900px) 100vw, 760px" alt="" decoding="async">`;
-/** Troca o que está no telão só quando muda, para a imagem não piscar. */
-export function telao(marca, jogos, texto) {
+/** Troca o que está no telão só quando muda, para a imagem não piscar. `classe` e `cor` são para quando não há um jogo em cena. */
+export function telao(marca, jogos, texto, classe = "apagado", cor = "#7a5cff") {
   if (marca === noTelao) return;
   noTelao = marca;
   const t = $("#telao");
-  t.classList.toggle("apagado", !jogos.length);
-  t.style.setProperty("--jogo", jogos.length ? porId(jogos[0]).cor : "#7a5cff");
+  if (jogos.length) { classe = ""; cor = porId(jogos[0]).cor; }
+  t.className = `telao ${classe}`;
+  t.style.setProperty("--jogo", cor);
   const dentro = t.contains(document.activeElement);
   t.innerHTML = `<div class="imagens">${jogos.slice(0, 3).map(imagem).join("")}</div><div class="texto">${texto}</div>`;
-  if (dentro) $("button, a", t)?.focus({ preventScroll: true });
-  acendeSala(jogos.length ? porId(jogos[0]).cor : "#7a5cff");
+  if (dentro) foca($("button, a", t) || $("h2, p", t));
+  acendeSala(cor);
 }
 function votacao(e, sub, botao) {
   const f = naFrente(e.votos), votos = e.votos[f[0]]?.length, nomes = f.map((k) => porId(k).nome);
-  telao(`votos ${votos} ${f}`, f, !f.length ? `${emblema("ficha", "#5b67ab")}<h2>Ninguém votou ainda</h2><p>${sub}</p>`
+  telao(`votos ${votos} ${f} ${!!e.noite}`, f, !f.length ? `${emblema("ficha", "#5b67ab")}<h2>Ninguém votou ainda</h2><p>${sub}</p>${botao?.(f) ?? ""}`
     : `<p>${f.length > 1 ? `Empate, com ${plural(votos, "voto", "votos")} cada` : `Na frente, com ${plural(votos, "voto", "votos")}`}</p>
        <h2>${f.length > 2 ? `${f.length} jogos empatados` : nomes.map(esc).join(" e ")}</h2><div class="fichas"></div>${botao?.(f) ?? ""}`);
   if (f.length) acerta($("#telao .fichas"), f.flatMap((k) => e.votos[k]), esc, false);
@@ -169,3 +173,15 @@ if (SALA) {
   document.title = `Sala ${SALA} | Sala de Jogos`;
   for (const x of document.querySelectorAll("[data-codigo]")) { x.textContent = SALA; x.closest("[hidden]")?.removeAttribute("hidden"); }
 } else for (const x of document.querySelectorAll(".marca")) x.removeAttribute("href"); // no computador, a sala já é a página inicial
+
+// ---------- As peças de outras partes: se uma falhar, a tela segue sem ela ----------
+
+const peca = (nome, usa) => import(`./${nome}.js`).then(usa).catch((erro) => console.warn(nome, erro));
+/** Reações, convites de amigos e o crachá da conta. Quem criou a sala também tem a lista de amigos para chamar. */
+export function ligaPecas() {
+  peca("reacoes", (m) => m.ligaReacoes({ base: BASE, onde: $("#reage") }));
+  if (!SALA) return; // no computador de alguém não há contas
+  peca("cracha", (m) => m.renovaCracha());
+  peca("convites", (m) => m.escutaConvites((convite) => peca("amigos", (a) => a.mostraConvite(convite))));
+  if ($("#amigos")) peca("amigos", (m) => m.chamarAmigos($("#amigos"), SALA));
+}

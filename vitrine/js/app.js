@@ -1,9 +1,12 @@
 // O programa da página inicial: lê o endereço, mostra a tela certa e cuida da barra do topo.
-import { $, porId, esc, icone, emblema, medalha, nota, avisa, calmo, vazio, ajeitaFileiras, foca } from "./pecas.js";
+import { $, porId, esc, icone, emblema, medalha, nota, avisa, plural, calmo, vazio, ajeitaFileiras, foca } from "./pecas.js";
 import { perfil, nome, le, confereConquistas } from "./perfil.js";
 import { salaFechada, minhaSala, jogaSozinho } from "./partida.js";
 import * as comunidade from "./comunidade.js";
 import * as nuvem from "./nuvem.js";
+import { renovaCracha } from "./cracha.js";
+import { escutaConvites } from "./convites.js";
+import { amigosNaTela, linkNaTela, mostraConvite, atualizaAmigos, guardaLink, temLink, deOndeVeio } from "./amigos.js";
 import { inicio, populares } from "./inicio.js";
 import { jogos, favoritos } from "./lista.js";
 import { conta } from "./conta.js";
@@ -11,16 +14,20 @@ import { abreFicha, fechaFicha, atualizaFicha, ligaFicha } from "./ficha.js";
 import { acendeSala, formularioTurma, ligaTurma } from "./turma.js";
 
 const tela = $("#tela"), busca = $("#busca"), { sala, minha } = document.documentElement.dataset;
-const TITULOS = { inicio: "Sala de Jogos", jogos: "Jogos", turma: "Jogar com a turma", favoritos: "Favoritos", perfil: "Seu perfil" };
+const TITULOS = { inicio: "Sala de Jogos", jogos: "Jogos", amigos: "Amigos", favoritos: "Favoritos", perfil: "Seu perfil" };
 const rolagem = new Map(); // onde a pessoa estava em cada tela, para o botão de voltar
+let pedidos = 0, perguntaConvites = () => {}; // pedidos de amizade que esperam resposta
 let atual = null, embaixo = "#/", pintura = 0, naTela = "";
 
-function turma(el) {
+function amigos(el) {
   acendeSala("#5be3ff");
-  el.innerHTML = `<header class="cabeca"><h1>Jogar com a turma</h1><p>Cada um na sua casa, no próprio celular ou computador, sem cadastro.</p></header>
-    <section class="turma aberta">${formularioTurma(minhaSala())}</section>
+  el.innerHTML = `<header class="cabeca"><h1>Amigos</h1><p>Cada um na sua casa, no próprio celular ou computador. Para abrir uma sala e mandar o link, ninguém precisa de cadastro.</p></header>
+    ${nuvem.disponivel ? '<section id="link-amigo" hidden></section>' : ""}
+    <section class="turma aberta" aria-labelledby="tTurma"><h2 id="tTurma">Jogar agora</h2>${formularioTurma(minhaSala())}</section>
+    ${nuvem.disponivel ? '<section id="amigos"></section>' : ""}
     <ol class="passos"><li><strong>Crie a sala</strong><span>Ela ganha um link e um código de 5 letras.</span></li><li><strong>Mande o link</strong><span>Quem abrir só escreve o nome e já entra.</span></li><li><strong>Escolham o jogo</strong><span>Cada um vota, e a tela de todo mundo muda junto.</span></li></ol>`;
   ligaTurma(el);
+  if (nuvem.disponivel) { linkNaTela($("#link-amigo", el)); amigosNaTela($("#amigos", el)); }
 }
 
 // Cada passo do histórico leva um número: assim dá para saber se "voltar" ainda fica dentro do site
@@ -35,7 +42,7 @@ function leEndereco() {
   const h = location.hash;
   if (h === "#sobrevivencia") return { tela: "jogo", jogo: "vigilia" }; // o endereço antigo da aba, que a Última Vigília ainda usa
   const [, caminho, resto = ""] = /^#\/([^?]*)\??(.*)$/.exec(h) || [, ""];
-  const [nomeTela, jogo] = caminho.split("/");
+  const [pedida, jogo] = caminho.split("/"), nomeTela = pedida === "turma" ? "amigos" : pedida; // o nome antigo desta tela
   return { tela: nomeTela === "jogo" ? "jogo" : Object.hasOwn(TITULOS, nomeTela) ? nomeTela : "inicio", jogo, pedido: new URLSearchParams(resto) };
 }
 /** Muda um pedaço da busca no endereço, sem encher o histórico a cada letra. */
@@ -48,10 +55,17 @@ function trocaPedido(muda) {
 }
 
 function pinta(e) {
-  ({ inicio, turma, favoritos, perfil: conta, jogos: (el) => jogos(el, e.pedido, trocaPedido) })[e.tela](tela);
+  ({ inicio, amigos, favoritos, perfil: conta, jogos: (el) => jogos(el, e.pedido, trocaPedido) })[e.tela](tela);
 }
+/** A pessoa está no meio de alguma coisa? Redesenhar agora apagaria o que ela escreveu. */
+const ocupado = () => { const c = document.activeElement; return !!$(".editar[open], #tela [aria-busy=true]") || c !== busca && c?.matches("#tela input:not([type=radio])") && !!c.value; };
+
 function mostra() {
-  const e = leEndereco();
+  const e = leEndereco(), link = e.tela === "amigos" && e.pedido?.get("amigo");
+  if (link) {
+    if (nuvem.disponivel && !guardaLink(link)) avisa("Esse link de amigo está incompleto. Peça outro para a pessoa.", "ruim");
+    history.replaceState(history.state, "", "#/amigos"); // recarregar não pergunta de novo depois do "Agora não"
+  }
   if (e.tela === "jogo" && porId(e.jogo)) {
     if (!atual) { atual = "inicio"; pinta({ tela: "inicio" }); }
     abreFicha(e.jogo);
@@ -59,7 +73,7 @@ function mostra() {
     return;
   }
   if (e.tela === "jogo") e.tela = "inicio";
-  const voltou = !["favoritos", "perfil"].includes(e.tela) && $("#ficha").open && location.hash === embaixo && atual === e.tela;
+  const voltou = !["favoritos", "perfil", "amigos"].includes(e.tela) && $("#ficha").open && location.hash === embaixo && atual === e.tela;
   fechaFicha();
   document.title = e.tela === "inicio" ? "Sala de Jogos" : TITULOS[e.tela] + " | Sala de Jogos";
   if (!voltou) {
@@ -90,6 +104,13 @@ function topo() {
   const p = perfil();
   for (const a of document.querySelectorAll(".eu")) a.innerHTML = emblema(p.emblema, p.cor) + `<span>${a.closest(".barra-baixo") ? "Perfil" : esc(nome() || "Perfil")}</span>`;
 }
+/** A bolinha na aba Amigos: tem pedido de amizade esperando. */
+function sinal() {
+  for (const a of document.querySelectorAll('a[data-para="amigos"]')) {
+    $(".sinal", a)?.remove();
+    if (pedidos) a.insertAdjacentHTML("beforeend", `<b class="sinal"><span aria-hidden="true">${pedidos}</span><span class="so-leitor">, ${plural(pedidos, "pedido de amizade", "pedidos de amizade")}</span></b>`);
+  }
+}
 
 function ligaInstalar() {
   const b = $("#instala");
@@ -112,14 +133,18 @@ async function daConta() {
   const e = leEndereco(), volta = e.tela === "perfil" && e.pedido?.get("conta");
   if (volta) history.replaceState(history.state, "", "#/perfil"); // recarregar a página não repete o recado
   embaixo = naTela = location.hash;
+  const origem = volta && deOndeVeio();
+  if (volta && (origem === "#/amigos" || temLink())) { history.replaceState(history.state, "", "#/amigos"); mostra(); }
   if (volta === "venceu") avisa("A entrada demorou demais ou foi aberta em outro navegador. Tente de novo.", "ruim");
   if (volta === "falhou") avisa("Não consegui entrar na conta agora. Tente de novo daqui a pouco.", "ruim");
   if (volta !== "entrou" && !nuvem.dentro()) return;
   try {
     const foi = await nuvem.atualiza();
+    if (foi) { await renovaCracha(); perguntaConvites(); }
+    if (foi && origem?.startsWith("/")) return location.replace(origem); // entrou a partir da tela de uma sala: volta para ela
     if (volta) avisa(foi ? "Pronto! Seu perfil agora está na sua conta." : "O navegador não guardou a entrada. Veja se os cookies estão ligados.", foi ? "" : "ruim");
   } catch (x) { if (volta) avisa(esc(x.message), "ruim"); }
-  if (atual === "perfil" && !$(".editar[open]")) pinta(leEndereco());
+  if (["perfil", "amigos"].includes(atual) && !$("#ficha").open && !ocupado()) pinta(leEndereco());
 }
 
 function comeca() {
@@ -128,6 +153,11 @@ function comeca() {
   topo();
   $("#anima").textContent = ANIMACOES.ligadas ? "Desligar animações" : "Ligar animações";
   $("#anima").onclick = () => ANIMACOES.muda(!ANIMACOES.ligadas);
+  if (nuvem.disponivel) perguntaConvites = escutaConvites(mostraConvite, (n) => {
+    if (n === pedidos) return;
+    pedidos = n; sinal(); atualizaAmigos();
+  });
+  addEventListener("pedidos", (e) => { pedidos = e.detail; sinal(); });
   if (sala) return soRecado();
   ligaInstalar();
   ligaFicha(saiDaFicha);
@@ -147,7 +177,7 @@ function comeca() {
   addEventListener("perfil", (e) => {
     topo();
     const { novas, falhou, daConta } = e.detail;
-    if (daConta) { if (["perfil", "favoritos"].includes(atual) && !$("#ficha").open && !$(".editar[open]")) pinta(leEndereco()); return; }
+    if (daConta) { if (pedidos && !nuvem.dentro()) { pedidos = 0; sinal(); } if (["perfil", "favoritos", "amigos"].includes(atual) && !$("#ficha").open && !ocupado()) pinta(leEndereco()); return; }
     nuvem.logo();
     if (falhou) return avisa("Este navegador não deixa guardar o perfil.", "ruim");
     if (novas.length > 2) return avisa(`${medalha(novas.at(-1), true)}<span><strong>${novas.length} conquistas novas</strong><small>Veja no seu perfil</small></span>`, "premio");
@@ -155,7 +185,7 @@ function comeca() {
   });
   addEventListener("hashchange", () => { numera(); mostra(); });
   // O perfil mudou em outra aba
-  addEventListener("storage", (e) => { if (["sala-perfil", "sala-nome"].includes(e.key)) { topo(); if (!$("#ficha").open && !$(".editar[open]")) pinta(leEndereco()); } });
+  addEventListener("storage", (e) => { if (["sala-perfil", "sala-nome"].includes(e.key)) { topo(); if (!$("#ficha").open && !ocupado()) pinta(leEndereco()); } });
   addEventListener("scroll", () => { if (!$("#ficha").open) rolagem.set(naTela, scrollY); }, { passive: true });
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); }); // voltou de um jogo: o histórico mudou
   if (history.state?.n == null) history.replaceState({ n: 0 }, "");

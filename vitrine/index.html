@@ -3,28 +3,28 @@
 <head><script>%ANIMACOES%</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sala de Jogos</title>
-<meta name="description" content="Jogos de cartas, tabuleiro, leilão, carreira e sobrevivência para jogar sozinho ou com a turma, direto no navegador e sem cadastro.">
+<meta name="description" content="Jogos de cartas, tabuleiro, leilão, carreira e sobrevivência para jogar sozinho ou com os amigos, direto no navegador e sem cadastro.">
 <meta name="theme-color" content="#0b0f24">
 <meta property="og:title" content="Sala de Jogos"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
-<meta property="og:description" content="Jogue sozinho ou mande o link para a turma. Sem cadastro.">
+<meta property="og:description" content="Jogue sozinho ou mande o link para os amigos. Sem cadastro.">
 <link rel="preload" href="%V%/fontes/albert-500.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="%V%/fontes/letreiro.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="%IMAGENS%/capas/%CAPA%-g.webp" fetchpriority="high">
 <link rel="stylesheet" href="%V%/estilo.css">
-<link rel="modulepreload" href="%V%/js/catalogo.js"><link rel="modulepreload" href="%V%/js/pecas.js"><link rel="modulepreload" href="%V%/js/perfil.js"><link rel="modulepreload" href="%V%/js/conquistas.js"><link rel="modulepreload" href="%V%/js/comunidade.js"><link rel="modulepreload" href="%V%/js/partida.js"><link rel="modulepreload" href="%V%/js/inicio.js"><link rel="modulepreload" href="%V%/js/lista.js"><link rel="modulepreload" href="%V%/js/ficha.js"><link rel="modulepreload" href="%V%/js/conta.js"><link rel="modulepreload" href="%V%/js/turma.js"><link rel="modulepreload" href="%V%/js/nuvem.js"><link rel="modulepreload" href="%V%/js/juncao.js">
+<link rel="modulepreload" href="%V%/js/catalogo.js"><link rel="modulepreload" href="%V%/js/pecas.js"><link rel="modulepreload" href="%V%/js/perfil.js"><link rel="modulepreload" href="%V%/js/conquistas.js"><link rel="modulepreload" href="%V%/js/comunidade.js"><link rel="modulepreload" href="%V%/js/partida.js"><link rel="modulepreload" href="%V%/js/inicio.js"><link rel="modulepreload" href="%V%/js/lista.js"><link rel="modulepreload" href="%V%/js/ficha.js"><link rel="modulepreload" href="%V%/js/conta.js"><link rel="modulepreload" href="%V%/js/turma.js"><link rel="modulepreload" href="%V%/js/nuvem.js"><link rel="modulepreload" href="%V%/js/juncao.js"><link rel="modulepreload" href="%V%/js/cracha.js"><link rel="modulepreload" href="%V%/js/convites.js"><link rel="modulepreload" href="%V%/js/amigos.js">
 <script type="module" src="%V%/js/app.js"></script>
 </head>
 <body>
 <a class="pula" href="#tela" onclick="event.preventDefault();document.getElementById('tela').focus()">Ir para o conteúdo</a>
 <header class="barra">
   <a class="marca" href="/#/" aria-label="Sala de Jogos, início"><img src="/app/icone.svg" width="34" height="34" alt=""><span>Sala de Jogos</span></a>
-  <nav class="menu" aria-label="Principal"><a href="#/" data-para="inicio">Início</a><a href="#/jogos" data-para="jogos">Jogos</a><a href="#/turma" data-para="turma">Com a turma</a><a href="#/favoritos" data-para="favoritos">Favoritos</a></nav>
+  <nav class="menu" aria-label="Principal"><a href="#/" data-para="inicio">Início</a><a href="#/jogos" data-para="jogos">Jogos</a><a href="#/amigos" data-para="amigos">Amigos</a><a href="#/favoritos" data-para="favoritos">Favoritos</a></nav>
   <form id="procura" role="search"><label data-icone="busca"><span class="so-leitor">Procurar um jogo</span><input id="busca" type="search" placeholder="Procurar um jogo" autocomplete="off" enterkeyhint="search"></label></form>
   <button id="instala" type="button" class="botao leve" data-icone="baixa" hidden>Instalar</button>
   <a class="eu" href="#/perfil" data-para="perfil"></a>
 </header>
 <main id="tela" tabindex="-1"></main>
 <footer class="pe"><p>Projeto de fã, sem ligação com as marcas citadas. Os jogos rodam no navegador, sem cadastro e sem anúncio. <a href="/privacidade">Privacidade</a></p><button id="anima" type="button" class="link"></button></footer>
-<nav class="barra-baixo" aria-label="Principal"><a href="#/" data-para="inicio" data-icone="inicio"><span>Início</span></a><a href="#/jogos" data-para="jogos" data-icone="jogos"><span>Jogos</span></a><a href="#/turma" data-para="turma" data-icone="turma"><span>Turma</span></a><a href="#/favoritos" data-para="favoritos" data-icone="coracao"><span>Favoritos</span></a><a class="eu" href="#/perfil" data-para="perfil"></a></nav>
+<nav class="barra-baixo" aria-label="Principal"><a href="#/" data-para="inicio" data-icone="inicio"><span>Início</span></a><a href="#/jogos" data-para="jogos" data-icone="jogos"><span>Jogos</span></a><a href="#/amigos" data-para="amigos" data-icone="turma"><span>Amigos</span></a><a href="#/favoritos" data-para="favoritos" data-icone="coracao"><span>Favoritos</span></a><a class="eu" href="#/perfil" data-para="perfil"></a></nav>
 <dialog id="ficha" aria-labelledby="tFicha"></dialog>
 <div id="avisos" popover="manual" role="status" aria-live="polite"></div>
 <noscript><p class="vazio">Os jogos precisam do JavaScript ligado no navegador.</p></noscript>
